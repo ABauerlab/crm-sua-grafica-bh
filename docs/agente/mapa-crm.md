@@ -406,3 +406,8 @@ Primeira versão ocultava card por card; o dono pediu pra ocultar a ETAPA (colun
 - Banco: `sinonimos_canonicos`, `acabamento_tags`, `acabamento_prefixos`, `catalogo_acabamento`, `catalogo_gemeos`, `catalogo_diferencial`; funções `private.buscar_termo_canonico`, `private.acabamento_tags_de`, `private.acabamento_rotulo`, `private.catalogo_acabamento_atualizar` (cron `catalogo-acabamento`, 6 h), `private.buscar_enriquecer_opcao`, `private.buscar_completar_gemeos`, `private.buscar_produto_base` (a busca original) e o embrulho público `public.buscar_produto`.
 - n8n: sub-workflow `GBH | FERRAMENTA | buscar_produto` (filtros `acabamento` e `conversation_id`), despachante (envia `conversation_id`), WF2 (prompt com regras de acabamento e gêmeos; `options.maxOutputTokens` 4096).
 - Testes: `supabase/tests/lote2_catalogo.sql`, bloco Lote 2 de `scripts/test-contratos.ts`.
+
+## Lote 3 da Auditoria 360 (30/11/2026)
+- Banco: `private.loja_cache` (menu da loja), `private.loja_arvore_calcular` / `loja_arvore_cache_atualizar`, índice `loja_atributos_busca_trgm`, `orders.meta_tracking`, `public.pedido_registrar_rastreio`, `private.meta_tracking_user_data`, `private.buscar_sku_exato`, `private.buscar_completar_gemeos(jsonb, text[])`; crons `loja-atributos` e `loja-facetas-home` (madrugada), `mp-extrato-sync` (2x ao dia) e `timeout_milliseconds` nos crons de pg_net.
+- Edge Functions: `loja-checkout` (grava o rastreio com consentimento), `cliente-pago-avisar` (template v2 quando aprovado). Loja: `rastreioMeta()` em `ecommerce/lib/meta.ts`.
+- Testes: `supabase/tests/lote3_saude.sql`, bloco Lote 3 de `scripts/test-contratos.ts`.

@@ -162,6 +162,9 @@ async function statusTemplate(env: WaEnv, db: SupabaseClient, name: string, lang
   }
 }
 
+const TPL_CONFIRMACAO = 'pedido_pago_confirmacao'
+const TPL_CONFIRMACAO_V2 = 'pedido_pago_confirmacao_v2'
+
 // WF5: UMA mensagem ao cliente depois do pagamento confirmado. Texto livre se a janela de 24 h estiver aberta, senão o template
 // pedido_pago_confirmacao. Só a service role chama. O banco reserva o envio (sem duplicar) e conta as tentativas (máximo 3).
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -193,22 +196,29 @@ Deno.serve(async (req) => {
   let tipo: 'text' | 'template' = 'text'
   let envio = { ok: false, wa_message_id: undefined as string | undefined, erro: undefined as string | undefined }
 
+  let nomeTpl = TPL_CONFIRMACAO
   if (janelaAberta(r.janela_ate)) {
     corpo = montarConfirmacaoCliente(dados)
     const x = await enviarTexto(env, r.wa_id, corpo)
     envio = { ok: x.ok, wa_message_id: x.wa_message_id, erro: x.erro }
   }
   if (!envio.ok) {
-    const st = await statusTemplate(env, db, 'pedido_pago_confirmacao')
-    if (st && st !== 'APPROVED') {
-      await db.rpc('pagamento_pos_msg_resultado', { p_order: input.order_id, p_status: 'falhou_temp', p_erro: `template pedido_pago_confirmacao: ${st}` })
-      return json({ ok: false, error: 'O template pedido_pago_confirmacao ainda não foi aprovado pela Meta.' }, 409)
+    // Lote 3: a versão v2 (sem o endereço da retirada) entra assim que a Meta aprovar; até lá segue a v1, já aprovada,
+    // para o aviso de pagamento nunca parar.
+    const stV2 = await statusTemplate(env, db, TPL_CONFIRMACAO_V2)
+    if (stV2 === 'APPROVED') nomeTpl = TPL_CONFIRMACAO_V2
+    else {
+      const st = await statusTemplate(env, db, TPL_CONFIRMACAO)
+      if (st && st !== 'APPROVED') {
+        await db.rpc('pagamento_pos_msg_resultado', { p_order: input.order_id, p_status: 'falhou_temp', p_erro: `template ${TPL_CONFIRMACAO}: ${st}` })
+        return json({ ok: false, error: 'O template pedido_pago_confirmacao ainda não foi aprovado pela Meta.' }, 409)
+      }
     }
     const params = templateConfirmacaoCliente(dados)
-    const x = await enviarTemplate(env, r.wa_id, 'pedido_pago_confirmacao', params)
+    const x = await enviarTemplate(env, r.wa_id, nomeTpl, params)
     envio = { ok: x.ok, wa_message_id: x.wa_message_id, erro: x.erro }
     tipo = 'template'
-    const { data: tpl } = await db.from('templates_cache').select('body').eq('name', 'pedido_pago_confirmacao').eq('language', 'pt_BR').maybeSingle()
+    const { data: tpl } = await db.from('templates_cache').select('body').eq('name', nomeTpl).eq('language', 'pt_BR').maybeSingle()
     corpo = (tpl?.body ?? 'Pagamento confirmado, {{1}}! Seu pedido {{2}} já entrou na fila. Previsão de ficar pronto: {{3}}.').replace(/\{\{(\d+)\}\}/g, (_m: string, n: string) => params[Number(n) - 1] ?? '')
   }
 
@@ -220,7 +230,7 @@ Deno.serve(async (req) => {
   const now = new Date().toISOString()
   await db.from('messages').insert({
     conversation_id: r.conversation_id, wa_message_id: envio.wa_message_id ?? null, direction: 'out', type: tipo, body: corpo,
-    template_name: tipo === 'template' ? 'pedido_pago_confirmacao' : null, status: 'sent', created_at: now,
+    template_name: tipo === 'template' ? nomeTpl : null, status: 'sent', created_at: now,
   })
   await db.from('conversations').update({ last_message_at: now, last_message_preview: corpo.slice(0, 120) }).eq('id', r.conversation_id)
   await db.rpc('pagamento_pos_msg_resultado', { p_order: input.order_id, p_status: 'enviado' })

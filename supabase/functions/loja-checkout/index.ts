@@ -156,6 +156,16 @@ Deno.serve(async (req) => {
     return json({ error: m.mensagem }, m.status)
   }
   const pedidoId = r.pedido_id!
+
+  // Rastreio da Meta (EMQ): _fbp, _fbc, IP e navegador, só com consentimento; nunca atrapalha o pedido.
+  const rast = body.rastreio && typeof body.rastreio === 'object' && body.rastreio.consentimento === true ? body.rastreio as Record<string, unknown> : null
+  if (rast) {
+    const { error: eRast } = await db.rpc('pedido_registrar_rastreio', {
+      p_pedido: pedidoId,
+      p_rastreio: { fbp: rast.fbp, fbc: rast.fbc, client_ip_address: rast.ip, client_user_agent: rast.ua, event_source_url: rast.url },
+    })
+    if (eRast) console.error('loja-checkout: rastreio não gravado', eRast.code)
+  }
   let total = Number(r.total ?? 0)
 
   // Envio nacional: o frete entra no pedido como item sem lucro (preço = custo). Se o lucro líquido do pedido deixar de existir, desfaz.
