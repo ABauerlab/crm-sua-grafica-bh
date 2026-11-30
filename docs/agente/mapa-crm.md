@@ -420,3 +420,9 @@ Primeira versão ocultava card por card; o dono pediu pra ocultar a ETAPA (colun
 - `public.checkout_carregar` devolve `desconto_pct`; `public.loja_campanha()` vira por data (Black Friday até 30/11, Cortesia de Fim de Ano de 01/12 a 31/12).
 - n8n: WF2 com a ferramenta `gerar_link_previa` ligada e contexto dinâmico no fim do prompt; `buscar_produto` com `rotulo`.
 - Teste de regressão em produção com rollback: `supabase/tests/lote_a.sql`.
+
+## Prompt 1 (30/11/2026): Arte s/ Pagamento e cliente quer ligar
+- `orders.stage` ganhou `arte_sem_pagamento` (entre `cotando` e `aguardando_pagamento`) e as colunas `arte_sem_pagamento_pedida_em` e `arte_sem_pagamento_em`; `ORDER_STAGES` e `DEFAULT_KANBAN` (4 h) no front.
+- Funções: `public.arte_sem_pagamento_abrir` (ferramenta da Laura), `private.arte_sem_pagamento_mover`, `private.trg_arte_sem_pagamento_briefing` (gatilho em `messages`), `private.msg_quer_ligar` e `private.trg_cliente_quer_ligar`. Alertas `arte_sem_pagamento` e `cliente_quer_ligar` (categorias próprias em `private.alerta_categoria` e `app_settings.notificacoes`).
+- n8n: WF2 sem `gerar_link_previa`, com `abrir_arte_sem_pagamento` e o nó "Regras arte s/ pagamento e ligação"; despachante com a rota `arte_sem_pagamento` (HTTP para a função do banco). Cron `previa-arte-processar` pausado.
+

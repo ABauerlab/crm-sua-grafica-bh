@@ -47,6 +47,8 @@ export const DEFAULTS = {
     tipos: {
       pedido_pago: { push: true, whatsapp: true, fura_silencio: true },
       novo_lead: { push: true, whatsapp: false, fura_silencio: false },
+      arte_sem_pagamento: { push: true, whatsapp: true, fura_silencio: true },
+      cliente_quer_ligar: { push: true, whatsapp: true, fura_silencio: true },
       atencao_agente: { push: true, whatsapp: true, fura_silencio: true },
       pagamento_problema: { push: true, whatsapp: true, fura_silencio: true },
       nova_mensagem_humano: { push: true, whatsapp: false, fura_silencio: false },

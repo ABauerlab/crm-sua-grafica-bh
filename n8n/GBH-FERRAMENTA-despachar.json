@@ -195,10 +195,10 @@
           "timeout": 15000
         }
       },
+      "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 800,
-      "onError": "continueRegularOutput"
+      "waitBetweenTries": 800
     },
     {
       "id": "b364976e-e9ed-406f-8eaf-710db3fbdbfd",
@@ -699,18 +699,18 @@
           },
           "schema": [
             {
-              "id": "termo",
               "displayName": "termo",
+              "id": "termo",
               "type": "string"
             },
             {
-              "id": "quantidade",
               "displayName": "quantidade",
+              "id": "quantidade",
               "type": "number"
             },
             {
-              "id": "filtros",
               "displayName": "filtros",
+              "id": "filtros",
               "type": "string"
             }
           ]
@@ -1344,10 +1344,10 @@
           "timeout": 15000
         }
       },
+      "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 1500,
-      "onError": "continueRegularOutput"
+      "waitBetweenTries": 1500
     },
     {
       "id": "1321acb3-c1bc-4f00-8d74-d70ee4b66f3b",
@@ -1371,10 +1371,10 @@
           "timeout": 15000
         }
       },
+      "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 800,
-      "onError": "continueRegularOutput"
+      "waitBetweenTries": 800
     },
     {
       "id": "4382b3fc-edbc-47bb-8c63-1e0bc9fbd648",
@@ -1643,6 +1643,59 @@
             "orcamento_id": "={{ $json.orcamento_id }}"
           }
         }
+      }
+    },
+    {
+      "id": "4396ddfa-5f15-4265-9731-8903aad288fa",
+      "name": "É arte_sem_pagamento?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1400,
+        1900
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ferramenta === 'arte_sem_pagamento' }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          }
+        }
+      }
+    },
+    {
+      "id": "2f098951-cac2-446c-bbec-04d68aa80c6e",
+      "name": "arte_sem_pagamento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1620,
+        1900
+      ],
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "contentType": "json",
+        "jsonBody": "={{ { p_conversation: $json.conversation_id, p_orcamento: (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String($json.orcamento_id || '').trim()) ? String($json.orcamento_id).trim() : null), p_material: String($json.detalhe || '') } }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/rpc/arte_sem_pagamento_abrir"
       }
     }
   ],
@@ -2137,7 +2190,7 @@
         ],
         [
           {
-            "node": "Qual ferramenta?",
+            "node": "É arte_sem_pagamento?",
             "type": "main",
             "index": 0
           }
@@ -2156,6 +2209,35 @@
       ]
     },
     "gerar_link_previa": {
+      "main": [
+        [
+          {
+            "node": "Normalizar e proteger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É arte_sem_pagamento?": {
+      "main": [
+        [
+          {
+            "node": "arte_sem_pagamento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Qual ferramenta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "arte_sem_pagamento": {
       "main": [
         [
           {
