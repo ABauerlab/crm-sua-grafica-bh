@@ -5,7 +5,7 @@ const CHAVE = 'sgbh.recarregou'
 
 /** Erro de arquivo de tela que sumiu depois de uma publicação nova (aba antiga). */
 export const erroDeVersaoAntiga = (e: unknown) =>
-  /dynamically imported module|Importing a module script failed|Loading chunk|Failed to fetch dynamically|error loading dynamically/i.test(String((e as Error)?.message ?? e))
+  /dynamically imported module|Importing a module script failed|Loading chunk|ChunkLoadError|error loading dynamically imported|Failed to fetch dynamically|error loading dynamically/i.test(String((e as Error)?.message ?? e))
 
 /** Recarrega uma única vez (por minuto) para pegar a versão nova; devolve se recarregou. */
 export function recarregarUmaVez(): boolean {

@@ -9,12 +9,13 @@ export function useConversations() {
     queryKey: ['conversations'],
     placeholderData: keepPreviousData,
     // rede de segurança: se o Realtime cair, a lista ainda se atualiza sozinha (pausa com a aba em segundo plano)
-    refetchInterval: 10_000,
+    refetchInterval: 30_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('conversations')
         .select('*, contact:contacts(*)')
         .order('last_message_at', { ascending: false, nullsFirst: false })
+        .limit(300)
       if (error) throw error
       return data as unknown as ConversationWithContact[]
     },
@@ -29,7 +30,7 @@ export function useMessages(conversationId: string | undefined, limit = 60) {
     // ao carregar mais mensagens a lista não some e volta (piscada)
     placeholderData: keepPreviousData,
     // rede de segurança para a conversa aberta: mesmo sem Realtime, a mensagem aparece em poucos segundos
-    refetchInterval: 8_000,
+    refetchInterval: 20_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('messages')
@@ -101,6 +102,18 @@ export function useRealtimeSync() {
       qc.invalidateQueries({ queryKey: ['messages'] })
       qc.invalidateQueries({ queryKey: ['conversations'] })
     }
+    // agrupa rajadas de eventos em uma só atualização (alivia o Nano)
+    const pendentes = new Set<string>()
+    let tInv: ReturnType<typeof setTimeout> | undefined
+    const inv = (...chaves: string[]) => {
+      chaves.forEach((c) => pendentes.add(c))
+      if (tInv) return
+      tInv = setTimeout(() => {
+        tInv = undefined
+        pendentes.forEach((c) => qc.invalidateQueries({ queryKey: [c] }))
+        pendentes.clear()
+      }, 1500)
+    }
     const conectar = () => {
       if (!ativo) return
       if (canal) void supabase.removeChannel(canal)
@@ -111,43 +124,21 @@ export function useRealtimeSync() {
         // atualiza o cache direto com o payload (sem refetch); a lista de conversas segue por invalidação (prévia e contagem)
         if (row.conversation_id) qc.setQueriesData<Message[]>({ queryKey: ['messages', row.conversation_id] }, (atual) => aplicarMudancaMensagem(atual, payload))
         if (payload.eventType === 'INSERT' && (payload.new as Partial<Message>).direction === 'in') notifyInbound()
-        qc.invalidateQueries({ queryKey: ['conversations'] })
+        inv('conversations')
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => {
-        qc.invalidateQueries({ queryKey: ['conversations'] })
-        qc.invalidateQueries({ queryKey: ['orders'] })
+        inv('conversations', 'orders')
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_notes' }, (payload) => {
         const row = (payload.new ?? payload.old) as { conversation_id?: string }
         if (row.conversation_id) qc.invalidateQueries({ queryKey: ['notes', row.conversation_id] })
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => {
-        qc.invalidateQueries({ queryKey: ['setting'] })
-      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
-        qc.invalidateQueries({ queryKey: ['orders'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orcamentos' }, () => {
-        qc.invalidateQueries({ queryKey: ['orcamentos'] })
-        qc.invalidateQueries({ queryKey: ['orders'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pagamentos' }, () => {
-        qc.invalidateQueries({ queryKey: ['pagamentos'] })
+        inv('orders')
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas' }, () => {
         qc.invalidateQueries({ queryKey: ['alertas'] })
         qc.invalidateQueries({ queryKey: ['alertas-pendentes'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pedido_avisos' }, () => {
-        qc.invalidateQueries({ queryKey: ['pedido_avisos'] })
-        qc.invalidateQueries({ queryKey: ['orders'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'followup_fila' }, () => {
-        qc.invalidateQueries({ queryKey: ['followup_fila'] })
-        qc.invalidateQueries({ queryKey: ['recompra'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pagamentos_alertas' }, () => {
-        qc.invalidateQueries({ queryKey: ['pagamentos-alertas'] })
       })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') return atualizar()
@@ -169,6 +160,7 @@ export function useRealtimeSync() {
     return () => {
       ativo = false
       clearTimeout(timer)
+      clearTimeout(tInv)
       document.removeEventListener('visibilitychange', aoVoltar)
       window.removeEventListener('focus', aoVoltar)
       window.removeEventListener('online', aoVoltar)
