@@ -115,11 +115,13 @@ Deno.serve(async (req) => {
     if (regra.tipo === 'sticker' && text) return json({ error: 'Figurinha não aceita legenda.' }, 400)
   }
 
-  const { data: conv } = await db
-    .from('conversations')
-    .select('id, last_inbound_at, ad_window_until, contact:contacts(wa_id, marketing_consent)')
-    .eq('id', input.conversation_id)
-    .maybeSingle()
+  // conversa e mensagem respondida em paralelo (menos uma ida ao banco antes de falar com a Meta)
+  const [{ data: conv }, { data: alvoReply }] = await Promise.all([
+    db.from('conversations').select('id, last_inbound_at, ad_window_until, contact:contacts(wa_id, marketing_consent)').eq('id', input.conversation_id).maybeSingle(),
+    input.reply_to
+      ? db.from('messages').select('wa_message_id').eq('wa_message_id', input.reply_to).eq('conversation_id', input.conversation_id).maybeSingle()
+      : Promise.resolve({ data: null as { wa_message_id: string | null } | null }),
+  ])
   // deno-lint-ignore no-explicit-any
   const waId = (conv as any)?.contact?.wa_id as string | undefined
   // deno-lint-ignore no-explicit-any
@@ -133,11 +135,7 @@ Deno.serve(async (req) => {
   const janelaAberta = until > Date.now()
 
   // resposta a uma mensagem: precisa ser desta conversa
-  let replyTo: string | null = null
-  if (input.reply_to) {
-    const { data: alvo } = await db.from('messages').select('wa_message_id').eq('wa_message_id', input.reply_to).eq('conversation_id', conv.id).maybeSingle()
-    replyTo = alvo?.wa_message_id ?? null
-  }
+  const replyTo: string | null = alvoReply?.wa_message_id ?? null
   const contexto = replyTo ? { context: { message_id: replyTo } } : {}
 
   let metaBody: Record<string, unknown>
@@ -273,7 +271,7 @@ Deno.serve(async (req) => {
 
   const waMessageId = result?.messages?.[0]?.id as string | undefined
   const now = new Date().toISOString()
-  const { error: insErr } = await db.from('messages').insert({
+  const gravar = db.from('messages').insert({
     conversation_id: conv.id,
     wa_message_id: waMessageId ?? null,
     direction: 'out',
@@ -287,14 +285,15 @@ Deno.serve(async (req) => {
     status: 'sent',
     created_at: now,
   })
+  const previa = storedBody || { image: '[imagem]', video: '[vídeo]', audio: '[áudio]', sticker: '[figurinha]', document: '[documento]' }[tipoMsg as string] || ''
+  const atualizar = tipoMsg !== 'reaction'
+    ? db.from('conversations').update({ last_message_at: now, last_message_preview: String(previa).slice(0, 120) }).eq('id', conv.id)
+    : Promise.resolve({ error: null })
+  // gravação da mensagem e da prévia da conversa ao mesmo tempo
+  const [{ error: insErr }] = await Promise.all([gravar, atualizar])
   if (insErr) {
     console.error('Mensagem enviada, mas falhou ao gravar:', insErr.message)
     return json({ error: 'Mensagem enviada ao WhatsApp, mas não foi possível registrá-la no CRM.' }, 500)
-  }
-
-  if (tipoMsg !== 'reaction') {
-    const previa = storedBody || { image: '[imagem]', video: '[vídeo]', audio: '[áudio]', sticker: '[figurinha]', document: '[documento]' }[tipoMsg as string] || ''
-    await db.from('conversations').update({ last_message_at: now, last_message_preview: String(previa).slice(0, 120) }).eq('id', conv.id)
   }
 
   return json({ ok: true, wa_message_id: waMessageId ?? null })

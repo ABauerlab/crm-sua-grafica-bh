@@ -1,9 +1,9 @@
 'use client'
 import { useEffect, useState } from 'react'
 
-const ULTIMO_DIA = '2026-11-30'
+const ULTIMO_DIA = '2026-12-31'
 
-/** Faixa da campanha Black Friday (arte grátis até 30/11). Some sozinha depois do último dia (data de Brasília). */
+/** Faixa da Cortesia de Fim de Ano (arte grátis em pedidos fechados em dezembro). Some sozinha depois do último dia (data de Brasília). */
 export function FaixaBlackFriday() {
   const [dias, setDias] = useState<number | null>(null)
   useEffect(() => {
@@ -14,7 +14,7 @@ export function FaixaBlackFriday() {
   if (!dias) return null
   return (
     <div className="bg-tinta px-4 py-2 text-center text-xs font-bold text-white sm:text-sm" role="note">
-      <span className="text-amarelo">BLACK FRIDAY:</span> criação de arte GRÁTIS em qualquer pedido até 30/11
+      <span className="text-amarelo">CORTESIA DE FIM DE ANO:</span> criação de arte GRÁTIS nos pedidos fechados em dezembro
       {dias === 1 ? ' · último dia!' : dias <= 4 ? ` · faltam ${dias} dias` : ''}
     </div>
   )

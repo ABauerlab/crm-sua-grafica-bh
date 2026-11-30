@@ -6,6 +6,8 @@ import { brl } from '@/lib/site'
 
 declare global { interface Window { MP_DEVICE_SESSION_ID?: string } }
 let iniciado: string | null = null
+const lerDeviceId = (): string | undefined =>
+  window.MP_DEVICE_SESSION_ID || (document.getElementById('deviceId') as HTMLInputElement | null)?.value || (window as unknown as { deviceId?: string }).deviceId || undefined
 
 interface Props { token: string; total: number; email: string | null; chavePublica: string; maxParcelas: number; semJuros: number; onAprovado: () => void; onAnalise: () => void; onErro: (m: string | null) => void }
 
@@ -16,6 +18,16 @@ export default function PagamentoCartao({ token, total, email, chavePublica, max
   useEffect(() => {
     montado.current = true
     if (iniciado !== chavePublica) { initMercadoPago(chavePublica, { locale: 'pt-BR' }); iniciado = chavePublica }
+    // script de segurança do Mercado Pago: gera o device_id que o antifraude usa para aprovar o cartão
+    if (!document.querySelector('script[data-mp-security]')) {
+      const sc = document.createElement('script')
+      sc.src = 'https://www.mercadopago.com/v2/security.js'
+      sc.setAttribute('view', 'checkout')
+      sc.setAttribute('output', 'deviceId')
+      sc.setAttribute('data-mp-security', '1')
+      sc.async = true
+      document.head.appendChild(sc)
+    }
     return () => { montado.current = false }
   }, [chavePublica])
 
@@ -34,7 +46,7 @@ export default function PagamentoCartao({ token, total, email, chavePublica, max
         onError={() => onErro('Não conseguimos carregar o formulário do cartão. Atualize a página ou pague no Pix.')}
         onSubmit={async ({ formData }) => {
           onErro(null)
-          const r = await chamar<{ ok?: boolean; status?: string; mensagem?: string }>('processar', { token, form: formData, device_id: window.MP_DEVICE_SESSION_ID })
+          const r = await chamar<{ ok?: boolean; status?: string; mensagem?: string }>('processar', { token, form: formData, device_id: lerDeviceId() })
           if (!r.dados.ok) { onErro(r.dados.mensagem ?? 'Não foi possível processar o cartão. Tente de novo.'); throw new Error('falhou') }
           if (r.dados.status === 'approved') { onAprovado(); return }
           if (r.dados.status === 'in_process') { onAnalise(); return }
