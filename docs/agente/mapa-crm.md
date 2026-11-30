@@ -411,3 +411,12 @@ Primeira versão ocultava card por card; o dono pediu pra ocultar a ETAPA (colun
 - Banco: `private.loja_cache` (menu da loja), `private.loja_arvore_calcular` / `loja_arvore_cache_atualizar`, índice `loja_atributos_busca_trgm`, `orders.meta_tracking`, `public.pedido_registrar_rastreio`, `private.meta_tracking_user_data`, `private.buscar_sku_exato`, `private.buscar_completar_gemeos(jsonb, text[])`; crons `loja-atributos` e `loja-facetas-home` (madrugada), `mp-extrato-sync` (2x ao dia) e `timeout_milliseconds` nos crons de pg_net.
 - Edge Functions: `loja-checkout` (grava o rastreio com consentimento), `cliente-pago-avisar` (template v2 quando aprovado). Loja: `rastreioMeta()` em `ecommerce/lib/meta.ts`.
 - Testes: `supabase/tests/lote3_saude.sql`, bloco Lote 3 de `scripts/test-contratos.ts`.
+
+
+## Lote A (30/11/2026)
+- `public.montar_orcamento` (invólucro novo, original em `private.montar_orcamento_pre_lote_a`): alinha o SKU ao valor escolhido pelo cliente, bloqueia item não buscado, reaproveita orçamento idêntico por 15 min (`orcamentos.assinatura_pedido`, `resposta_montar`).
+- `public.followup_montar` (invólucro, original em `private.followup_montar_pre_lote_a`): `cliente_encerrou`, `limite_lembretes`, `marketing_pausado`; `private.msg_encerra_conversa` e `msg_so_agradece`; `POS_ENTREGA` usa `pos_venda_satisfacao` (UTILITY).
+- `private.agente_reprocessar_conversa` não reprocessa `devolvida_para_ia` com mensagem humana nos últimos 60 min.
+- `public.checkout_carregar` devolve `desconto_pct`; `public.loja_campanha()` vira por data (Black Friday até 30/11, Cortesia de Fim de Ano de 01/12 a 31/12).
+- n8n: WF2 com a ferramenta `gerar_link_previa` ligada e contexto dinâmico no fim do prompt; `buscar_produto` com `rotulo`.
+- Teste de regressão em produção com rollback: `supabase/tests/lote_a.sql`.

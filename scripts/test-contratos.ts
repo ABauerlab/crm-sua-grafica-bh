@@ -168,7 +168,7 @@ const promptL2 = wf2L2.nodes.find((n) => n.name === 'Prompt consolidado (Fase 1)
 if (!promptL2 || !promptL2.parameters.jsCode.includes('acabamento_nao_encontrado') || !promptL2.parameters.jsCode.includes('hoje só trabalhamos com') || !promptL2.parameters.jsCode.includes('orientacao_gemeos')) falhas.push('prompt do WF2 perdeu as regras de acabamento e de SKUs gêmeos')
 // Sub-workflow e despachante levam acabamento, anúncio e diferencial até a Laura
 const subL2 = readFileSync(join(n8n, 'GBH-FERRAMENTA-buscar_produto.json'), 'utf8')
-for (const marca of ['filtros.acabamento', 'filtros.conversation_id', 'diferencial: o.diferencial', 'orientacao_acabamento', 'orientacao_gemeos']) {
+for (const marca of ['filtros.acabamento', 'filtros.conversation_id', 'x.diferencial = dif', 'orientacao_acabamento', 'orientacao_gemeos']) {
   if (!subL2.includes(marca)) falhas.push(`sub-workflow buscar_produto perdeu "${marca}"`)
 }
 if (!desp.includes('f.conversation_id = $json.conversation_id')) falhas.push('despachante precisa enviar conversation_id nos filtros da busca (anúncio determinístico)')
@@ -191,5 +191,26 @@ const mBuscaCache = readFileSync(join(raiz, 'supabase/migrations/20261229000001_
 for (const marca of ['loja_buscar_calcular', "interval '3 hours'", "cron.schedule('loja-buscar-cache'", "'buscar:'"]) {
   if (!mBuscaCache.includes(marca)) falhas.push(`cache da busca vazia da loja perdeu "${marca}"`)
 }
+// Lote A (30/11/2026): PARAR, follow-ups educados, blindagem do orçamento, campanha de dezembro e fotos.
+const mA1 = readFileSync(join(raiz, 'supabase/migrations/20261230000001_lote_a_parar_followups.sql'), 'utf8')
+for (const marca of ["template_janela_fechada = 'pos_venda_satisfacao'", 'lote_a_pos_entrega_utility', 'msg_encerra_conversa', 'limite_lembretes', "'marketing_pausado'", "interval '20 hours'"]) {
+  if (!mA1.includes(marca)) falhas.push(`migration do Lote A (follow-ups) perdeu "${marca}"`)
+}
+if (mA1.includes("template_janela_fechada = 'pos_venda_avaliacao'")) falhas.push('a entrega (POS_ENTREGA) não pode voltar ao template de marketing pos_venda_avaliacao')
+const mA2 = [20261230000002, 20261230000003, 20261230000004].map((n) => readFileSync(join(raiz, 'supabase/migrations', readdirSync(join(raiz, 'supabase/migrations')).find((f) => f.startsWith(String(n)))!), 'utf8')).join('\n')
+for (const marca of ['item_nao_conferido', 'valor_ambiguo', "interval '15 minutes'", 'assinatura_pedido', 'nao_otimizar_lote', "interval '60 minutes'", 'desconto_pct']) {
+  if (!mA2.includes(marca)) falhas.push(`migration do Lote A (orçamento) perdeu "${marca}"`)
+}
+const mA5 = readFileSync(join(raiz, 'supabase/migrations/20261230000005_lote_a_cortesia_fim_de_ano.sql'), 'utf8')
+if (!mA5.includes("'2026-12-31'") || !mA5.includes('Cortesia de Fim de Ano')) falhas.push('campanha de dezembro (Cortesia de Fim de Ano até 31/12) perdida')
+for (const marca of ["'2026-12-01'", 'Cortesia de Fim de Ano da Sua Gráfica BH', 'gerar_link_previa agora', 'a partir de 100 unidades', 'CONTEXTO DESTA CONVERSA']) {
+  if (!wf2.includes(marca)) falhas.push(`WF2 perdeu "${marca}" (Lote A)`)
+}
+if (!wf2.includes('"name": "gerar_link_previa"')) falhas.push('WF2 precisa ter a ferramenta gerar_link_previa ligada ao agente')
+const fotosOp = readFileSync(join(raiz, 'supabase/functions/produto-opcoes/index.ts'), 'utf8')
+for (const marca of ['4X4', "'Separei % op%'", "ultimaEntrada.type === 'reaction'"]) {
+  if (!fotosOp.includes(marca)) falhas.push(`produto-opcoes perdeu a trava "${marca}" (fotos 4x4, sem duplicar, sem reação)`)
+}
+if (!subL2.includes('rotulo')) falhas.push('buscar_produto precisa devolver o rotulo único por opção')
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
