@@ -6,6 +6,7 @@ import { SkuBadge } from '@/components/SkuBadge'
 import { StatusPedido } from './StatusPedido'
 import { ExcluirPedido } from './ExcluirPedido'
 import { ArtEtapas } from './ArtEtapas'
+import { ArtePreviaCheckout } from './ArtePreviaCheckout'
 import { PrazoCombinado } from './PrazoCombinado'
 import { MetodoPagamentoField, type MetodoEscolhido } from './MetodoPagamentoField'
 import { Badge } from '@/components/ui/badge'
@@ -673,6 +674,7 @@ function ArtTab({ order }: { order: OrderCard }) {
   return (
     <div className="space-y-5">
       <ArtEtapas order={order} />
+      <ArtePreviaCheckout order={order} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Quem faz a arte">
           <Select value={order.art_mode ?? ''} onChange={(e) => update.mutate({ id: order.id, patch: { art_mode: (e.target.value || null) as OrderCard['art_mode'] } })}>
