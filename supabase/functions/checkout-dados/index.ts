@@ -72,7 +72,24 @@ Deno.serve(async (req) => {
       // A chave PÚBLICA do Mercado Pago é feita para ir ao navegador; a de acesso nunca sai daqui
       const cfg = mpConfig()
       const chave = cfg.modo ? Deno.env.get(`MP_PUBLIC_KEY_${cfg.modo === 'teste' ? 'TESTE' : 'PRODUCAO'}`) ?? null : null
-      return json({ ...r, mp: { chave_publica: chave, modo: cfg.modo } })
+      // Prévia da arte: só as imagens leves com marca d'água, por URL assinada (o PDF original nunca passa por aqui)
+      let previa: Record<string, unknown> | undefined
+      const pv = r.previa as { versao: number; aprovada: boolean; aprovada_em: string | null; paginas: { n: number; rotulo: string; path: string }[] } | undefined
+      if (pv?.paginas?.length) {
+        const paginas: { n: number; rotulo: string; url: string }[] = []
+        for (const p of pv.paginas) {
+          const { data: sg } = await db.storage.from('arte-previas').createSignedUrl(p.path, 6 * 3600)
+          if (sg?.signedUrl) paginas.push({ n: p.n, rotulo: p.rotulo, url: `${sg.signedUrl}${sg.signedUrl.includes('?') ? '&' : '?'}v=${pv.versao}` })
+        }
+        if (paginas.length) previa = { versao: pv.versao, aprovada: pv.aprovada, aprovada_em: pv.aprovada_em, paginas }
+      }
+      const { previa: _omitida, ...resto } = r
+      return json({ ...resto, ...(previa ? { previa } : {}), mp: { chave_publica: chave, modo: cfg.modo } })
+    }
+    case 'aprovar_arte': {
+      const versao = Number(b.versao)
+      if (!Number.isInteger(versao) || versao < 1) return json({ ok: false, erro: 'versao_invalida' }, 400)
+      return rpc('checkout_aprovar_arte', { p_token: token, p_versao: versao })
     }
     case 'status':
       return rpc('checkout_status', { p_token: token })

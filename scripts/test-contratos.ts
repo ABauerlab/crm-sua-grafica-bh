@@ -219,5 +219,18 @@ for (const marca of ['4X4', "'Separei % op%'", "ultimaEntrada.type === 'reaction
   if (!fotosOp.includes(marca)) falhas.push(`produto-opcoes perdeu a trava "${marca}" (fotos 4x4, sem duplicar, sem reação)`)
 }
 if (!subL2.includes('rotulo')) falhas.push('buscar_produto precisa devolver o rotulo único por opção')
+// Prompt 2: prévia protegida da arte no checkout
+const mP2 = readFileSync(join(raiz, 'supabase/migrations/20261230000010_arte_previa_checkout.sql'), 'utf8')
+for (const marca of ['arte_previa_publicar', 'checkout_aprovar_arte', "'arte-previas'", "'aguardando_pagamento'", 'order_art_previews']) {
+  if (!mP2.includes(marca)) falhas.push(`migration do Prompt 2 perdeu "${marca}"`)
+}
+if (/original_path|order-files/.test(mP2.split('checkout_carregar(p_token text)')[1] ?? '')) falhas.push('checkout_carregar não pode devolver o caminho do PDF original')
+const cd2 = readFileSync(join(raiz, 'supabase/functions/checkout-dados/index.ts'), 'utf8')
+if (!cd2.includes("from('arte-previas')") || cd2.includes("from('order-files')")) falhas.push('checkout-dados só pode assinar o bucket arte-previas (nunca order-files)')
+const pv2 = readFileSync(join(raiz, 'ecommerce/components/pagar/PreviaArte.tsx'), 'utf8')
+for (const marca of ['onContextMenu', 'draggable={false}', 'select-none', 'Aprovar arte e finalizar pedido', 'Pedir ajuste no WhatsApp']) {
+  if (!pv2.includes(marca)) falhas.push(`PreviaArte perdeu "${marca}"`)
+}
+if (/download=|<a [^>]*download/.test(pv2)) falhas.push('PreviaArte não pode ter botão de download')
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

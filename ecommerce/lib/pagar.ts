@@ -23,6 +23,7 @@ export interface Checkout {
   cupom?: { codigo: string; percentual: number } | null
   frete?: { valor: number; descricao: string | null; cep_final: string; aplicativo?: boolean }
   whatsapp: string
+  previa?: { versao: number; aprovada: boolean; aprovada_em: string | null; paginas: { n: number; rotulo: string; url: string }[] }
   mp: { chave_publica: string | null; modo: 'teste' | 'producao' | null }
 }
 export interface Resposta { ok?: boolean; erro?: string; mensagem?: string; [k: string]: unknown }

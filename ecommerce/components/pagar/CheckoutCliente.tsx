@@ -5,6 +5,7 @@ import { ChevronDown, CreditCard, Lock, MessageCircle, QrCode, ShieldCheck } fro
 import { Logo } from '@/components/Logo'
 import { brl, linkWhatsApp, MENSAGENS_WHATSAPP } from '@/lib/site'
 import { chamar, type Checkout, type OpcaoArte } from '@/lib/pagar'
+import { PreviaArte } from './PreviaArte'
 import { ArteUpsell } from './ArteUpsell'
 import { BannerCheckout } from './BannerCheckout'
 import { BuscaProdutos } from './BuscaProdutos'
@@ -94,6 +95,7 @@ export function CheckoutCliente({ token }: { token: string }) {
         <BannerCheckout />
         {c.campanha?.ativa && <p className="mt-3 rounded-lg bg-tinta px-3 py-2.5 text-center text-sm font-bold text-white"><span className="text-amarelo">Black Friday:</span> criação de arte grátis em pedidos pagos até 30/11{c.campanha.dias_restantes === 1 ? ' (último dia!)' : c.campanha.dias_restantes && c.campanha.dias_restantes <= 4 ? ` (faltam ${c.campanha.dias_restantes} dias)` : ''}</p>}
         {c.pedido.teste && <p className="mt-3 rounded-lg bg-amarelo px-3 py-2 text-center text-sm font-black">PEDIDO DE TESTE</p>}
+        {c.previa && <PreviaArte token={token} numero={c.pedido.numero} previa={c.previa} onAprovada={() => void carregar(true)} />}
         <h1 className="mb-1 mt-5 text-2xl font-black sm:text-3xl">Finalize o seu pedido</h1>
         <p className="mb-4 text-sm text-black/65">Confira os dados, escolha a arte e pague. Leva menos de 2 minutos.</p>
 

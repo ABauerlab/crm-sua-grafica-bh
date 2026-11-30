@@ -426,3 +426,7 @@ Primeira versão ocultava card por card; o dono pediu pra ocultar a ETAPA (colun
 - Funções: `public.arte_sem_pagamento_abrir` (ferramenta da Laura), `private.arte_sem_pagamento_mover`, `private.trg_arte_sem_pagamento_briefing` (gatilho em `messages`), `private.msg_quer_ligar` e `private.trg_cliente_quer_ligar`. Alertas `arte_sem_pagamento` e `cliente_quer_ligar` (categorias próprias em `private.alerta_categoria` e `app_settings.notificacoes`).
 - n8n: WF2 sem `gerar_link_previa`, com `abrir_arte_sem_pagamento` e o nó "Regras arte s/ pagamento e ligação"; despachante com a rota `arte_sem_pagamento` (HTTP para a função do banco). Cron `previa-arte-processar` pausado.
 
+
+
+## Prévia da arte no checkout (Prompt 2, 30/11/2026)
+`order_art_previews` (versões v1..vN, imagens com marca d'água no bucket privado `arte-previas`), RPCs `arte_previa_publicar` (equipe) e `checkout_aprovar_arte` (service role via `checkout-dados`, ação `aprovar_arte`), componente `ArtePreviaCheckout` (CRM) e `PreviaArte` (loja `/pagar`). PDF original só em `order-files`. Template `arte_previa_disponivel` (UTILITY).
