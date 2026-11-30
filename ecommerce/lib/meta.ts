@@ -30,6 +30,12 @@ async function hash(v: string) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/** Cookies da Meta e página atual para o checkout (EMQ). Só existe com consentimento; sem ele nada sai do navegador. */
+export function rastreioMeta(): { consentimento: true; fbp?: string; fbc?: string; url: string } | undefined {
+  if (consentimento() !== 'sim') return undefined
+  return { consentimento: true, fbp: cookie('_fbp') ?? undefined, fbc: fbc() ?? undefined, url: location.href }
+}
+
 /** Dispara o evento no Pixel e manda a cópia para o servidor. Devolve o event_id usado. */
 export async function rastrear(nome: EventoMeta, dados: Record<string, unknown> = {}): Promise<string | null> {
   if (consentimento() !== 'sim') return null

@@ -172,5 +172,20 @@ for (const marca of ['filtros.acabamento', 'filtros.conversation_id', 'diferenci
   if (!subL2.includes(marca)) falhas.push(`sub-workflow buscar_produto perdeu "${marca}"`)
 }
 if (!desp.includes('f.conversation_id = $json.conversation_id')) falhas.push('despachante precisa enviar conversation_id nos filtros da busca (anúncio determinístico)')
+// Lote 3 (26/11/2026): saúde do banco, extrato do Mercado Pago, template v2, rastreio da Meta (EMQ) e SKU exato.
+const mL3 = readFileSync(join(raiz, 'supabase/migrations/20261228000001_lote3_saude_banco.sql'), 'utf8')
+for (const marca of ["loja_arvore_cache_atualizar", "schedule := '7 6,9 * * *'", "timeout_milliseconds := 15000", "schedule := '20 6,23 * * *', active := true", 'buscar_sku_exato']) {
+  if (!mL3.includes(marca)) falhas.push(`migration do Lote 3 perdeu "${marca}"`)
+}
+const mL3b = readFileSync(join(raiz, 'supabase/migrations/20261228000005_lote3_busca_loja_usa_indice.sql'), 'utf8')
+if (!mL3b.includes("coalesce(v_palavras[1], '')") || !mL3b.includes('like all')) falhas.push('migration da busca da loja precisa somar LIKE simples para usar o índice trigram')
+const mL3c = readFileSync(join(raiz, 'supabase/migrations/20261228000002_lote3_capi_rastreio.sql'), 'utf8')
+if (!mL3c.includes('meta_tracking') || !mL3c.includes('rastreio_site') || !mL3c.includes("<> 'business_messaging'")) falhas.push('Purchase do site precisa levar fbp, fbc, IP e navegador (sem afetar o WhatsApp)')
+const lojaCheckout = readFileSync(join(raiz, 'supabase/functions/loja-checkout/index.ts'), 'utf8')
+if (!lojaCheckout.includes("body.rastreio.consentimento === true") || !lojaCheckout.includes('pedido_registrar_rastreio')) falhas.push('loja-checkout precisa gravar o rastreio só com consentimento')
+const rotaCheckout = readFileSync(join(raiz, 'ecommerce/app/api/v1/checkout/create-preference/route.ts'), 'utf8')
+if (!rotaCheckout.includes('consentimento === true') || !rotaCheckout.includes('delete corpo.rastreio')) falhas.push('a rota do checkout só repassa IP e navegador com consentimento')
+const pagoAvisar = readFileSync(join(raiz, 'supabase/functions/cliente-pago-avisar/index.ts'), 'utf8')
+if (!pagoAvisar.includes("TPL_CONFIRMACAO_V2 = 'pedido_pago_confirmacao_v2'") || !pagoAvisar.includes("stV2 === 'APPROVED'")) falhas.push('cliente-pago-avisar precisa preferir o template v2 só quando aprovado e manter o atual como reserva')
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

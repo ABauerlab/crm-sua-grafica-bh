@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Check, CheckCircle2, Copy, CreditCard, Loader2, Lock, MapPin, QrCode, Store, Truck, Upload } from 'lucide-react'
 import { SelosSeguranca } from '@/components/SelosSeguranca'
 import { brl, carrinho, mascaraWhatsapp, salvarCarrinhoNoServidor, useCarrinho, whatsappValido, type Arte, type DadosCheckout } from '@/lib/carrinho'
-import { rastrear } from '@/lib/meta'
+import { rastrear, rastreioMeta } from '@/lib/meta'
 import { MENSAGENS_WHATSAPP, linkWhatsApp } from '@/lib/site'
 
 interface Calculo { ok: boolean; subtotal: number; total: number; arte: { valor: number; texto: string }; prazo?: { data_pronto_texto: string } | null }
@@ -158,6 +158,7 @@ export function CheckoutCliente() {
             body: JSON.stringify({
               cliente: dados, itens: itens.map((i) => ({ ref: i.ref, quantidade: i.quantidade })),
               opcoes: { arte, entrega: tipoEntrega, cep: entrega === 'entrega' ? cepLimpo : null, frete_servico: tipoEntrega === 'envio' ? servico : null, pagamento: metodo, sessao: carrinho.sessao() },
+              rastreio: rastreioMeta(),
             }),
           })
       let d = await r.json() as Resp
