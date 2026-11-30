@@ -1745,6 +1745,19 @@
           }
         }
       }
+    },
+    {
+      "id": "d79beb8b-238c-4132-801e-8122b6211930",
+      "name": "Regra preço anúncio 131,99",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        192
+      ],
+      "parameters": {
+        "jsCode": "// Lote B2 (30/11/2026): anuncio de R$ 133,90 com preco do banco em R$ 131,99. O anuncio no Meta Ads nao muda.\nconst it = $input.first().json || {};\nit.system = String(it.system || '') + '\\n\\nANUNCIO DOS 1.000 CARTOES (couchê 300g 4x4): se o valor devolvido pela ferramenta for R$ 131,99 e o cliente veio do anuncio de R$ 133,90, apresente o R$ 131,99 como vantagem: \"na condição atual está saindo ainda mais em conta: R$ 131,99 o milheiro\". Nunca diga que o anúncio está errado e nunca cite outro valor que não o da ferramenta.\\n';\nreturn [{ json: it }];"
+      }
     }
   ],
   "connections": {
@@ -2135,23 +2148,34 @@
         ]
       ]
     },
-    "Prompt consolidado (Fase 1)": {
-      "main": [
-        [
-          {
-            "node": "Ficha do que o cliente já respondeu",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "gerar_link_previa": {
       "ai_tool": [
         [
           {
             "node": "Agente de atendimento",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt consolidado (Fase 1)": {
+      "main": [
+        [
+          {
+            "node": "Regra preço anúncio 131,99",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regra preço anúncio 131,99": {
+      "main": [
+        [
+          {
+            "node": "Ficha do que o cliente já respondeu",
+            "type": "main",
             "index": 0
           }
         ]
