@@ -187,5 +187,9 @@ const rotaCheckout = readFileSync(join(raiz, 'ecommerce/app/api/v1/checkout/crea
 if (!rotaCheckout.includes('consentimento === true') || !rotaCheckout.includes('delete corpo.rastreio')) falhas.push('a rota do checkout só repassa IP e navegador com consentimento')
 const pagoAvisar = readFileSync(join(raiz, 'supabase/functions/cliente-pago-avisar/index.ts'), 'utf8')
 if (!pagoAvisar.includes("TPL_CONFIRMACAO_V2 = 'pedido_pago_confirmacao_v2'") || !pagoAvisar.includes("stV2 === 'APPROVED'")) falhas.push('cliente-pago-avisar precisa preferir o template v2 só quando aprovado e manter o atual como reserva')
+const mBuscaCache = readFileSync(join(raiz, 'supabase/migrations/20261229000001_lote3_loja_buscar_cache.sql'), 'utf8')
+for (const marca of ['loja_buscar_calcular', "interval '3 hours'", "cron.schedule('loja-buscar-cache'", "'buscar:'"]) {
+  if (!mBuscaCache.includes(marca)) falhas.push(`cache da busca vazia da loja perdeu "${marca}"`)
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
