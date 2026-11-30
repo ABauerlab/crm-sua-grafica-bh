@@ -8,7 +8,7 @@ Branch `claude/lote-b2`, migration `20261230000007` (aplicada em produção pelo
 - **WF6 followup_agendar:** com o plano Pro roda em 55 ms (explain analyze), sem mudança de query. Os 3 erros eram do Nano saturado.
 - **Alerta:** `agente_chamado` repetido na mesma conversa em 15 min vira um só. Crons agente-silencio-vigia e agente-retomar-travadas a cada 3 min.
 - **Site:** faixa agora é "Cortesia de Fim de Ano" até 31/12.
-- **Pendente de deploy (CLI):** `supabase functions deploy whatsapp-send` e `supabase functions deploy checkout-mp-processar --no-verify-jwt`.
+- **Deploy feito pelo MCP (30/11):** `whatsapp-send` v46 (verify_jwt true) e `checkout-mp-processar` v7 (verify_jwt false), ambas com os arquivos da `main` (shared enxutos só com o que a função usa). `n8n/GBH-WF2-Agente.json` reexportado do WF2 ativo (sem credenciais).
 
 ## 30/11/2026: Lote B1 (disk IO do Supabase Nano)
 Branch `claude/vibrant-knuth-fw125y`, migration `20261230000006` (crons já aplicados em produção). Crons: agente-vigia-rodadas 3 min, conhecimento-reindexar 1 h, previa-arte-processar 30 min, meta-ads-sync-15min 1 h, financeiro-sincronizar e bling-nf-conferir 30 min, loja-fichas e marketplace-lote a cada 6 h. Front: Realtime reduzido a messages, conversations, conversation_notes, orders e alertas (as outras tabelas atualizam por foco e intervalo), invalidações agrupadas em 1,5 s, lista de conversas limitada a 300 e polling de 30 s (mensagens 20 s). ErrorBoundary reconhece ChunkLoadError. Não mexido: Mercado Pago, áudio 131053, WF6, faixa do site (Lote B2).
