@@ -59,7 +59,7 @@ assert.equal(desfechoCartao({ status: 'in_process' }).status, 'in_process')
 const rec = desfechoCartao({ status: 'rejected', status_detail: 'cc_rejected_insufficient_amount' })
 assert.equal(rec.status, 'rejected')
 assert.match(rec.mensagem, /Saldo ou limite insuficiente/)
-assert.match(mensagemRecusa('qualquer_coisa'), /recusado/)
+assert.match(mensagemRecusa('qualquer_coisa'), /não foi aprovado/)
 assert.match(mensagemRecusa('cc_rejected_bad_filled_security_code'), /código de segurança/)
 
 // Juros: total pago maior que o valor do pedido vira alerta

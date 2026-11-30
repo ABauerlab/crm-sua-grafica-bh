@@ -123,10 +123,11 @@ export function mensagemRecusa(statusDetail: string | null | undefined): string 
     case 'cc_rejected_call_for_authorize': return 'O banco precisa autorizar este pagamento. Fale com o banco, use outro cartão ou pague no Pix.'
     case 'cc_rejected_card_disabled': return 'Este cartão está desabilitado. Ative-o no banco, use outro cartão ou pague no Pix.'
     case 'cc_rejected_high_risk': return 'Por segurança, este cartão não foi aprovado. Pague no Pix ou tente outro cartão.'
+    case 'cc_rejected_other_reason': return 'O banco não autorizou este pagamento no cartão. Libere a compra no app do seu banco e tente de novo, use outro cartão ou pague no Pix, que aprova na hora.'
     case 'cc_rejected_duplicated_payment': return 'Já recebemos uma tentativa igual a esta. Confira se não houve cobrança ou use outro cartão.'
     case 'cc_rejected_max_attempts': return 'Muitas tentativas com este cartão. Use outro cartão ou pague no Pix.'
     case 'cc_rejected_invalid_installments': return 'Este cartão não aceita esse parcelamento. Tente à vista ou outro cartão.'
-    default: return 'O cartão foi recusado. Tente outro cartão ou pague no Pix, que aprova na hora.'
+    default: return 'O cartão não foi aprovado. Libere a compra no app do banco e tente de novo, use outro cartão ou pague no Pix, que aprova na hora.'
   }
 }
 

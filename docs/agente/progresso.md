@@ -1,5 +1,15 @@
 # Progresso do agente de IA
 
+## 30/11/2026: Lote B2 (envio rápido, áudio, cartão, WF6, acabamento)
+Branch `claude/lote-b2`, migration `20261230000007` (aplicada em produção pelo MCP). WF2 (NKN7RgAJmRWZXRIT) ganhou o nó "Regra preço anúncio 131,99" depois do Prompt consolidado (a cópia em `n8n/` ainda não foi reexportada).
+- **Envio lento no CRM:** a UI esperava a cadeia inteira (auth, profile, conversa, resposta, upload à Meta, insert, update da conversa, refetch de mensagens e conversas). Agora a mensagem de texto aparece na hora (otimista), o campo limpa ao enviar e só em falha a mensagem some e o texto volta com o erro; na `whatsapp-send` a conversa e a mensagem respondida são lidas em paralelo, e o insert da mensagem e a prévia da conversa gravam juntos.
+- **Áudio 131053:** o MediaRecorder do Chrome grava webm/mp4 fragmentado. Agora grava no formato nativo e converte para MP3 no navegador (`src/lib/audio-mp3.ts`, lamejs carregado só ao gravar), enviado como `audio/mpeg`.
+- **Cartão (pedido 476):** o corpo já enviava first_name, last_name, items e statement_descriptor. Faltava de fato carregar o script de segurança do Mercado Pago (`security.js`) no checkout: sem ele `device_id` ia vazio e o header `X-meli-session-id` não saía. Corrigido em `PagamentoCartao.tsx`; mensagem de recusa (`cc_rejected_other_reason` e padrão) orienta liberar no app do banco, outro cartão ou Pix.
+- **WF6 followup_agendar:** com o plano Pro roda em 55 ms (explain analyze), sem mudança de query. Os 3 erros eram do Nano saturado.
+- **Alerta:** `agente_chamado` repetido na mesma conversa em 15 min vira um só. Crons agente-silencio-vigia e agente-retomar-travadas a cada 3 min.
+- **Site:** faixa agora é "Cortesia de Fim de Ano" até 31/12.
+- **Pendente de deploy (CLI):** `supabase functions deploy whatsapp-send` e `supabase functions deploy checkout-mp-processar --no-verify-jwt`.
+
 ## 30/11/2026: Lote B1 (disk IO do Supabase Nano)
 Branch `claude/vibrant-knuth-fw125y`, migration `20261230000006` (crons já aplicados em produção). Crons: agente-vigia-rodadas 3 min, conhecimento-reindexar 1 h, previa-arte-processar 30 min, meta-ads-sync-15min 1 h, financeiro-sincronizar e bling-nf-conferir 30 min, loja-fichas e marketplace-lote a cada 6 h. Front: Realtime reduzido a messages, conversations, conversation_notes, orders e alertas (as outras tabelas atualizam por foco e intervalo), invalidações agrupadas em 1,5 s, lista de conversas limitada a 300 e polling de 30 s (mensagens 20 s). ErrorBoundary reconhece ChunkLoadError. Não mexido: Mercado Pago, áudio 131053, WF6, faixa do site (Lote B2).
 

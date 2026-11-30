@@ -119,12 +119,27 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
 
   const send = useMutation({
     mutationFn: (body: Record<string, unknown>) => invokeFunction('whatsapp-send', { conversation_id: conversation.id, ...body }),
+    // UI otimista: a mensagem de texto aparece na conversa na hora; some e avisa só se o envio falhar
+    onMutate: (body) => {
+      const texto = typeof body.text === 'string' ? body.text : ''
+      if (!texto) return { tmp: null as string | null }
+      const tmp = `tmp-${Date.now()}`
+      const msg: Message = {
+        id: tmp, conversation_id: conversation.id, wa_message_id: null, direction: 'out', type: 'text', body: texto,
+        template_name: null, media_id: null, media_path: null, status: 'sending' as Message['status'], error: null, created_at: new Date().toISOString(),
+      }
+      qc.setQueriesData<Message[]>({ queryKey: ['messages', conversation.id] }, (a) => (a ? [...a, msg] : a))
+      return { tmp }
+    },
     onSuccess: () => {
       setError(null)
-      qc.invalidateQueries({ queryKey: ['messages', conversation.id] })
       qc.invalidateQueries({ queryKey: ['conversations'] })
     },
     onError: (e: Error) => setError(e.message),
+    onSettled: (_d, _e, _v, ctx) => {
+      if (ctx?.tmp) qc.setQueriesData<Message[]>({ queryKey: ['messages', conversation.id] }, (a) => a?.filter((m) => m.id !== ctx.tmp))
+      qc.invalidateQueries({ queryKey: ['messages', conversation.id] })
+    },
   })
 
   // /resetchat: apaga TODO o histórico deste número (mensagens, notas, tarefas, orçamentos, pedidos não pagos, logs e execuções do agente),
@@ -223,33 +238,32 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
     setArquivos((a) => [...a, ...novos].slice(0, 10))
   }
 
-  function formatoGravacao(): string | null {
-    const candidatos = ['audio/ogg;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4']
-    return typeof MediaRecorder === 'undefined' ? null : (candidatos.find((c) => MediaRecorder.isTypeSupported(c)) ?? null)
-  }
-
   async function alternarGravacao() {
     if (gravando) {
       gravando.rec.stop()
       return
     }
-    const formato = formatoGravacao()
-    if (!formato) {
-      setError('Este navegador grava áudio em um formato que o WhatsApp não aceita. Grave pelo celular ou anexe um arquivo de áudio (MP3, OGG, M4A).')
+    if (typeof MediaRecorder === 'undefined') {
+      setError('Este navegador não grava áudio. Grave pelo celular ou anexe um arquivo de áudio (MP3, OGG, M4A).')
       return
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const rec = new MediaRecorder(stream, { mimeType: formato })
+      const rec = new MediaRecorder(stream)
       const partes: BlobPart[] = []
       rec.ondataavailable = (e) => e.data.size && partes.push(e.data)
-      rec.onstop = () => {
+      rec.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop())
         setGravando(null)
-        const ext = formato.startsWith('audio/ogg') ? 'ogg' : 'm4a'
-        const tipo = formato.split(';')[0]
-        const arq = new File(partes, `audio-${Date.now()}.${ext}`, { type: tipo })
-        if (arq.size > 0) setArquivos((a) => [...a, arq])
+        if (!partes.length) return
+        try {
+          // o navegador grava em webm/mp4 (a Meta recusa com o erro 131053); converte para MP3 antes de anexar
+          const { gravacaoParaMp3 } = await import('@/lib/audio-mp3')
+          const mp3 = await gravacaoParaMp3(new Blob(partes, { type: rec.mimeType }))
+          if (mp3.size > 0) setArquivos((a) => [...a, new File([mp3], `audio-${Date.now()}.mp3`, { type: 'audio/mpeg' })])
+        } catch {
+          setError('Não consegui preparar o áudio. Tente gravar de novo ou anexe um arquivo MP3.')
+        }
       }
       rec.start()
       setSegundos(0)
@@ -324,8 +338,10 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
       addNote.mutate(t, { onSuccess: () => setText('') })
       return
     }
-    if (send.isPending) return
-    send.mutate({ text: t, ...(replyTo?.wa_message_id ? { reply_to: replyTo.wa_message_id } : {}) }, { onSuccess: () => { setText(''); setReplyTo(null) } })
+    const resp = replyTo?.wa_message_id
+    setText('')
+    setReplyTo(null)
+    send.mutate({ text: t, ...(resp ? { reply_to: resp } : {}) }, { onError: () => setText((atual) => atual || t) })
   }
 
   // Atalho "/": sugere respostas rápidas
