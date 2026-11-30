@@ -106,9 +106,26 @@ Deno.serve(async (req) => {
   const { data: lim } = await db.rpc('foto_limites', { p_conversation: conv.id, p_contact: conv.contact_id })
   let restantesHoje = Math.max(0, 10 - Number(lim?.imagens_hoje ?? 0))
 
+  // Lote A (30/11/2026): sem foto para reação ou agradecimento do cliente, e sem repetir as opções na mesma rodada.
+  const { data: ultimaEntrada } = await db.from('messages').select('type, body').eq('conversation_id', conv.id).eq('direction', 'in').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  if (ultimaEntrada && (ultimaEntrada.type === 'reaction' || /^\W*(muito\s+)?(obrigad[oa]|valeu|vlw|igualmente|agrade[cç]\w*)\W*$/i.test(String(ultimaEntrada.body ?? '')))) {
+    return json({ enviadas: 0, orientacao: 'O cliente só agradeceu ou reagiu. Não envie fotos agora: responda em uma frase curta e siga a conversa.' })
+  }
+  const desde = new Date(Date.now() - 5 * 60_000).toISOString()
+  const { count: introRecente } = await db.from('messages').select('id', { count: 'exact', head: true }).eq('conversation_id', conv.id).eq('direction', 'out').eq('type', 'text').gte('created_at', desde).ilike('body', 'Separei % op%')
+  if ((introRecente ?? 0) > 0) {
+    return json({ enviadas: 0, ja_enviadas_agora: true, orientacao: 'As opções com foto já foram enviadas há poucos minutos. Não envie de novo: pergunte qual delas combina.' })
+  }
+
   const qtdPedida = Number(m[2])
   const { data: bp } = await db.rpc('buscar_produto', { p_termo: m[1], p_quantidade: qtdPedida, p_filtros: {} })
-  const todas = ((bp?.opcoes ?? []) as Opcao[]).filter((o) => o.vendavel !== false)
+  let todas = ((bp?.opcoes ?? []) as Opcao[]).filter((o) => o.vendavel !== false)
+  // Cartão de visita sem pedido explícito de só frente / preto e branco: só colorido frente e verso (4x4), nunca 4x0 ou 4x1.
+  const pedeSoFrente = /(s[oó] na frente|4x0|4x1|1x0|1x1|preto|uma cor|so frente)/i.test(m[1])
+  if (!pedeSoFrente && /cart[aã]o|cart[oõ]es/i.test(m[1])) {
+    const f44 = todas.filter((o) => /\b4X4\b/i.test(String(o.descricao_curta ?? '')))
+    if (f44.length > 0) todas = f44
+  }
   const exatas = todas.filter((o) => Number(o.quantidade) === qtdPedida)
   // Com a quantidade exata, só ela. Sem ela, descarta lote enorme (mais de 12x o pedido) quando há alternativa menor.
   const razoaveis = todas.filter((o) => Number(o.quantidade) <= Math.max(qtdPedida * 12, 30))
