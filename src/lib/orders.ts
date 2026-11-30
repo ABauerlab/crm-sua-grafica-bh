@@ -1,4 +1,4 @@
-export type OrderStage = 'novo' | 'cotando' | 'aguardando_pagamento' | 'pago' | 'arte' | 'prova' | 'producao' | 'pronto' | 'entregue' | 'recompra' | 'perdido'
+export type OrderStage = 'novo' | 'cotando' | 'arte_sem_pagamento' | 'aguardando_pagamento' | 'pago' | 'arte' | 'prova' | 'producao' | 'pronto' | 'entregue' | 'recompra' | 'perdido'
 export type PaymentStatus = 'pendente' | 'aprovado' | 'recusado' | 'expirado' | 'estornado'
 export type ArtStatus = 'aguardando' | 'em_criacao' | 'enviada' | 'aprovada' | 'ajuste'
 
@@ -16,6 +16,7 @@ export interface StageInfo {
 export const ORDER_STAGES: StageInfo[] = [
   { value: 'novo', short: 'Novo', label: 'Novo', bar: 'bg-brand-cyan', chip: 'bg-brand-cyan/15 text-ink' },
   { value: 'cotando', short: 'Cotando', label: 'Cotando', bar: 'bg-brand-blue', chip: 'bg-brand-blue/10 text-brand-blue' },
+  { value: 'arte_sem_pagamento', short: 'Arte s/ pgto', label: 'Arte s/ Pagamento', bar: 'bg-brand-magenta', chip: 'bg-brand-magenta/15 text-ink' },
   { value: 'aguardando_pagamento', short: 'Aguardando pgto', label: 'Aguardando pagamento', bar: 'bg-brand-yellow', chip: 'bg-brand-yellow/30 text-ink' },
   { value: 'pago', short: 'Pago', label: 'Pago', bar: 'bg-brand-green', chip: 'bg-brand-green/10 text-brand-green' },
   { value: 'arte', short: 'Arte', label: 'Arte', bar: 'bg-brand-magenta', chip: 'bg-brand-magenta/10 text-ink' },
@@ -178,6 +179,7 @@ export const DEFAULT_KANBAN: KanbanSettings = {
   stage_limit_hours: {
     novo: 4,
     cotando: 8,
+    arte_sem_pagamento: 4,
     aguardando_pagamento: 24,
     pago: 12,
     arte: 24,

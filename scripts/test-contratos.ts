@@ -203,10 +203,17 @@ for (const marca of ['item_nao_conferido', 'valor_ambiguo', "interval '15 minute
 }
 const mA5 = readFileSync(join(raiz, 'supabase/migrations/20261230000005_lote_a_cortesia_fim_de_ano.sql'), 'utf8')
 if (!mA5.includes("'2026-12-31'") || !mA5.includes('Cortesia de Fim de Ano')) falhas.push('campanha de dezembro (Cortesia de Fim de Ano até 31/12) perdida')
-for (const marca of ["'2026-12-01'", 'Cortesia de Fim de Ano da Sua Gráfica BH', 'gerar_link_previa agora', 'a partir de 100 unidades', 'CONTEXTO DESTA CONVERSA']) {
+for (const marca of ["'2026-12-01'", 'Cortesia de Fim de Ano da Sua Gráfica BH', 'ARTE SEM PAGAMENTO (exceção', 'LIGAÇÃO: se o cliente pedir para ligar', 'a partir de 100 unidades', 'CONTEXTO DESTA CONVERSA']) {
   if (!wf2.includes(marca)) falhas.push(`WF2 perdeu "${marca}" (Lote A)`)
 }
-if (!wf2.includes('"name": "gerar_link_previa"')) falhas.push('WF2 precisa ter a ferramenta gerar_link_previa ligada ao agente')
+if (wf2.includes('"name": "gerar_link_previa"')) falhas.push('WF2 não pode mais ter a ferramenta gerar_link_previa (prévia automática desligada em 30/11/2026)')
+if (!wf2.includes('"name": "abrir_arte_sem_pagamento"')) falhas.push('WF2 precisa ter a ferramenta abrir_arte_sem_pagamento')
+const mP1 = readFileSync(join(raiz, 'supabase/migrations/20261230000008_arte_sem_pagamento_e_cliente_quer_ligar.sql'), 'utf8')
+for (const marca of ["'arte_sem_pagamento'", 'cliente_quer_ligar', "interval '15 minutes'", "alter_job", 'arte_sem_pagamento_abrir', "ai_handled = false"]) {
+  if (!mP1.includes(marca)) falhas.push(`migration do Prompt 1 perdeu "${marca}"`)
+}
+const orders = readFileSync(join(raiz, 'src/lib/orders.ts'), 'utf8')
+if (!orders.includes("value: 'arte_sem_pagamento'")) falhas.push('Kanban precisa da etapa arte_sem_pagamento')
 const fotosOp = readFileSync(join(raiz, 'supabase/functions/produto-opcoes/index.ts'), 'utf8')
 for (const marca of ['4X4', "'Separei % op%'", "ultimaEntrada.type === 'reaction'"]) {
   if (!fotosOp.includes(marca)) falhas.push(`produto-opcoes perdeu a trava "${marca}" (fotos 4x4, sem duplicar, sem reação)`)
