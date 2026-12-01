@@ -45,6 +45,10 @@ export function mensagemReativarHoje(p: ReativarHoje, variante: number): string 
   return `${oi} ${abre} e quis passar pra saber se ficou alguma dúvida. Posso te ajudar a montar o orçamento agora, ainda hoje?`
 }
 
+function horaBrasilia(iso: string): string {
+  return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+}
+
 type Resultado = 'enviando' | 'ok' | 'erro'
 
 /** Botão do Kanban: reativa, com mensagem livre personalizada, as conversas de hoje com pedido não pago. A lista já
@@ -61,7 +65,7 @@ export function ReativarHoje() {
 
   function abrir() {
     setRes(new Map())
-    setSel(new Set((itens ?? []).map((p) => p.conversation_id)))
+    setSel(new Set())
     setOpen(true)
   }
 
@@ -85,7 +89,7 @@ export function ReativarHoje() {
         await invokeFunction('whatsapp-send', {
           conversation_id: p.conversation_id,
           text: mensagemReativarHoje(p, i),
-          proativo: p.order_id ? { order_id: p.order_id } : {},
+          proativo: {},
         })
         setRes((r) => new Map(r).set(p.conversation_id, 'ok'))
         ok++
@@ -111,12 +115,16 @@ export function ReativarHoje() {
         open={open}
         onOpenChange={setOpen}
         title="Reativar conversas de hoje"
-        description="Todos os clientes que conversaram hoje (janela de 24 h aberta), com ou sem pedido. Ficam de fora: perdidos, quem pediu para parar, quem já pagou algum pedido e quem já recebeu mensagem hoje."
+        description="Todos os clientes que escreveram hoje desde a meia-noite (horário de Brasília), com ou sem pedido. Você escolhe quem recebe. Ficam de fora: perdidos, quem pediu para parar, quem já pagou algum pedido e quem você já reativou hoje."
       >
         {isLoading && <Skeleton className="h-32" />}
         {!isLoading && !itens?.length && <EmptyState icon={Inbox} title="Nenhuma conversa de hoje para reativar." />}
         {!isLoading && !!itens?.length && (
           <>
+            <div className="mb-1.5 flex justify-end gap-3 text-xs">
+              <button type="button" className="font-semibold text-primary hover:underline" onClick={() => setSel(new Set(itens.map((p) => p.conversation_id)))}>Marcar todos</button>
+              <button type="button" className="font-semibold text-muted-foreground hover:underline" onClick={() => setSel(new Set())}>Desmarcar todos</button>
+            </div>
             <ul className="max-h-96 space-y-2 overflow-y-auto">
               {itens.map((p, i) => {
                 const r = res.get(p.conversation_id)
@@ -125,7 +133,12 @@ export function ReativarHoje() {
                     <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--brand-blue)]" checked={sel.has(p.conversation_id)} disabled={enviando} onChange={() => toggle(p.conversation_id)} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{p.contact_name?.trim() || formatPhone(p.wa_id)}{p.number != null && ` · ${orcamentoNumero(p.number)}`}</p>
-                      <p className="truncate text-xs text-muted-foreground">{p.stage ? ROTULO[p.stage] : 'Só conversou, sem pedido'} · {formatPhone(p.wa_id)}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {p.stage ? ROTULO[p.stage] : 'Só conversou, sem pedido'} · {formatPhone(p.wa_id)}
+                        {p.last_inbound_at && ` · escreveu às ${horaBrasilia(p.last_inbound_at)}`}
+                      </p>
+                      <p className="mt-0.5 line-clamp-2 text-xs">{p.perfil}</p>
+                      {p.laura_hoje && <p className="text-xs font-semibold text-amber-700">A Laura já mandou follow-up hoje</p>}
                       <p className="mt-1 whitespace-pre-line rounded bg-secondary/60 p-1.5 text-xs">{mensagemReativarHoje(p, i)}</p>
                     </div>
                     {r === 'enviando' && <span className="text-xs text-muted-foreground">enviando…</span>}

@@ -1,0 +1,47 @@
+-- "Reativar de hoje": uma linha curta por pessoa ("perfil") para decidir quem reativar: empresa, produto e situação,
+-- tirados do resumo da Laura (linhas "Produto:" e "Status:"). Sem resumo, usa o pedido em aberto ou a última mensagem do cliente.
+-- Só o atendente logado enxerga (função staff). Aditiva e idempotente.
+drop function if exists public.reativar_hoje_listar();
+create or replace function public.reativar_hoje_listar()
+returns table (conversation_id uuid, contact_name text, wa_id text, last_inbound_at timestamptz,
+               order_id uuid, number int, stage text, title text, total numeric, payment_link text, laura_hoje boolean, perfil text)
+language sql stable security definer set search_path = public, private
+as $$
+  select conv.id, c.name, c.wa_id, conv.last_inbound_at, ao.id, ao.number, ao.stage, ao.title, coalesce(f.total, 0), ao.payment_link,
+         (private.proativas_hoje(c.id) > 0),
+         left(
+           coalesce(
+             nullif(concat_ws(' · ',
+               nullif(btrim(c.company), ''),
+               nullif(btrim(regexp_replace(coalesce((regexp_match(conv.summary, 'Produto:[[:space:]]*([^' || chr(10) || ']+)'))[1], ''), '[.[:space:]]+$', '')), ''),
+               nullif(btrim(regexp_replace(coalesce((regexp_match(conv.summary, 'Status:[[:space:]]*([^' || chr(10) || ']+)'))[1], ''), '[.[:space:]]+$', '')), '')
+             ), ''),
+             nullif(concat_ws(' · ', nullif(btrim(c.company), ''), nullif(btrim(ao.title), '')), ''),
+             'Última mensagem: ' || nullif(btrim(conv.last_message_preview), ''),
+             'Chamou hoje, sem detalhes ainda'
+           ), 150)
+    from public.conversations conv
+    join public.contacts c on c.id = conv.contact_id
+    left join lateral (
+      select o.* from public.orders o
+       where o.contact_id = c.id and o.conversation_id = conv.id and o.excluido_em is null and o.cancelado_em is null and o.arquivado_em is null
+         and coalesce(o.teste, false) = false and o.payment_status = 'pendente'
+         and o.stage in ('cotando', 'arte_sem_pagamento', 'aguardando_pagamento')
+         and (o.stage <> 'cotando' or exists (select 1 from public.orcamentos oc where oc.order_id = o.id and oc.status in ('enviado', 'expirado')))
+       order by case o.stage when 'aguardando_pagamento' then 0 when 'arte_sem_pagamento' then 1 else 2 end, o.created_at desc
+       limit 1
+    ) ao on true
+    left join public.order_financials f on f.order_id = ao.id
+   where private.is_staff()
+     and conv.last_inbound_at is not null
+     and (conv.last_inbound_at at time zone 'America/Sao_Paulo')::date = (now() at time zone 'America/Sao_Paulo')::date
+     and conv.last_inbound_at + interval '24 hours' > now()
+     and c.status_lead <> 'perdido'
+     and not coalesce(c.optout, false) and c.marketing_consent <> 'opted_out'
+     and not private.contato_ja_pagou(c.id)
+     and private.reativacoes_hoje(c.id) = 0
+     and not exists (select 1 from public.numeros_teste n where right(n.telefone, 10) = right(c.wa_id, 10))
+   order by conv.last_inbound_at asc;
+$$;
+revoke all on function public.reativar_hoje_listar() from public, anon;
+grant execute on function public.reativar_hoje_listar() to authenticated;
