@@ -19,8 +19,8 @@ begin
   select exists (
     select 1 from public.messages m
      where m.conversation_id = o.conversation_id and m.direction = 'in' and m.created_at > v_prev
-       and (m.type in ('audio', 'image', 'document', 'video')
-            or (m.type = 'text' and coalesce(m.body, '') ~* '(\d|\y(mud|troc|alter|outr|diferent|aument|diminu|menos|mais|tamanho|papel|acabament|lamina|verniz|colorid|frente|verso|quant|unidade|milheiro|or[cç]amento|link|pdf|valor|pre[cç]o|desconto|reenvi|novamente|quero|queria|prefiro|consegue|tem como|ao inv[eé]s|em vez)\w*|de novo|pode ser|d[aá] pra)'))
+       -- imagem, arquivo e vídeo são questão de arte e NÃO mudam orçamento nem link; áudio só vale pelo texto transcrito ("[áudio] ...")
+       and m.type in ('text', 'audio') and coalesce(m.body, '') ~* '(\d|\y(mud|troc|alter|outr|diferent|aument|diminu|menos|mais|tamanho|papel|acabament|lamina|verniz|colorid|frente|verso|quant|unidade|milheiro|or[cç]amento|link|pdf|valor|pre[cç]o|desconto|reenvi|novamente|quero|queria|prefiro|consegue|tem como|ao inv[eé]s|em vez)\w*|de novo|pode ser|d[aá] pra)'
   ) into v_pediu;
   if v_pediu then return jsonb_build_object('permitido', true); end if;
   insert into public.agent_logs (conversation_id, actor, action, detail, result, workflow)

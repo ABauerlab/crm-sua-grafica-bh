@@ -10,5 +10,6 @@ begin
   insert into public.messages (conversation_id, direction, type, body, status) values (c.cid, 'in', 'text', 'Pode ser em 500 unidades?', 'delivered');
   r2 := public.orcamento_envio_permitido(novo);  -- pediu mudança: libera
   r3 := public.orcamento_envio_permitido(c.oid); -- orçamento já enviado: libera (idempotência cuida)
+  -- imagem, arquivo e áudio sem transcrição NÃO liberam; áudio transcrito com pedido libera (ver teste com rollback de 01/12)
   raise exception 'RESULT sem_pedido=% com_pedido=% ja_enviado=%', r1, r2, r3;
 end $t$;

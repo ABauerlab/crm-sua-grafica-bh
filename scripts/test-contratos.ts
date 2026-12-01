@@ -254,5 +254,10 @@ for (const marca of ['orcamento_link_permitido', 'link_ja_enviado', 'envio_link_
   if (!mP3c.includes(marca)) falhas.push(`migration da trava do link perdeu "${marca}"`)
 }
 if (!readFileSync(join(n8n, 'GBH-FERRAMENTA-gerar_link_pagamento.json'), 'utf8').includes('orcamento_link_permitido')) falhas.push('gerar_link_pagamento precisa consultar orcamento_link_permitido')
+const mP3d = readFileSync(join(raiz, 'supabase/migrations/20261231000004_cliente_encerrou_ou_vai_voltar.sql'), 'utf8')
+for (const marca of ['msg_vai_voltar', 'cliente_encerrado', 'promessa:pergunta_apos_encerramento']) {
+  if (!mP3d.includes(marca)) falhas.push(`migration do cliente que encerrou perdeu "${marca}"`)
+}
+if (!wf2.includes('CLIENTE ENCERROU OU VAI VOLTAR')) falhas.push('WF2 perdeu a regra CLIENTE ENCERROU OU VAI VOLTAR')
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
