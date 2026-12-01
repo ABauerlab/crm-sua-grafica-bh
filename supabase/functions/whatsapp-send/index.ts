@@ -230,10 +230,11 @@ Deno.serve(async (req) => {
   // Sem a reserva (opt-out, já recebeu proativa hoje, orcamento_pronto velho) nada é enviado.
   let reservaId: string | null = null
   if (input.proativo) {
+    // order_id é opcional: a reativação do dia também vale para conversa sem pedido (a trava confere o contato)
     const orderId = input.proativo.order_id ?? ''
-    if (!UUID.test(orderId)) return json({ error: 'Pedido da reativação inválido.' }, 400)
+    if (orderId && !UUID.test(orderId)) return json({ error: 'Pedido da reativação inválido.' }, 400)
     const { data: rv, error: rvErr } = await db.rpc('reativacao_reservar', {
-      p_order: orderId,
+      p_order: orderId || null,
       p_conversation: conv.id,
       p_template: tipoMsg === 'template' ? templateName : null,
       p_canal: tipoMsg === 'template' ? 'template' : 'livre',

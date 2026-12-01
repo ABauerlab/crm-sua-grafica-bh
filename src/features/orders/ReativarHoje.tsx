@@ -13,7 +13,7 @@ import { formatBRL } from '@/lib/money'
 import { orcamentoNumero } from '@/lib/orcamentos'
 import { cn } from '@/lib/utils'
 
-const ROTULO: Record<ReativarHoje['stage'], string> = {
+const ROTULO: Record<NonNullable<ReativarHoje['stage']>, string> = {
   cotando: 'Orçamento enviado',
   arte_sem_pagamento: 'Arte em andamento',
   aguardando_pagamento: 'Aguardando pagamento',
@@ -23,7 +23,8 @@ function primeiroNome(nome: string | null): string {
   return (nome ?? '').trim().split(/\s+/)[0] ?? ''
 }
 
-/** Texto personalizado por conversa. Só usa nome, produto, valor e link que já estão no pedido (valor vem do banco). */
+/** Texto personalizado por conversa. Só usa nome, produto, valor e link que já estão no pedido (valor vem do banco).
+ * Quem só conversou, sem pedido, recebe um convite aberto, sem preço nem prazo. */
 export function mensagemReativarHoje(p: ReativarHoje, variante: number): string {
   const nome = primeiroNome(p.contact_name)
   const oi = nome ? `Oi, ${nome}!` : 'Oi!'
@@ -36,8 +37,12 @@ export function mensagemReativarHoje(p: ReativarHoje, variante: number): string 
   if (p.stage === 'arte_sem_pagamento') {
     return `${oi} Sobre a arte do seu pedido de ${produto}, conseguiu dar uma olhada? Se quiser algum ajuste, me fala que a gente resolve agora. Posso seguir com você?`
   }
-  const abre = ['Conseguiu ver', 'Deu pra ver'][variante % 2]
-  return `${oi} ${abre} o orçamento de ${produto}${valor}? Se quiser ajustar quantidade ou acabamento, é só me falar que eu ajeito. Posso fechar pra você?`
+  if (p.stage === 'cotando') {
+    const abre = ['Conseguiu ver', 'Deu pra ver'][variante % 2]
+    return `${oi} ${abre} o orçamento de ${produto}${valor}? Se quiser ajustar quantidade ou acabamento, é só me falar que eu ajeito. Posso fechar pra você?`
+  }
+  const abre = ['Conversamos hoje', 'A gente conversou hoje'][variante % 2]
+  return `${oi} ${abre} e quis passar pra saber se ficou alguma dúvida. Posso te ajudar a montar o orçamento agora, ainda hoje?`
 }
 
 type Resultado = 'enviando' | 'ok' | 'erro'
@@ -56,7 +61,7 @@ export function ReativarHoje() {
 
   function abrir() {
     setRes(new Map())
-    setSel(new Set((itens ?? []).map((p) => p.order_id)))
+    setSel(new Set((itens ?? []).map((p) => p.conversation_id)))
     setOpen(true)
   }
 
@@ -70,22 +75,22 @@ export function ReativarHoje() {
   }
 
   async function disparar() {
-    const alvos = (itens ?? []).map((p, i) => ({ p, i })).filter(({ p }) => sel.has(p.order_id))
+    const alvos = (itens ?? []).map((p, i) => ({ p, i })).filter(({ p }) => sel.has(p.conversation_id))
     setEnviando(true)
     let ok = 0
     let falhas = 0
     for (const { p, i } of alvos) {
-      setRes((r) => new Map(r).set(p.order_id, 'enviando'))
+      setRes((r) => new Map(r).set(p.conversation_id, 'enviando'))
       try {
         await invokeFunction('whatsapp-send', {
           conversation_id: p.conversation_id,
           text: mensagemReativarHoje(p, i),
-          proativo: { order_id: p.order_id },
+          proativo: p.order_id ? { order_id: p.order_id } : {},
         })
-        setRes((r) => new Map(r).set(p.order_id, 'ok'))
+        setRes((r) => new Map(r).set(p.conversation_id, 'ok'))
         ok++
       } catch {
-        setRes((r) => new Map(r).set(p.order_id, 'erro'))
+        setRes((r) => new Map(r).set(p.conversation_id, 'erro'))
         falhas++
       }
     }
@@ -106,7 +111,7 @@ export function ReativarHoje() {
         open={open}
         onOpenChange={setOpen}
         title="Reativar conversas de hoje"
-        description="Mensagem personalizada, enviada na janela de 24 h aberta. Ficam de fora apenas: perdidos, quem pediu para parar, quem já pagou (hoje ou antes) e quem já recebeu mensagem hoje."
+        description="Todos os clientes que conversaram hoje (janela de 24 h aberta), com ou sem pedido. Ficam de fora: perdidos, quem pediu para parar, quem já pagou algum pedido e quem já recebeu mensagem hoje."
       >
         {isLoading && <Skeleton className="h-32" />}
         {!isLoading && !itens?.length && <EmptyState icon={Inbox} title="Nenhuma conversa de hoje para reativar." />}
@@ -114,13 +119,13 @@ export function ReativarHoje() {
           <>
             <ul className="max-h-96 space-y-2 overflow-y-auto">
               {itens.map((p, i) => {
-                const r = res.get(p.order_id)
+                const r = res.get(p.conversation_id)
                 return (
-                  <li key={p.order_id} className={cn('flex items-start gap-2 rounded-md border p-2.5 text-sm', r === 'erro' && 'border-destructive/50 bg-destructive/5')}>
-                    <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--brand-blue)]" checked={sel.has(p.order_id)} disabled={enviando} onChange={() => toggle(p.order_id)} />
+                  <li key={p.conversation_id} className={cn('flex items-start gap-2 rounded-md border p-2.5 text-sm', r === 'erro' && 'border-destructive/50 bg-destructive/5')}>
+                    <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--brand-blue)]" checked={sel.has(p.conversation_id)} disabled={enviando} onChange={() => toggle(p.conversation_id)} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{p.contact_name?.trim() || formatPhone(p.wa_id)} · {orcamentoNumero(p.number)}</p>
-                      <p className="truncate text-xs text-muted-foreground">{ROTULO[p.stage]} · {formatPhone(p.wa_id)}</p>
+                      <p className="truncate font-semibold">{p.contact_name?.trim() || formatPhone(p.wa_id)}{p.number != null && ` · ${orcamentoNumero(p.number)}`}</p>
+                      <p className="truncate text-xs text-muted-foreground">{p.stage ? ROTULO[p.stage] : 'Só conversou, sem pedido'} · {formatPhone(p.wa_id)}</p>
                       <p className="mt-1 whitespace-pre-line rounded bg-secondary/60 p-1.5 text-xs">{mensagemReativarHoje(p, i)}</p>
                     </div>
                     {r === 'enviando' && <span className="text-xs text-muted-foreground">enviando…</span>}

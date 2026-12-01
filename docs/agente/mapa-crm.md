@@ -456,3 +456,6 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 
 ## Reativar de hoje (01/12/2026)
 `reativar_hoje_listar()` + `src/features/orders/ReativarHoje.tsx` (botão no header do Kanban). Só conversas com janela aberta e pedido não pago (migration `20261231000007` tirou o filtro de pedido criado hoje); texto livre personalizado. Nunca para perdido, opt-out, quem já pagou ou quem recebeu proativa hoje (`private.contato_ja_pagou`, `reativacao_reservar`). Migration `20261231000006`.
+
+### Atualização (01/12/2026, migration `20261231000008`)
+`reativar_hoje_listar()` parte das conversas com janela aberta (com ou sem pedido). `reativacao_reservar` aceita `p_order` nulo; `whatsapp-send` aceita `proativo` sem `order_id`. Exclui perdido, opt-out, quem já pagou, proativa hoje e `numeros_teste`.
