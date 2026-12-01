@@ -241,14 +241,12 @@ export function useCreateOrder() {
         .single()
       if (cErr) throw new Error(cErr.message)
       const ref = (contact as { first_referral: Record<string, string> | null }).first_referral
-      // Origem obrigatória no pedido manual (sem anúncio e sem origem já declarada)
-      if (origemObrigatoria(contact as { first_referral: Record<string, string> | null; origem_declarada: string | null })) {
-        if (!input.origem) throw new Error('Informe como o cliente conheceu a Sua Gráfica.')
-        const { error: oErr } = await supabase.from('contacts').update({
+      // A origem não trava o pedido: o anúncio já vem do contato (first_referral). Se alguém informar a origem, salva sem sobrescrever.
+      if (input.origem && origemObrigatoria(contact as { first_referral: Record<string, string> | null; origem_declarada: string | null })) {
+        await supabase.from('contacts').update({
           origem_declarada: input.origem, origem_fonte: 'dono', origem_declarada_em: new Date().toISOString(),
           ...(input.origemDetalhe?.trim() ? { origem_detalhe: input.origemDetalhe.trim().slice(0, 120) } : {}),
         }).eq('id', contactId).is('origem_declarada', null)
-        if (oErr) throw new Error('Não foi possível salvar a origem do cliente.')
       }
       const conv = (contact as { conversations: { id: string }[] | { id: string } | null }).conversations
       const convId = Array.isArray(conv) ? conv[0]?.id : conv?.id

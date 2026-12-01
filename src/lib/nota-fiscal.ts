@@ -9,6 +9,11 @@ export const CAMPOS_NF = [
   'E-mail',
 ] as const
 
+/** Arte aprovada pelo cliente: avisa que o pedido já foi para a máquina. Não pede dados de nota (o checkout já coleta). */
+export function mensagemProdutoNaMaquina(nome: string | null | undefined): string {
+  return `Oi, ${primeiroNome(nome)}! Arte aprovada, tudo certo! Seu pedido já está na máquina e entrou em produção. Assim que ficar pronto eu te aviso por aqui.`
+}
+
 /** Mensagem curta pedindo os dados da nota fiscal, numa lista fácil de responder. */
 export function mensagemNotaFiscal(nome: string | null | undefined): string {
   const lista = CAMPOS_NF.map((c, i) => `${i + 1}. ${c}`).join('\n')

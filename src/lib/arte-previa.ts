@@ -39,6 +39,11 @@ export function desenharMarca(ctx: CanvasRenderingContext2D, w: number, h: numbe
 export async function renderizarPrevia(file: File): Promise<PaginaPrevia[]> {
   if (file.size > MAX_PDF_BYTES) throw new Error('O PDF passa de 50 MB.')
   const pdfjs = await import('pdfjs-dist')
+  // O worker entra como módulo normal do build (chunk .js que acompanha o app) e se registra em globalThis.pdfjsWorker.
+  // Assim o PDF.js não precisa baixar um arquivo .mjs avulso, que falhava quando o servidor não o entregava como JavaScript
+  // ou quando a aba ainda apontava para o arquivo de uma versão anterior.
+  // @ts-expect-error o pacote não publica tipos para o worker
+  await import('pdfjs-dist/build/pdf.worker.min.mjs')
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise

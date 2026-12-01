@@ -177,6 +177,8 @@ function SummaryTab({ order }: { order: OrderCard }) {
 }
 
 /* ---------- Itens ---------- */
+const ERRO_PRECISA_CONFIRMAR = 'PRECISA_CONFIRMAR_PRECO'
+
 function ItemsTab({ order }: { order: OrderCard }) {
   const toast = useToast()
   const invalidate = useInvalidateOrders()
@@ -221,14 +223,14 @@ function ItemsTab({ order }: { order: OrderCard }) {
   const fmt = formatBRL
 
   /** Roda a ação; se algum limite for ultrapassado, pede justificativa antes. */
-  function guarded(next: { items: OrderItem[]; discountPct: number; taxPct: number; feePct: number }, run: () => Promise<void>, onlyIfWorse = true) {
+  function guarded(next: { items: OrderItem[]; discountPct: number; taxPct: number; feePct: number }, run: (reason?: string) => Promise<void>, onlyIfWorse = true) {
     const net = previewNetProfit(next.items, next.discountPct, next.taxPct, next.feePct)
     const alerts = priceAlerts({ items: next.items, discountPct: next.discountPct, netProfit: net }, rules, fmt)
     if (alerts.length === 0 || !onlyIfWorse) return run()
     setPending({
       alerts,
       run: async (reason) => {
-        await run()
+        await run(reason)
         const msg = `Preço fora dos limites. Justificativa: ${reason}. (${alerts.map((a) => a.message).join(' ')})`
         await update.mutateAsync({ id: order.id, patch: { price_override_reason: reason } })
         await addEvent.mutateAsync({ orderId: order.id, kind: 'price', message: msg })
@@ -248,10 +250,12 @@ function ItemsTab({ order }: { order: OrderCard }) {
         // item novo já entra com o preço digitado; o banco confere o piso logo depois (piso duro bloqueia; se falhar, a linha é removida)
         const { data: novo, error } = await supabase.from('order_items').insert(row).select('id').single()
         if (error) throw new Error(error.message)
-        const { data, error: erroPreco } = await supabase.rpc('definir_preco_item_pedido', { p_item: novo.id, p_preco: it.unit_price!, p_confirmar: false, p_motivo: null, p_apenas_simular: false })
+        const { data, error: erroPreco } = await supabase.rpc('definir_preco_item_pedido', { p_item: novo.id, p_preco: it.unit_price!, p_confirmar: !!it.confirmar, p_motivo: it.motivo ?? null, p_apenas_simular: false })
         if (!erroPreco && data?.ok !== false) return
         await supabase.from('order_items').delete().eq('id', novo.id)
-        throw new Error(erroPreco?.message ?? 'Preço abaixo do piso: o item não foi adicionado. Use um valor igual ou acima do piso.')
+        // entre o piso duro e o piso: não é erro, é pedido de justificativa (tratado em addItem)
+        if (!erroPreco && data?.requer_confirmacao && data?.faixa === 'entre_pisos') throw new Error(ERRO_PRECISA_CONFIRMAR)
+        throw new Error(erroPreco?.message ?? 'Bloqueado: abaixo do piso duro este item daria prejuízo. Use um valor maior.')
       }
       // O preço editado à mão passa por definir_preco_item_pedido: bloqueia abaixo do piso duro, pede confirmação do dono entre o piso duro e o piso e registra o motivo.
       const { unit_price: novoPreco, ...resto } = row
@@ -287,9 +291,22 @@ function ItemsTab({ order }: { order: OrderCard }) {
     if (!it.description) return toast('error', 'Informe a descrição do item.')
     if (!(it.unit_price > 0)) return toast('error', 'Informe o valor unitário ou o total do item.')
     const next = [...(items ?? []), { ...it, id: 'novo', order_id: order.id, code: manual ? null : draft.code || null }]
-    guarded({ items: next, discountPct: order.discount_pct, taxPct: order.tax_pct, feePct: order.payment_fee_pct }, async () => {
-      await saveItem.mutateAsync({ ...it, code: manual ? '' : draft.code, fora_catalogo: manual })
-      setDraft({ code: '', description: '', qty: '1', cost: '', price: '', total: '', lead: '', origem: '' })
+    const novoItem = { ...it, code: manual ? '' : draft.code, fora_catalogo: manual }
+    const limparRascunho = () => setDraft({ code: '', description: '', qty: '1', cost: '', price: '', total: '', lead: '', origem: '' })
+    // Entre o piso duro e o piso: o banco pede confirmação e motivo. O motivo digitado aqui segue para o banco e fica em precos_manuais_log.
+    const comJustificativa = (reason: string) => saveItem.mutateAsync({ ...novoItem, confirmar: true, motivo: reason }).then(limparRascunho)
+    guarded({ items: next, discountPct: order.discount_pct, taxPct: order.tax_pct, feePct: order.payment_fee_pct }, async (reason) => {
+      if (reason) return comJustificativa(reason)
+      try {
+        await saveItem.mutateAsync(novoItem)
+        limparRascunho()
+      } catch (e) {
+        if ((e as Error).message !== ERRO_PRECISA_CONFIRMAR) throw e
+        setPending({
+          alerts: [{ code: 'below_floor', message: 'Preço abaixo do piso deste item (acima do piso duro, sem prejuízo). Escreva o motivo para seguir.' }],
+          run: async (r) => { await comJustificativa(r!) },
+        })
+      }
     })
   }
 

@@ -472,8 +472,8 @@ export default function Kanban() {
           <MetodoPagamentoField label="Como o cliente vai pagar" value={{ metodo: newOrder?.metodo ?? '', parcelas: newOrder?.parcelas ?? 1 }} onChange={(m) => setNewOrder((n) => n && { ...n, ...m })} />
           {precisaOrigem ? (
             <div className="space-y-2">
-              <Select aria-label="Como o cliente conheceu a Sua Gráfica (obrigatório)" value={newOrder?.origem ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, origem: e.target.value })}>
-                <option value="">Como o cliente conheceu a Sua Gráfica? (obrigatório)</option>
+              <Select aria-label="Como o cliente conheceu a Sua Gráfica (opcional)" value={newOrder?.origem ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, origem: e.target.value })}>
+                <option value="">Como o cliente conheceu a Sua Gráfica? (opcional)</option>
                 {ORIGENS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </Select>
               {newOrder?.origem === 'indicacao' && (
@@ -487,7 +487,7 @@ export default function Kanban() {
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="outline" onClick={() => setNewOrder(null)}>Cancelar</Button>
           <Button
-            disabled={(!newOrder?.contactId && (newOrder?.cliente.whatsapp.replace(/\D/g, '').length ?? 0) < 10) || !newOrder?.metodo || (precisaOrigem && !newOrder?.origem) || create.isPending}
+            disabled={(!newOrder?.contactId && (newOrder?.cliente.whatsapp.replace(/\D/g, '').length ?? 0) < 10) || !newOrder?.metodo || create.isPending}
             onClick={() =>
               newOrder &&
               create.mutate(newOrder, {

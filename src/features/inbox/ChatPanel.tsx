@@ -26,7 +26,7 @@ import { MessageBubble } from './MessageBubble'
 import { MessageInfo } from './MessageInfo'
 import { limparVariavel, primeiroNome, TEMPLATE_AVISO } from '@/lib/aviso-operacional'
 import { TemplatePicker } from './TemplatePicker'
-import { mensagemNotaFiscal } from '@/lib/nota-fiscal'
+import { mensagemProdutoNaMaquina } from '@/lib/nota-fiscal'
 import { mensagemAprovacaoArte } from '@/lib/arte-aprovacao'
 
 const PAGE = 60
@@ -669,7 +669,7 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
                   <Button type="button" variant="outline" size="icon" aria-label="Responder com IA" title="A IA lê a conversa e escreve uma sugestão de resposta no campo. Nada é enviado: revise e envie." disabled={!win.open || send.isPending || rascunhoIA.isPending} onClick={() => rascunhoIA.mutate()}>
                     {rascunhoIA.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                   </Button>
-                  <Button type="button" variant="outline" size="icon" className="text-xs font-black" aria-label="Pedir dados da nota fiscal" title="Coloca no campo a mensagem pedindo os dados da nota fiscal. Confira e envie." disabled={!win.open || send.isPending} onClick={() => { setText(mensagemNotaFiscal(conversation.contact.name)); taRef.current?.focus() }}>
+                  <Button type="button" variant="outline" size="icon" className="text-xs font-black" aria-label="Avisar que o produto está na máquina" title="Coloca no campo a mensagem avisando que a arte foi aprovada e o produto já está na máquina. Confira e envie." disabled={!win.open || send.isPending} onClick={() => { setText(mensagemProdutoNaMaquina(conversation.contact.name)); taRef.current?.focus() }}>
                     NF
                   </Button>
                   <Button type="button" variant="outline" size="icon" className="text-xs font-black" aria-label="Pedir aprovação da arte" title="Coloca no campo a mensagem de aprovação da arte. Anexe o arquivo da arte e envie." disabled={!win.open || send.isPending} onClick={() => { setText(mensagemAprovacaoArte(conversation.contact.name)); taRef.current?.focus() }}>
