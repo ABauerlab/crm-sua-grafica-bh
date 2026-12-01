@@ -14,6 +14,7 @@ import { mensagemNotaFiscal, motivoNaoEmitida, resumoNfFaltando } from '../src/l
 import { goalState, groupCampaigns, metrics } from '../src/lib/campaigns.ts'
 import { AGENT_TEMPLATES, templateProblems } from '../src/lib/agent-templates.ts'
 import { conferirLinhas, linhasDaPlanilha } from '../src/lib/planilha-precos.ts'
+import { describePeriod, formatSpDate, periodDays, previousPeriod, resolvePeriod, toSpDateInput, toSpMonthInput } from '../src/lib/period.ts'
 
 const fmt = (v: number) => `R$ ${v.toFixed(2)}`
 
@@ -311,4 +312,64 @@ console.log('OK: regras de preço, transições do kanban, pedidos parados, logi
   assert.equal(origemObrigatoria({ first_referral: null, origem_declarada: 'instagram' }), false, 'já declarada')
   assert.deepEqual(ORIGENS.map((o) => o.value), ['instagram', 'google', 'site', 'indicacao', 'ja_era_cliente', 'balcao', 'anuncio', 'outro'])
   console.log('OK: origem declarada do cliente (pedido manual)')
+}
+
+// Período do Painel (/painel): cortes de dia e de mês em America/Sao_Paulo (UTC-3 fixo, sem horário de verão desde 2019),
+// independente do fuso do navegador do atendente.
+{
+  // "agora" fixo: 1º de dezembro de 2026, 14h UTC = 11h em Brasília (ainda dentro do dia 1 em BH)
+  const agora = new Date('2026-12-01T14:00:00.000Z')
+
+  // Este mês (padrão, parcial): do dia 1 às 00:00 de Brasília até "agora"
+  const mesAtual = resolvePeriod({}, agora)
+  assert.equal(mesAtual.key, 'mes_atual')
+  assert.equal(mesAtual.from.toISOString(), '2026-12-01T03:00:00.000Z', 'meia-noite de 01/12 em Brasília = 03:00 UTC')
+  assert.equal(mesAtual.to.toISOString(), agora.toISOString(), 'até agora, pedido parcial do mês')
+
+  // Mês passado (completo): novembro inteiro, em Brasília
+  const mesPassado = resolvePeriod({ periodo: 'mes_passado' }, agora)
+  assert.equal(mesPassado.from.toISOString(), '2026-11-01T03:00:00.000Z')
+  assert.equal(mesPassado.to.toISOString(), '2026-12-01T03:00:00.000Z')
+
+  // Últimos 7 dias: hoje inteiro (em Brasília) + 6 dias anteriores completos
+  const sete = resolvePeriod({ periodo: '7d' }, agora)
+  assert.equal(sete.from.toISOString(), '2026-11-25T03:00:00.000Z')
+  assert.equal(sete.to.toISOString(), '2026-12-02T03:00:00.000Z')
+  assert.equal(periodDays(sete), 7)
+
+  // Período personalizado (datas locais de Brasília, inclusive de ambos os lados)
+  const custom = resolvePeriod({ periodo: 'personalizado', de: '2026-11-10', ate: '2026-11-12' }, agora)
+  assert.equal(custom.from.toISOString(), '2026-11-10T03:00:00.000Z')
+  assert.equal(custom.to.toISOString(), '2026-11-13T03:00:00.000Z', 'fim exclusivo = dia seguinte ao último dia incluído')
+  assert.equal(periodDays(custom), 3)
+
+  // Mês específico (ex.: Nov/2026)
+  const mesEspecifico = resolvePeriod({ periodo: 'mes', mes: '2026-11' }, agora)
+  assert.equal(mesEspecifico.from.toISOString(), '2026-11-01T03:00:00.000Z')
+  assert.equal(mesEspecifico.to.toISOString(), '2026-12-01T03:00:00.000Z')
+  assert.equal(mesEspecifico.label, 'novembro/2026')
+
+  // Parâmetro inválido cai no padrão (este mês), nunca quebra
+  assert.equal(resolvePeriod({ periodo: 'lixo' }, agora).key, 'mes_atual')
+  assert.equal(resolvePeriod({ periodo: 'mes', mes: 'nada' }, agora).key, 'mes_atual')
+  assert.equal(resolvePeriod({ periodo: 'personalizado', de: '2026-11-12', ate: '2026-11-10' }, agora).key, 'mes_atual', 'fim antes do início: usa o padrão')
+
+  // A virada do fuso: pedido pago às 23:50 de 30/11 em Brasília é 02:50 UTC do dia 1º/12 — não pode cair em dezembro
+  const pagoNoitao = new Date('2026-12-01T02:50:00.000Z')
+  assert.ok(pagoNoitao < mesAtual.from, '23:50 de 30/11 em Brasília fica antes do corte de dezembro')
+  assert.ok(pagoNoitao >= mesPassado.from && pagoNoitao < mesPassado.to, 'e continua dentro de novembro')
+
+  // Período anterior de mesmo tamanho, imediatamente antes (comparativo automático dos cards)
+  const anterior30 = previousPeriod(resolvePeriod({ periodo: '30d' }, agora))
+  assert.equal(anterior30.to.toISOString(), resolvePeriod({ periodo: '30d' }, agora).from.toISOString())
+  assert.equal((anterior30.to.getTime() - anterior30.from.getTime()) / 86_400_000, 30)
+
+  // Formatação (sempre em Brasília, nunca no fuso do navegador)
+  assert.equal(formatSpDate(pagoNoitao), '30/11/2026')
+  assert.equal(toSpDateInput(mesAtual.from), '2026-12-01')
+  assert.equal(toSpMonthInput(mesEspecifico.from), '2026-11')
+  assert.equal(describePeriod(resolvePeriod({ periodo: 'hoje' }, agora)), '01/12/2026 a 01/12/2026 — Hoje')
+  assert.equal(describePeriod(mesPassado), '01/11/2026 a 30/11/2026 — Mês passado')
+
+  console.log('OK: período do painel (fuso America/Sao_Paulo, atalhos, mês específico e personalizado)')
 }
