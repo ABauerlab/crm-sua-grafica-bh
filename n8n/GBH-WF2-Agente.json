@@ -1789,6 +1789,19 @@
         560,
         192
       ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prompt 3b (01/12/2026): caso Aldair. Cliente que encerrou ou avisou que vai voltar não é cobrado nem reativado.\nconst it = $input.first().json || {};\nit.system = String(it.system || '') + `\n\nCLIENTE ENCERROU OU VAI VOLTAR (regra nova, vale mais que a regra de terminar com pergunta): se o cliente avisou que vai alinhar com alguém, reunir, consultar, pensar, ver depois ou que ele mesmo chama depois (ex.: \"vou marcar reunião com a diretoria\", \"à tarde vemos a data\", \"vou passar pra minha esposa\"), ou só agradeceu, confirmou ou se despediu: responda UMA única mensagem curta (no máximo 12 palavras), cordial, SEM pergunta, SEM cobrar retorno e SEM retomar produto, pedido, quantidade ou prazo. Nunca pergunte \"conseguiu alinhar?\", \"e aí, decidiu?\" nem nada parecido, e não chame agendar_followup. Se depois disso o cliente só cumprimentar (\"bom dia\", \"tudo bem\") ou avisar mais um detalhe sem pedir nada, responda só o cumprimento de volta ou um \"combinado\" curto, sem puxar o assunto do pedido. Só volte a vender quando o cliente fizer uma pergunta ou um pedido novo.\n`;\nreturn [{ json: it }];"
+      },
+      "id": "prompt3b-encerrou",
+      "name": "Regra cliente encerrou ou vai voltar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        300
+      ]
     }
   ],
   "connections": {
@@ -2224,6 +2237,17 @@
       ]
     },
     "Regras Prompt 3 (arte, abertura, convite)": {
+      "main": [
+        [
+          {
+            "node": "Regra cliente encerrou ou vai voltar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regra cliente encerrou ou vai voltar": {
       "main": [
         [
           {
