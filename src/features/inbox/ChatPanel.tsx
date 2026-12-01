@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Bot, FileText, Info, Link2, Loader2, Lock, Mic, MoreVertical, Paperclip, Send, Sparkles, Square, StickyNote, User, X } from 'lucide-react'
+import { ArrowLeft, Bot, FileText, Info, Link2, Loader2, Lock, Mic, MoreVertical, Paperclip, Printer, Send, Sparkles, Square, StickyNote, User, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { Link, useNavigate } from 'react-router-dom'
@@ -669,8 +669,8 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
                   <Button type="button" variant="outline" size="icon" aria-label="Responder com IA" title="A IA lê a conversa e escreve uma sugestão de resposta no campo. Nada é enviado: revise e envie." disabled={!win.open || send.isPending || rascunhoIA.isPending} onClick={() => rascunhoIA.mutate()}>
                     {rascunhoIA.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                   </Button>
-                  <Button type="button" variant="outline" size="icon" className="text-xs font-black" aria-label="Avisar que o produto está na máquina" title="Coloca no campo a mensagem avisando que a arte foi aprovada e o produto já está na máquina. Confira e envie." disabled={!win.open || send.isPending} onClick={() => { setText(mensagemProdutoNaMaquina(conversation.contact.name)); taRef.current?.focus() }}>
-                    NF
+                  <Button type="button" variant="outline" size="icon" aria-label="Avisar que o produto está na máquina" title="Arte aprovada: coloca no campo o aviso de que o material já foi para a máquina. Confira e envie." disabled={!win.open || send.isPending} onClick={() => { setText(mensagemProdutoNaMaquina(conversation.contact.name)); taRef.current?.focus() }}>
+                    <Printer className="h-4 w-4" aria-hidden />
                   </Button>
                   <Button type="button" variant="outline" size="icon" className="text-xs font-black" aria-label="Pedir aprovação da arte" title="Coloca no campo a mensagem de aprovação da arte. Anexe o arquivo da arte e envie." disabled={!win.open || send.isPending} onClick={() => { setText(mensagemAprovacaoArte(conversation.contact.name)); taRef.current?.focus() }}>
                     Arte
