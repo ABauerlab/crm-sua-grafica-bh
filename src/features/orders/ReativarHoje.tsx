@@ -46,7 +46,9 @@ export function mensagemReativarHoje(p: ReativarHoje, variante: number): string 
 }
 
 function horaBrasilia(iso: string): string {
-  return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+  const fmt = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+  const hora = new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+  return fmt(new Date(iso)) === fmt(new Date()) ? `às ${hora}` : `ontem às ${hora}`
 }
 
 type Resultado = 'enviando' | 'ok' | 'erro'
@@ -61,10 +63,12 @@ export function ReativarHoje() {
   const { data: itens, isLoading } = useReativarHoje()
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [res, setRes] = useState<Map<string, Resultado>>(new Map())
+  const [motivos, setMotivos] = useState<Map<string, string>>(new Map())
   const [enviando, setEnviando] = useState(false)
 
   function abrir() {
     setRes(new Map())
+    setMotivos(new Map())
     setSel(new Set())
     setOpen(true)
   }
@@ -93,7 +97,8 @@ export function ReativarHoje() {
         })
         setRes((r) => new Map(r).set(p.conversation_id, 'ok'))
         ok++
-      } catch {
+      } catch (e) {
+        setMotivos((m) => new Map(m).set(p.conversation_id, e instanceof Error ? e.message : 'Não foi possível enviar.'))
         setRes((r) => new Map(r).set(p.conversation_id, 'erro'))
         falhas++
       }
@@ -135,9 +140,10 @@ export function ReativarHoje() {
                       <p className="truncate font-semibold">{p.contact_name?.trim() || formatPhone(p.wa_id)}{p.number != null && ` · ${orcamentoNumero(p.number)}`}</p>
                       <p className="truncate text-xs text-muted-foreground">
                         {p.stage ? ROTULO[p.stage] : 'Só conversou, sem pedido'} · {formatPhone(p.wa_id)}
-                        {p.last_inbound_at && ` · escreveu às ${horaBrasilia(p.last_inbound_at)}`}
+                        {p.last_inbound_at && ` · cliente escreveu ${horaBrasilia(p.last_inbound_at)}`}
                       </p>
                       <p className="mt-0.5 line-clamp-2 text-xs">{p.perfil}</p>
+                      {r === 'erro' && <p className="text-xs font-semibold text-destructive">{motivos.get(p.conversation_id)}</p>}
                       {p.laura_hoje && <p className="text-xs font-semibold text-amber-700">A Laura já mandou follow-up hoje</p>}
                       <p className="mt-1 whitespace-pre-line rounded bg-secondary/60 p-1.5 text-xs">{mensagemReativarHoje(p, i)}</p>
                     </div>
