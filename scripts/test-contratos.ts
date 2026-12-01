@@ -249,5 +249,10 @@ for (const marca of ['orcamento_envio_permitido', 'cliente_nao_pediu', "interval
 }
 const pdfTool = readFileSync(join(n8n, 'GBH-FERRAMENTA-gerar_pdf_orcamento.json'), 'utf8')
 if (!pdfTool.includes('orcamento_envio_permitido') || !pdfTool.includes('Envio liberado?')) falhas.push('a ferramenta gerar_pdf_orcamento precisa consultar orcamento_envio_permitido antes de enviar')
+const mP3c = readFileSync(join(raiz, 'supabase/migrations/20261231000003_link_pagamento_so_se_cliente_pediu.sql'), 'utf8')
+for (const marca of ['orcamento_link_permitido', 'link_ja_enviado', 'envio_link_bloqueado']) {
+  if (!mP3c.includes(marca)) falhas.push(`migration da trava do link perdeu "${marca}"`)
+}
+if (!readFileSync(join(n8n, 'GBH-FERRAMENTA-gerar_link_pagamento.json'), 'utf8').includes('orcamento_link_permitido')) falhas.push('gerar_link_pagamento precisa consultar orcamento_link_permitido')
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
