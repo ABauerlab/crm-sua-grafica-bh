@@ -114,7 +114,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ { p_orcamento: $json.orcamento_id } }}",
+        "jsonBody": "={{ { p_orcamento: $('Entrada').first().json.orcamento_id } }}",
         "options": {
           "timeout": 20000
         }
@@ -273,6 +273,79 @@
         "language": "javaScript",
         "jsCode": "const j = $input.first().json || {};\nconst motivo = j.motivo || 'erro_ao_criar_link';\nconst textos = {\n  orcamento_vencido: 'O orçamento venceu. Gere um novo orçamento antes de cobrar.',\n  orcamento_encerrado: 'Este orçamento já foi encerrado. Chame o dono.',\n  pedido_ja_pago: 'Este pedido já está pago. Não envie outro link.'\n};\nreturn [{ json: { ok: false, motivo, alternativa: textos[motivo] || 'Não envie o link. Diga que vai confirmar e chame o dono.' } }];"
       }
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "contentType": "json",
+        "jsonBody": "={{ { p_orcamento: $('Entrada').first().json.orcamento_id } }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "neverError": true
+            }
+          },
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/rpc/orcamento_link_permitido"
+      },
+      "id": "link-guard-1",
+      "name": "Cliente pediu o link de novo?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        360,
+        200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.permitido !== false }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          }
+        }
+      },
+      "id": "link-guard-2",
+      "name": "Link liberado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { ok: false, motivo: 'link_ja_enviado', link_ja_enviado: true, alternativa: 'O link de pagamento deste pedido JA foi enviado ao cliente e ele nao pediu o link de novo nem mudou o pedido. NAO escreva nem envie outro link: confirme em uma frase curta que o link enviado continua valendo e aguarde. Nao chame o dono por causa disso.' } }];"
+      },
+      "id": "link-guard-3",
+      "name": "Resposta: link já enviado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        100
+      ]
     }
   ],
   "connections": {
@@ -291,7 +364,7 @@
       "main": [
         [
           {
-            "node": "Validar margem e preparar o pedido",
+            "node": "Cliente pediu o link de novo?",
             "type": "main",
             "index": 0
           }
@@ -368,6 +441,35 @@
         [
           {
             "node": "Resposta: link pronto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cliente pediu o link de novo?": {
+      "main": [
+        [
+          {
+            "node": "Link liberado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link liberado?": {
+      "main": [
+        [
+          {
+            "node": "Validar margem e preparar o pedido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resposta: link já enviado",
             "type": "main",
             "index": 0
           }
