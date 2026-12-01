@@ -1,6 +1,6 @@
 -- Botão "Reativar de hoje" no Kanban: mensagem personalizada, em texto livre, para as conversas de HOJE com pedido
--- ainda não pago, aproveitando a janela de 24 h aberta. Ninguém é incomodado: pulam perdidos, quem encerrou ou disse
--- que volta, opt-out, quem já pagou (hoje ou antes) e quem já recebeu proativa hoje. Aditiva e idempotente.
+-- ainda não pago, aproveitando a janela de 24 h aberta. Pulam apenas: perdidos, quem pediu para parar, quem já pagou e quem já recebeu proativa hoje.
+-- Aditiva e idempotente.
 
 -- quem já pagou algum pedido (hoje ou antes)
 create or replace function private.contato_ja_pagou(p_contact uuid) returns boolean
@@ -15,7 +15,7 @@ $$;
 revoke execute on function private.contato_ja_pagou(uuid) from public, anon;
 grant execute on function private.contato_ja_pagou(uuid) to authenticated, service_role;
 
--- trava no servidor (vale para toda reativação manual): encerrado e já pagou nunca recebem
+-- trava no servidor (vale para toda reativação manual): quem já pagou nunca recebe cobrança
 create or replace function public.reativacao_reservar(p_order uuid, p_conversation uuid, p_template text, p_canal text, p_por uuid default null)
  returns jsonb language plpgsql security definer set search_path to ''
 as $f$
@@ -32,9 +32,6 @@ begin
   end if;
   if private.contato_ja_pagou(o.contact_id) then
     return jsonb_build_object('ok', false, 'motivo', 'ja_pagou', 'mensagem', 'Este cliente já pagou um pedido. Não enviamos cobrança.');
-  end if;
-  if private.cliente_encerrado(o.conversation_id) then
-    return jsonb_build_object('ok', false, 'motivo', 'cliente_encerrou', 'mensagem', 'O cliente encerrou a conversa ou disse que volta depois. Não vamos incomodar.');
   end if;
   if private.proativas_hoje(o.contact_id) >= 1 then
     return jsonb_build_object('ok', false, 'motivo', 'trava_diaria', 'mensagem', 'Este contato já recebeu uma mensagem proativa hoje. Só 1 por dia, somando follow-ups e reativações.');
@@ -54,7 +51,7 @@ $f$;
 revoke execute on function public.reativacao_reservar(uuid, uuid, text, text, uuid) from public, anon, authenticated;
 grant execute on function public.reativacao_reservar(uuid, uuid, text, text, uuid) to service_role;
 
--- lista: um card por contato, só pedidos de hoje (Brasília), janela aberta, sem pago, sem perdido, sem encerrado
+-- lista: um card por contato, só pedidos de hoje (Brasília), janela aberta, sem pago, sem perdido
 create or replace function public.reativar_hoje_listar()
 returns table (order_id uuid, conversation_id uuid, number int, contact_name text, wa_id text, stage text, title text,
                total numeric, payment_link text, created_at timestamptz)
@@ -81,7 +78,6 @@ as $$
        and c.status_lead <> 'perdido'
        and not coalesce(c.optout, false) and c.marketing_consent <> 'opted_out'
        and not private.contato_ja_pagou(o.contact_id)
-       and not private.cliente_encerrado(o.conversation_id)
        and private.proativas_hoje(o.contact_id) = 0
        and (o.stage <> 'cotando' or exists (select 1 from public.orcamentos oc where oc.order_id = o.id and oc.status in ('enviado', 'expirado')))
   )

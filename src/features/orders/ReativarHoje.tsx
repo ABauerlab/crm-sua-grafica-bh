@@ -43,8 +43,8 @@ export function mensagemReativarHoje(p: ReativarHoje, variante: number): string 
 type Resultado = 'enviando' | 'ok' | 'erro'
 
 /** Botão do Kanban: reativa, com mensagem livre personalizada, as conversas de hoje com pedido não pago. A lista já
- * vem filtrada pelo banco (sem perdido, encerrado, opt-out, quem já pagou nem quem recebeu proativa hoje) e o servidor
- * confere tudo de novo antes de cada envio (reativacao_reservar). */
+ * vem filtrada pelo banco (sem perdido, opt-out, quem já pagou nem quem recebeu proativa hoje) e o servidor
+ * confere de novo antes de cada envio (reativacao_reservar). */
 export function ReativarHoje() {
   const [open, setOpen] = useState(false)
   const toast = useToast()
@@ -106,7 +106,7 @@ export function ReativarHoje() {
         open={open}
         onOpenChange={setOpen}
         title="Reativar conversas de hoje"
-        description="Mensagem personalizada, enviada na janela de 24 h aberta. Ficam de fora: perdidos, quem encerrou ou disse que volta, quem pediu para parar, quem já pagou (hoje ou antes) e quem já recebeu mensagem hoje."
+        description="Mensagem personalizada, enviada na janela de 24 h aberta. Ficam de fora apenas: perdidos, quem pediu para parar, quem já pagou (hoje ou antes) e quem já recebeu mensagem hoje."
       >
         {isLoading && <Skeleton className="h-32" />}
         {!isLoading && !itens?.length && <EmptyState icon={Inbox} title="Nenhuma conversa de hoje para reativar." />}

@@ -341,7 +341,7 @@ export interface ReativarHoje {
   created_at: string
 }
 
-/** Conversas de hoje com pedido ainda não pago e janela de 24 h aberta. O banco já tira perdidos, quem encerrou,
+/** Conversas de hoje com pedido ainda não pago e janela de 24 h aberta. O banco já tira perdidos,
  * opt-out, quem já pagou (hoje ou antes) e quem recebeu mensagem proativa hoje. */
 export function useReativarHoje() {
   return useQuery({
