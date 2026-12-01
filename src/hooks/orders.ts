@@ -329,20 +329,21 @@ export function useRegistrarReativacao() {
 
 // ---------------------------------------------------------------- reativação do dia
 export interface ReativarHoje {
-  order_id: string
   conversation_id: string
-  number: number
   contact_name: string | null
   wa_id: string
-  stage: 'cotando' | 'arte_sem_pagamento' | 'aguardando_pagamento'
+  last_inbound_at: string | null
+  /** Pedido em aberto (não pago) do contato, se houver. Quem só pediu orçamento vem sem pedido. */
+  order_id: string | null
+  number: number | null
+  stage: 'cotando' | 'arte_sem_pagamento' | 'aguardando_pagamento' | null
   title: string | null
   total: number
   payment_link: string | null
-  created_at: string
 }
 
-/** Conversas de hoje com pedido ainda não pago e janela de 24 h aberta. O banco já tira perdidos,
- * opt-out, quem já pagou (hoje ou antes) e quem recebeu mensagem proativa hoje. */
+/** Todas as conversas com a janela de 24 h aberta (falamos hoje). O banco já tira perdidos, opt-out, quem já pagou
+ * algum pedido, quem recebeu mensagem proativa hoje e números de teste. */
 export function useReativarHoje() {
   return useQuery({
     queryKey: ['reativar_hoje'],
