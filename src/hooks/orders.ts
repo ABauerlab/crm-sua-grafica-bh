@@ -292,6 +292,10 @@ export interface PagamentoPendente {
   idade_horas: number
   /** O contato já recebeu uma mensagem proativa hoje (follow-up ou reativação). */
   proativa_hoje: boolean
+  /** Quantas reativações manuais este pedido já recebeu (máximo 2). */
+  total_reativacoes: number
+  /** Os 6 parâmetros do template orcamento_lembrete_pedido, ou nulo se o orçamento não está mais válido. */
+  lembrete_params: string[] | null
 }
 
 /** Pedidos "cotando" (orçamento já enviado), "aguardando_pagamento" (link ativo) ou "perdido" (reabre a conversa),
