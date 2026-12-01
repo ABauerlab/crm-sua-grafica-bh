@@ -122,7 +122,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ { orcamento_id: $json.orcamento_id, acao: $json.acao || 'enviar', texto: $json.texto || '' } }}",
+        "jsonBody": "={{ { orcamento_id: $('Entrada').first().json.orcamento_id, acao: $('Entrada').first().json.acao || 'enviar', texto: $('Entrada').first().json.texto || '' } }}",
         "options": {
           "timeout": 90000,
           "response": {
@@ -152,6 +152,172 @@
         "language": "javaScript",
         "jsCode": "const r = $input.first().json || {};\nif (r.ok) {\n  const base = { ok: true, orcamento_id: r.orcamento_id, numero: r.numero, enviado: !!r.enviado, ja_enviado: !!r.ja_enviado, renovado: !!r.renovado, reutilizado: !!r.reutilizado };\n  if (r.enviado) {\n    // o sistema manda o link de pagamento sozinho na mensagem seguinte ao PDF\n    base.link_enviado = !!r.link_enviado;\n    base.proximo_passo = r.link_enviado\n      ? 'O PDF e o link de pagamento (Pix e cartao ate 2x sem juros) JA foram enviados ao cliente. Escreva so uma frase curta confirmando e termine com uma pergunta de avanco. NAO gere nem escreva o link.'\n      : 'O PDF foi enviado, mas o link nao saiu sozinho. Chame gerar_link_pagamento e mande o link com a frase do Pix e do cartao em ate 2x sem juros.';\n  }\n  return [{ json: base }];\n}\nlet motivo = 'erro';\nif (r.code === 'window_closed') motivo = 'janela_fechada';\nelse if (r.motivo) motivo = String(r.motivo);\nconst alternativa = motivo === 'janela_fechada' ? 'A janela de 24 h fechou. Use um template aprovado para retomar a conversa.' : 'Diga ao cliente que vai confirmar e chame o dono.';\nreturn [{ json: { ok: false, motivo, alternativa } }];"
       }
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "contentType": "json",
+        "jsonBody": "={{ { p_orcamento: $('Entrada').first().json.orcamento_id } }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "neverError": true
+            }
+          },
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/rpc/orcamento_gate_qualificacao"
+      },
+      "id": "49d66a33-2cd0-4f09-9e7f-ff4b9fc9e643",
+      "name": "Trava de qualificação",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        400,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.pode !== false }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          }
+        }
+      },
+      "id": "3416d9d9-3f28-422a-9adf-5bff957be5f0",
+      "name": "Qualificação ok?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        600,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "q1",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "q2",
+              "name": "motivo",
+              "type": "string",
+              "value": "={{ $json.motivo || 'qualificacao_incompleta' }}"
+            },
+            {
+              "id": "q3",
+              "name": "alternativa",
+              "type": "string",
+              "value": "={{ ($json.orientacao || 'Falta qualificar o pedido antes de enviar o orçamento.') + ' Não diga ao cliente que houve bloqueio e não chame o dono: conduza a conversa com a pergunta que falta.' }}"
+            }
+          ]
+        },
+        "mode": "manual"
+      },
+      "id": "ca05b19b-9d39-4d23-8130-1258752478dd",
+      "name": "Resposta: qualificação pendente",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        820,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "contentType": "json",
+        "jsonBody": "={{ { p_orcamento: $('Entrada').first().json.orcamento_id } }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "neverError": true
+            }
+          },
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/rpc/orcamento_envio_permitido"
+      },
+      "id": "dd025770-a458-4a86-a6d8-edd296454324",
+      "name": "Cliente pediu novo envio?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.permitido !== false || ($('Entrada').first().json.acao || 'enviar') !== 'enviar' }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          }
+        }
+      },
+      "id": "07c98e5a-4a46-4007-833c-242acdcfad55",
+      "name": "Envio liberado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1000,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const g = $input.first().json || {};\nconst e = $('Entrada').first().json || {};\nreturn [{ json: { ok: true, orcamento_id: e.orcamento_id, enviado: false, ja_enviado: true, reutilizado: true, link_enviado: false, motivo: 'cliente_nao_pediu', proximo_passo: 'NAO envie outro PDF nem outro link: o cliente nao pediu mudanca e o orcamento anterior' + (g.orcamento_anterior ? ' (SG-' + g.orcamento_anterior + ')' : '') + ' continua valendo. Escreva so uma frase curta confirmando que o orcamento e o link ja enviados valem e aguarde, sem fazer pergunta nova.' } }];"
+      },
+      "id": "06b90c05-4a9e-44b1-b619-0df60b67f813",
+      "name": "Resposta: cliente não pediu novo envio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        120
+      ]
     }
   ],
   "connections": {
@@ -170,7 +336,7 @@
       "main": [
         [
           {
-            "node": "Gerar PDF e enviar no WhatsApp",
+            "node": "Trava de qualificação",
             "type": "main",
             "index": 0
           }
@@ -189,6 +355,64 @@
         [
           {
             "node": "Resposta mínima ao agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trava de qualificação": {
+      "main": [
+        [
+          {
+            "node": "Qualificação ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualificação ok?": {
+      "main": [
+        [
+          {
+            "node": "Cliente pediu novo envio?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resposta: qualificação pendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cliente pediu novo envio?": {
+      "main": [
+        [
+          {
+            "node": "Envio liberado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envio liberado?": {
+      "main": [
+        [
+          {
+            "node": "Gerar PDF e enviar no WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resposta: cliente não pediu novo envio",
             "type": "main",
             "index": 0
           }

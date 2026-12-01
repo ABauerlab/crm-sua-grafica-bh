@@ -243,5 +243,11 @@ for (const marca of ['PRÉVIA DE ARTE (regra nova)', 'PRIMEIRA RESPOSTA DA CONVE
 const artePrevia = readFileSync(join(raiz, 'src/features/orders/ArtePreviaCheckout.tsx'), 'utf8')
 if (!artePrevia.includes('ETAPAS_ARTE') || !artePrevia.includes('Só salvar no checkout')) falhas.push('ArtePreviaCheckout perdeu etapas ou o botão de só salvar')
 if (!readFileSync(join(raiz, 'src/features/orders/OrderCardView.tsx'), 'utf8').includes('Subir arte no checkout')) falhas.push('card do Kanban precisa do botão "Subir arte no checkout"')
+const mP3b = readFileSync(join(raiz, 'supabase/migrations/20261231000002_orcamento_envio_so_se_cliente_pediu.sql'), 'utf8')
+for (const marca of ['orcamento_envio_permitido', 'cliente_nao_pediu', "interval '48 hours'", 'envio_orcamento_bloqueado']) {
+  if (!mP3b.includes(marca)) falhas.push(`migration da trava de segundo envio perdeu "${marca}"`)
+}
+const pdfTool = readFileSync(join(n8n, 'GBH-FERRAMENTA-gerar_pdf_orcamento.json'), 'utf8')
+if (!pdfTool.includes('orcamento_envio_permitido') || !pdfTool.includes('Envio liberado?')) falhas.push('a ferramenta gerar_pdf_orcamento precisa consultar orcamento_envio_permitido antes de enviar')
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
