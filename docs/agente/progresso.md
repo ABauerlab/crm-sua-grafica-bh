@@ -1,5 +1,8 @@
 # Progresso do agente de IA
 
+## 01/12/2026: checkout sem Black Friday e aviso da marca d'água
+`ecommerce/components/pagar`: a faixa do checkout agora mostra o texto da campanha vigente que vem do banco (`loja_campanha()`, hoje "Cortesia de Fim de Ano: arte grátis em pedidos fechados em dezembro") em vez do texto fixo "Black Friday até 30/11"; a opção de criação de arte diz "Grátis na campanha". A prévia da arte ganhou o aviso em destaque: "A marca d'água é só uma proteção desta prévia e não será impressa."
+
 ## 01/12/2026: ARTE PRIMEIRO, PAGAMENTO DEPOIS (decisão do dono, caso Anísio)
 Migration `20261231000005` (aplicada em produção), WF2 `29bbeccf`, `gerar_pdf_orcamento` `e75a036c`, `gerar_link_pagamento` `5f0ee109` (todos publicados). A Laura mandava PDF e link logo após o orçamento e dizia "assim que o pagamento for confirmado a equipe monta o layout"; isso fazia perder venda.
 - **Novo fluxo:** a Laura informa o valor em texto (`montar_orcamento`, sem PDF nem link), explica que a arte vem antes do pagamento, pede o material (logo, textos, nomes, fotos) e chama `abrir_arte_sem_pagamento` (agora aceita pedido em `novo`). O sistema move o card para Arte s/ Pagamento, pausa a IA e alerta o dono; o dono cria a arte, sobe o PDF no checkout (que move para Aguardando pagamento) e envia o link com a arte, e o cliente aprova e paga ali.
