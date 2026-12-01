@@ -326,3 +326,30 @@ export function useRegistrarReativacao() {
     onSettled: () => void qc.invalidateQueries({ queryKey: ['pagamentos_pendentes_reativar'] }),
   })
 }
+
+// ---------------------------------------------------------------- reativação do dia
+export interface ReativarHoje {
+  order_id: string
+  conversation_id: string
+  number: number
+  contact_name: string | null
+  wa_id: string
+  stage: 'cotando' | 'arte_sem_pagamento' | 'aguardando_pagamento'
+  title: string | null
+  total: number
+  payment_link: string | null
+  created_at: string
+}
+
+/** Conversas de hoje com pedido ainda não pago e janela de 24 h aberta. O banco já tira perdidos,
+ * opt-out, quem já pagou (hoje ou antes) e quem recebeu mensagem proativa hoje. */
+export function useReativarHoje() {
+  return useQuery({
+    queryKey: ['reativar_hoje'],
+    queryFn: async (): Promise<ReativarHoje[]> => {
+      const { data, error } = await supabase.rpc('reativar_hoje_listar')
+      if (error) throw new Error(error.message)
+      return (data ?? []) as ReativarHoje[]
+    },
+  })
+}
