@@ -26,6 +26,7 @@ import { MessageBubble } from './MessageBubble'
 import { MessageInfo } from './MessageInfo'
 import { limparVariavel, primeiroNome, TEMPLATE_AVISO } from '@/lib/aviso-operacional'
 import { TemplatePicker } from './TemplatePicker'
+import { PerderContato } from '@/features/inbox/PerderContato'
 import { mensagemProdutoNaMaquina } from '@/lib/nota-fiscal'
 import { mensagemAprovacaoArte } from '@/lib/arte-aprovacao'
 
@@ -56,6 +57,7 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
   const { data: orcs } = useOrcamentosDoPedido(openOrder?.id ?? '', conversation.contact_id)
   const orcAtivo = (orcs ?? []).find((o) => ['rascunho', 'enviado', 'aceito'].includes(o.status))
   const [pdfDialog, setPdfDialog] = useState(false)
+  const [perdidoAberto, setPerdidoAberto] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [arquivos, setArquivos] = useState<File[]>([])
@@ -459,6 +461,11 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
                 <MenuItem onSelect={() => updateConv.mutate({ needs_human: !conversation.needs_human })}>
                   {conversation.needs_human ? 'Tirar marca de atenção' : 'Marcar: precisa de atenção'}
                 </MenuItem>
+                {conversation.contact.status_lead !== 'perdido' && (
+                  <MenuItem onSelect={() => setPerdidoAberto(true)}>
+                    <span className="text-destructive">Marcar cliente como perdido</span>
+                  </MenuItem>
+                )}
                 {profile?.role === 'admin' && (
                   <>
                     <MenuSeparator />
@@ -482,6 +489,7 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
             </Menu>
           </div>
         </div>
+        <PerderContato open={perdidoAberto} onOpenChange={setPerdidoAberto} contactId={conversation.contact_id} nome={conversation.contact.name || 'Cliente'} />
         {/* Etiquetas: uma linha só, com rolagem lateral no celular (nada de 3 linhas de botões) */}
         <div className="flex items-center gap-1.5 overflow-x-auto px-3 pb-2 [scrollbar-width:none] md:flex-wrap md:px-4 md:pb-3 [&>*]:shrink-0 md:[&>*]:shrink">
           {openOrder && (

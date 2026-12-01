@@ -10,6 +10,7 @@ import { MetodoPagamentoField, type MetodoEscolhido } from '@/features/orders/Me
 import { useToast } from '@/components/ui/toast'
 import { useCreateOrder, useOrders } from '@/hooks/orders'
 import { ArtEtapas } from '@/features/orders/ArtEtapas'
+import { PerderContato } from '@/features/inbox/PerderContato'
 import { PrazoCombinado } from '@/features/orders/PrazoCombinado'
 import { formatPhone } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
@@ -20,6 +21,10 @@ const MOTIVOS_PERDA: Record<string, string> = {
   quantidade_minima: 'quantidade mínima maior que a necessária',
   prazo: 'prazo não atende',
   concorrente: 'fechou com outra gráfica',
+  sumiu: 'sumiu e não respondeu mais',
+  decidiu_depois: 'decidiu deixar para depois',
+  abandonou_checkout: 'abandonou o checkout',
+  outro: 'outro motivo',
   sem_motivo: 'não informou o motivo',
 }
 
@@ -31,6 +36,7 @@ export function ContactPanel({ conversation }: { conversation: ConversationWithC
   const create = useCreateOrder()
   const { data: orders } = useOrders()
   const [novoPedido, setNovoPedido] = useState(false)
+  const [perdidoAberto, setPerdidoAberto] = useState(false)
   const [metodoNovo, setMetodoNovo] = useState<MetodoEscolhido>({ metodo: '', parcelas: 1 })
   const { contact } = conversation
   // pedido em aberto do contato (o mesmo critério do chat): o que não foi entregue ou, na falta, o último
@@ -76,6 +82,10 @@ export function ContactPanel({ conversation }: { conversation: ConversationWithC
       >
         <Plus className="h-4 w-4" /> Criar pedido
       </Button>
+      {contact.status_lead !== 'perdido' && (
+        <Button className="w-full" variant="outline" onClick={() => setPerdidoAberto(true)}>Marcar cliente como perdido</Button>
+      )}
+      <PerderContato open={perdidoAberto} onOpenChange={setPerdidoAberto} contactId={contact.id} nome={contact.name || formatPhone(contact.wa_id)} />
       <Modal open={novoPedido} onOpenChange={setNovoPedido} title="Novo pedido" description="Escolha como o cliente vai pagar. A taxa é calculada só desse método.">
         <MetodoPagamentoField label="Como o cliente vai pagar" value={metodoNovo} onChange={setMetodoNovo} />
         <div className="mt-4 flex justify-end gap-2">
