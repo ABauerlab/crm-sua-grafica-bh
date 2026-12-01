@@ -1,16 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { groupCampaigns, metrics, type ManualSpend, type Metrics } from '@/lib/campaigns'
+import { toSpDateInput } from '@/lib/period'
 import { supabase } from '@/lib/supabase'
 import type { AdPerformance } from '@/lib/types'
 
-export const isoDay = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
-
-/** Totais de campanhas no período (últimos `days` dias): usado pelo Painel. */
-export function useAdTotals(days: number, enabled = true) {
-  const to = new Date()
-  const from = new Date(to.getTime() - (days - 1) * 86_400_000)
-  const f = isoDay(from)
-  const t = isoDay(to)
+/** Totais de campanhas no período filtrado do Painel (corte em America/Sao_Paulo, não no fuso do navegador). */
+export function useAdTotals(period: { from: Date; to: Date }, enabled = true) {
+  const f = toSpDateInput(period.from)
+  const t = toSpDateInput(new Date(period.to.getTime() - 1))
   return useQuery({
     queryKey: ['ad-totals', f, t],
     enabled,

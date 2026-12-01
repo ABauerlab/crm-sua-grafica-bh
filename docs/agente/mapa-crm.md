@@ -434,3 +434,22 @@ Primeira versão ocultava card por card; o dono pediu pra ocultar a ETAPA (colun
 
 ## Arte antes do pagamento (Prompt 3, 01/12/2026)
 Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_ver_arte`), detector `private.msg_quer_ver_arte`, `previa_arte_criar` desativada (histórico em `previa_arte_criar_historico`), trava `promessa:link_previa` em `private.saida_travas_extra`. CRM: botão "Subir arte no checkout" (`OrderCardView`, faixa do `OrderDrawer`, `?aba=arte`), mensagem editável em `ArtePreviaCheckout`.
+
+## Painel: filtros de período e visão executiva (01/12/2026)
+**Passo 0 (como estava):** `src/pages/Dashboard.tsx` buscava até 2000 `orders` (`useOrders`) e 2000 `contacts` (`useContacts`) inteiros no cliente e agregava tudo em JavaScript com `Date` nativo (fuso do navegador, não America/Sao_Paulo garantido). Período era só 7/30/90 dias fixos, sem URL. Campanhas vinham de `useAdTotals(days: number)` (RPC `ad_performance`, mas com `isoDay` também no fuso do navegador).
+
+| Ponto | Antes | Agora |
+|---|---|---|
+| Período | 7/30/90 dias fixos, sem persistência | Hoje, Ontem, Este mês (padrão), Mês passado, 7/30/90 dias, mês específico e intervalo personalizado; persistido na URL (`?periodo=...&de=...&ate=...&mes=...`) via `useSearchParams` |
+| Fuso | `Date` do navegador | `src/lib/period.ts` calcula os cortes em America/Sao_Paulo (UTC-3 fixo, sem horário de verão desde 2019) e manda o instante UTC exato para o banco; as RPCs também cortam o dia com `at time zone 'America/Sao_Paulo'` |
+| KPIs e gráficos | Somados em JS sobre os 2000 pedidos | `painel_resumo`, `painel_serie_diaria` e `painel_origem` (novas RPCs, agregam no banco a partir de `order_financials`, excluindo teste/excluído/arquivado) |
+| Comparativo com período anterior | Só Faturamento, Lucro, Ticket e Pagos, sempre vs. os 30 dias anteriores | Todos os KPIs principais comparados com o período anterior de mesmo tamanho, devolvido pela própria `painel_resumo` (não duplica a agregação) |
+| Anúncio x Orgânico | Só "De onde vem o faturamento" (ranking) | Novo bloco comparativo (leads, pedidos pagos, faturamento, lucro líquido, conversão) dentro de `painel_resumo` |
+| Campanhas (Meta) | `useAdTotals(dias)` | `useAdTotals(period)` com `toSpDateInput` (mesmo corte de fuso); só usado pelo Painel |
+| Pedidos parados / pipeline em aberto / consentimento | `useOrders`/`useContacts` em JS | Continuam em `useOrders`/`useContacts` (estado atual, não é KPI do período, volume pequeno) |
+
+**Novo:** `private.painel_bloco` (agregação reaproveitada 2x por `painel_resumo`, atual + anterior), `public.painel_resumo`, `public.painel_serie_diaria`, `public.painel_origem` (todas `SECURITY DEFINER`, exigem `private.is_staff()`, migration `20261201160000_painel_metricas.sql`). Front: `src/lib/period.ts` (presets, fuso, URL), `src/hooks/period.ts` (`usePeriodFilter`), `src/hooks/painel.ts` (as 3 RPCs, `queryKey` arredondada ao minuto para não refazer a consulta a cada re-render), `src/features/dashboard/PeriodoFiltro.tsx`.
+
+**Decisão de produto registrada (ambígua na pauta, decidida aqui):** "Taxa de conversão" do card principal continua `pedidos pagos / pedidos criados no período` (mesma semântica que já existia no Painel); "leads" (novos contatos no período) aparece no bloco Anúncio x Orgânico, não como card isolado na linha principal de KPIs (a linha de KPIs do pedido do dono já lista exatamente 6 cards sem "Leads"). Pipeline em aberto (Cotando, Arte s/ Pagamento, Aguardando Pagamento) é o estado ATUAL do kanban, não filtrado pelo período (um pedido em aberto não tem "data de referência" única para cair dentro ou fora do filtro).
+
+**Testes:** `scripts/test-rules.ts` (fuso, atalhos, mês específico, personalizado, virada de mês, `previousPeriod`, `describePeriod`); `supabase/tests/painel_dashboard.sql` (contagens exatas em janela de janeiro/2026, antes de qualquer pedido real, com `begin;...rollback;`: bordas do período, anúncio x orgânico, exclusão de teste/excluído/arquivado, bucket de dia em America/Sao_Paulo, permissão).
