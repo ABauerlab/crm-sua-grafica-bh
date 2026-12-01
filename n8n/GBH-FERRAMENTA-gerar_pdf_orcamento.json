@@ -318,6 +318,79 @@
         1200,
         120
       ]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "contentType": "json",
+        "jsonBody": "={{ { p_orcamento: $('Entrada').first().json.orcamento_id } }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "neverError": true
+            }
+          },
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/rpc/orcamento_arte_primeiro"
+      },
+      "id": "arte1-pdf",
+      "name": "Antes da arte?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1000,
+        380
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.permitido !== false || ($('Entrada').first().json.acao || 'enviar') !== 'enviar' }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          }
+        }
+      },
+      "id": "arte2-pdf",
+      "name": "Pode enviar antes da arte?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const g = $input.first().json || {};\nreturn [{ json: { ok: false, motivo: 'arte_primeiro', enviado: false, alternativa: (g.orientacao || 'ARTE PRIMEIRO, PAGAMENTO DEPOIS: nao envie PDF nem link agora. Diga o valor em texto, peca o material e chame abrir_arte_sem_pagamento.') + ' Nao diga ao cliente que houve bloqueio e nao chame o dono por causa disso.' } }];"
+      },
+      "id": "arte3-pdf",
+      "name": "Resposta: arte primeiro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        460
+      ]
     }
   ],
   "connections": {
@@ -405,7 +478,7 @@
       "main": [
         [
           {
-            "node": "Gerar PDF e enviar no WhatsApp",
+            "node": "Antes da arte?",
             "type": "main",
             "index": 0
           }
@@ -413,6 +486,35 @@
         [
           {
             "node": "Resposta: cliente não pediu novo envio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Antes da arte?": {
+      "main": [
+        [
+          {
+            "node": "Pode enviar antes da arte?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pode enviar antes da arte?": {
+      "main": [
+        [
+          {
+            "node": "Gerar PDF e enviar no WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resposta: arte primeiro",
             "type": "main",
             "index": 0
           }

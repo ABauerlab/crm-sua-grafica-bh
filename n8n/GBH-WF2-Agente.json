@@ -1802,6 +1802,19 @@
         560,
         300
       ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prompt 3c (01/12/2026): ARTE PRIMEIRO, PAGAMENTO DEPOIS (decisão do dono). Vale mais que FECHAMENTO, ARTE E AMOSTRA e ARTE SEM PAGAMENTO.\nconst it = $input.first().json || {};\nit.system = String(it.system || '') + `\n\nARTE PRIMEIRO, PAGAMENTO DEPOIS (decisão do dono, vale mais que as regras FECHAMENTO, ARTE E AMOSTRA e ARTE SEM PAGAMENTO acima): pedir pagamento antes da arte faz perder venda. A arte vem ANTES do pagamento.\n1) Com produto, quantidade e impressão definidos, chame montar_orcamento uma vez e informe, em mensagens curtas, o valor total, o prazo e a retirada ou frete (valores da ferramenta). NÃO chame gerar_pdf_orcamento nem gerar_link_pagamento, NÃO peça pagamento e NUNCA diga que a equipe monta a arte \"depois do pagamento\" ou \"assim que o pagamento for confirmado\".\n2) Explique de forma natural que a equipe monta a arte e mostra aqui na conversa para o cliente conferir ANTES de pagar (cite a campanha de arte grátis se estiver ativa) e peça o material: logo em boa qualidade, textos, nomes e cargos, fotos, telefone e cores de preferência, conforme o produto.\n3) Assim que o cliente mandar o material (ou se já mandou), chame abrir_arte_sem_pagamento com o orcamento_id e material_recebido \"sim\"; sem material use \"nao\" e continue pedindo. O sistema pausa a IA e avisa o responsável, que monta a arte e envia o link do pedido já com a arte para o cliente aprovar e pagar. Depois disso não fale mais de pagamento.\n4) Cliente que já mandou arte própria segue o mesmo caminho: a equipe confere e mostra o arquivo no formato certo antes de ele pagar.\n5) Só envie PDF ou link antes da arte se o cliente PEDIR o link, o PDF ou disser que quer pagar; nesse caso as ferramentas liberam. Se uma ferramenta devolver arte_primeiro, siga a orientação dela sem dizer ao cliente que houve bloqueio.\n`;\nreturn [{ json: it }];"
+      },
+      "id": "prompt3c-arte-primeiro",
+      "name": "Regra arte primeiro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        400
+      ]
     }
   ],
   "connections": {
@@ -2248,6 +2261,17 @@
       ]
     },
     "Regra cliente encerrou ou vai voltar": {
+      "main": [
+        [
+          {
+            "node": "Regra arte primeiro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regra arte primeiro": {
       "main": [
         [
           {
