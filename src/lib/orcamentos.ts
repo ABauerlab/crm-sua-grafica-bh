@@ -15,6 +15,7 @@ export interface Orcamento {
   desconto_valor: number
   total: number
   validade_ate: string | null
+  data_prevista: string | null
   regra_preco: string | null
   confianca_preco: 'alta' | 'media' | 'baixa' | null
   margem_liquida_pct: number | null

@@ -3,16 +3,18 @@ import { ExternalLink, FileText, Send } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/components/ui/toast'
-import { abrirPdfOrcamento, useGerarPdfOrcamento, useOrcamentosDoPedido, useRegistrarPerda } from '@/hooks/orcamentos'
+import { abrirPdfOrcamento, useDefinirPrazosOrcamento, useGerarPdfOrcamento, useOrcamentosDoPedido, useRegistrarPerda } from '@/hooks/orcamentos'
 import { EnviarPdfDialog } from './EnviarPdfDialog'
 import { formatBRL, formatPct } from '@/lib/money'
 import { ARTE_LABEL, CONFIANCA_PRECO, MOTIVO_PERDA, type MotivoPerda, ORCAMENTO_STATUS, orcamentoNumero, REGRA_PRECO } from '@/lib/orcamentos'
 import { metodoLabel, type OrderCard } from '@/lib/orders'
+import { toSpDateInput } from '@/lib/period'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
@@ -104,6 +106,29 @@ function MarcarPerdido({ id, numero }: { id: string; numero: string }) {
   )
 }
 
+/** Validade e data de entrega do orçamento. Salvar muda o PDF: no próximo envio ele sai novo. */
+function PrazosOrcamento({ id, validadeAte, dataPrevista, temPdf }: { id: string; validadeAte: string | null; dataPrevista: string | null; temPdf: boolean }) {
+  const toast = useToast()
+  const salvar = useDefinirPrazosOrcamento()
+  const [validade, setValidade] = useState(validadeAte ? toSpDateInput(new Date(validadeAte)) : '')
+  const [entrega, setEntrega] = useState(dataPrevista ?? '')
+  const mudou = validade !== (validadeAte ? toSpDateInput(new Date(validadeAte)) : '') || entrega !== (dataPrevista ?? '')
+  return (
+    <div className="mt-3 grid grid-cols-1 gap-2 rounded-md bg-secondary/50 p-2.5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <label className="space-y-1 text-xs font-medium text-muted-foreground">Válido até
+        <Input type="date" className="text-foreground" value={validade} onChange={(e) => setValidade(e.target.value)} />
+      </label>
+      <label className="space-y-1 text-xs font-medium text-muted-foreground">Pronto / entrega prevista
+        <Input type="date" className="text-foreground" value={entrega} onChange={(e) => setEntrega(e.target.value)} />
+      </label>
+      <Button size="sm" disabled={!mudou || salvar.isPending} onClick={() => salvar.mutate({ orcamentoId: id, validadeDia: validade, dataPrevista: entrega }, {
+        onSuccess: () => toast('ok', temPdf ? 'Prazos salvos. Use "Reenviar PDF" para o cliente receber o PDF atualizado.' : 'Prazos salvos.'),
+        onError: (e) => toast('error', e.message),
+      })}>{salvar.isPending ? 'Salvando…' : 'Salvar prazos'}</Button>
+    </div>
+  )
+}
+
 export function OrcamentosTab({ order }: { order: OrderCard }) {
   const toast = useToast()
   const { data, isLoading } = useOrcamentosDoPedido(order.id, order.contact.id)
@@ -147,6 +172,7 @@ export function OrcamentosTab({ order }: { order: OrderCard }) {
               <div><dt className="text-xs text-muted-foreground" title="Só o dono vê">Regra do preço</dt><dd>{o.regra_preco ? (REGRA_PRECO[o.regra_preco] ?? o.regra_preco) : 'sem regra'}</dd></div>
               <div><dt className="text-xs text-muted-foreground" title="Só o dono vê">Confiança</dt><dd>{o.confianca_preco ? CONFIANCA_PRECO[o.confianca_preco] : 'sem dado'}</dd></div>
             </dl>
+            {!encerrado && <PrazosOrcamento key={`${o.validade_ate}|${o.data_prevista}`} id={o.id} validadeAte={o.validade_ate} dataPrevista={o.data_prevista} temPdf={!!o.pdf_path} />}
             <LucroPorMetodo id={o.id} />
             {o.status === 'perdido' && o.motivo_perda && (
               <p className="mt-2 text-sm"><strong>Motivo da perda:</strong> {MOTIVO_PERDA[o.motivo_perda]}{o.motivo_perda_obs ? ` · ${o.motivo_perda_obs}` : ''}</p>
