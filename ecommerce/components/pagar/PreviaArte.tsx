@@ -30,7 +30,8 @@ export function PreviaArte({ token, numero, previa, onAprovada }: { token: strin
   return (
     <section aria-labelledby="previa-t" className="mt-4 rounded-xl2 bg-white p-4 shadow-sm sm:p-5" onContextMenu={bloquear}>
       <h2 id="previa-t" className="text-lg font-black">Confira a prévia da sua arte (Versão {previa.versao})</h2>
-      <p className="mt-1 text-sm text-black/65">Confira textos, telefones e cores. A marca d&apos;água some na versão final impressa.</p>
+      <p className="mt-1 text-sm text-black/65">Confira textos, telefones e cores.</p>
+      <p className="mt-2 rounded-lg bg-amarelo/30 px-3 py-2 text-sm font-semibold text-tinta">A marca d&apos;água é só uma proteção desta prévia e <strong>não será impressa</strong>. A sua arte sai limpa, sem nenhuma marca.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {previa.paginas.map((p) => (
           <figure key={p.n} className="select-none">

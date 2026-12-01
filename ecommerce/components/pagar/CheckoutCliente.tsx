@@ -93,7 +93,7 @@ export function CheckoutCliente({ token }: { token: string }) {
       {topo}
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-4 sm:pt-6 lg:pb-10">
         <BannerCheckout />
-        {c.campanha?.ativa && <p className="mt-3 rounded-lg bg-tinta px-3 py-2.5 text-center text-sm font-bold text-white"><span className="text-amarelo">Black Friday:</span> criação de arte grátis em pedidos pagos até 30/11{c.campanha.dias_restantes === 1 ? ' (último dia!)' : c.campanha.dias_restantes && c.campanha.dias_restantes <= 4 ? ` (faltam ${c.campanha.dias_restantes} dias)` : ''}</p>}
+        {c.campanha?.ativa && <p className="mt-3 rounded-lg bg-tinta px-3 py-2.5 text-center text-sm font-bold text-white">{(() => { const [tit, ...resto] = String(c.campanha.texto ?? 'Campanha ativa: criação de arte grátis').split(':'); return resto.length ? <><span className="text-amarelo">{tit}:</span>{resto.join(':')}</> : tit })()}{c.campanha.dias_restantes === 1 ? ' (último dia!)' : c.campanha.dias_restantes && c.campanha.dias_restantes <= 4 ? ` (faltam ${c.campanha.dias_restantes} dias)` : ''}</p>}
         {c.pedido.teste && <p className="mt-3 rounded-lg bg-amarelo px-3 py-2 text-center text-sm font-black">PEDIDO DE TESTE</p>}
         {c.previa && <PreviaArte token={token} numero={c.pedido.numero} previa={c.previa} onAprovada={() => void carregar(true)} />}
         <h1 className="mb-1 mt-5 text-2xl font-black sm:text-3xl">Finalize o seu pedido</h1>
