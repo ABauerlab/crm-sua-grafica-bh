@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { useAuth } from '@/auth/AuthProvider'
 import { Logo, LogoMark } from '@/components/brand/Logo'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
@@ -358,7 +359,9 @@ export default function Layout() {
           </div>
         ))}
         <main key={location.pathname.split('/')[1]} className={cn('min-h-0 flex-1', mostrarBarra && 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0')}>
-          <Outlet />
+          <ErrorBoundary emLinha resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
         {mostrarBarra && <BottomNav onMore={() => setMobileOpen(true)} />}
         <NovaVersao />

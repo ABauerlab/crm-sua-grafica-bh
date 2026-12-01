@@ -467,3 +467,4 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 
 ### Tela única Reativar clientes (01/12/2026, migration `20261231000013`)
 `src/features/orders/ReativarClientes.tsx` (botão no Kanban, duas abas) com `PainelJanelaAberta` (`ReativarHoje.tsx`) e `PainelJanelaFechada` (`ReativarPagamentosPendentes.tsx`). Segundo toque com `orcamento_lembrete_pedido`; trava de servidor: máximo 2 reativações por pedido e lembrete só com orçamento válido.
+- `front_erros` + `registrar_erro_front`: erros de tela do CRM (ver `src/components/ErrorBoundary.tsx`).
