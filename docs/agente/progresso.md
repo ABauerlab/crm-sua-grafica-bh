@@ -1569,3 +1569,10 @@ Escopo fechado: só `/painel` (`src/pages/Dashboard.tsx` e o que ele usa) e as n
 - `npm run gate` (typecheck + `npm test` completo + build): verde.
 
 **Limitação conhecida:** no preset "Este mês"/"Hoje"/"Últimos N dias" o "até agora" fica congelado no momento em que o filtro foi aplicado (a consulta não refaz sozinha a cada minuto); recarregar a página atualiza. Decisão deliberada para não gerar rajadas de consulta a cada re-render, como pedido na tarefa.
+
+## 01/12/2026: correções do CRM (upload de arte, mensagem "na máquina", pedido manual sem travas de origem e de margem)
+- **Upload da arte no checkout:** o erro "Setting up fake worker failed ... pdf.worker.min-*.mjs" vinha do worker do PDF.js ser baixado como arquivo `.mjs` avulso (servidor sem tipo JavaScript para `.mjs` ou aba apontando para o arquivo de um deploy antigo). `src/lib/arte-previa.ts` agora importa o worker como chunk `.js` do próprio build (registra `globalThis.pdfjsWorker`, sem baixar `.mjs`) e `public/.htaccess` ganhou `AddType text/javascript .mjs` e cache para `.mjs`.
+- **Botão "NF" do chat** virou "Avisar que o produto está na máquina" (`mensagemProdutoNaMaquina` em `src/lib/nota-fiscal.ts`): coloca no campo a mensagem de arte aprovada e pedido em produção, sem pedir dados de NF (o checkout já coleta). `mensagemNotaFiscal` segue exportada para teste, sem uso na tela.
+- **Pedido manual sem trava de origem:** `useCreateOrder` não exige mais "como conheceu"; o campo no modal do Kanban é opcional, e criar pedido pela conversa deixa de falhar. O anúncio continua copiado do contato.
+- **Pedido manual e margem:** ao adicionar item entre o piso duro e o piso, o motivo digitado agora chega ao banco (`definir_preco_item_pedido` com `p_confirmar` e `p_motivo`, registrado em `precos_manuais_log`); antes o item era removido mesmo com motivo. Se o aviso local não aparecer, o modal de motivo abre depois da resposta do banco. Abaixo do piso duro (prejuízo) segue bloqueado.
+- Sugestões: avisar o dono quando o pedido manual for aprovado abaixo do piso; mostrar no modal do pedido manual a origem detectada do contato.
