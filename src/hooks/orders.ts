@@ -340,10 +340,12 @@ export interface ReativarHoje {
   title: string | null
   total: number
   payment_link: string | null
+  /** A Laura já mandou follow-up automático hoje (não bloqueia; é só aviso). */
+  laura_hoje: boolean
 }
 
-/** Todas as conversas com a janela de 24 h aberta (falamos hoje). O banco já tira perdidos, opt-out, quem já pagou
- * algum pedido, quem recebeu mensagem proativa hoje e números de teste. */
+/** Conversas em que o cliente escreveu desde a meia-noite de Brasília. O banco já tira perdidos, opt-out, quem já pagou
+ * algum pedido, quem JÁ FOI REATIVADO hoje e números de teste. */
 export function useReativarHoje() {
   return useQuery({
     queryKey: ['reativar_hoje'],

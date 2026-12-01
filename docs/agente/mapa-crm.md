@@ -459,3 +459,6 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 
 ### Atualização (01/12/2026, migration `20261231000008`)
 `reativar_hoje_listar()` parte das conversas com janela aberta (com ou sem pedido). `reativacao_reservar` aceita `p_order` nulo; `whatsapp-send` aceita `proativo` sem `order_id`. Exclui perdido, opt-out, quem já pagou, proativa hoje e `numeros_teste`.
+
+### Atualização (01/12/2026, migration `20261231000009`)
+`reativar_hoje_listar()` lista conversas com mensagem do cliente desde 00:00 de Brasília; só `private.reativacoes_hoje` bloqueia (follow-up da Laura só avisa, `laura_hoje`). Seleção manual, nada marcado por padrão.
