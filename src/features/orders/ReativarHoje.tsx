@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { CheckCircle2, Inbox, MessageCircleHeart, XCircle } from 'lucide-react'
+import { CheckCircle2, Inbox, XCircle } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Modal } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/toast'
 import { useReativarHoje, type ReativarHoje } from '@/hooks/orders'
@@ -53,11 +52,10 @@ function horaBrasilia(iso: string): string {
 
 type Resultado = 'enviando' | 'ok' | 'erro'
 
-/** Botão do Kanban: reativa, com mensagem livre personalizada, as conversas de hoje com pedido não pago. A lista já
+/** Aba "Janela aberta" da reativação: mensagem livre personalizada para quem conversou hoje (com ou sem pedido). A lista já
  * vem filtrada pelo banco (sem perdido, opt-out, quem já pagou nem quem recebeu proativa hoje) e o servidor
  * confere de novo antes de cada envio (reativacao_reservar). */
-export function ReativarHoje() {
-  const [open, setOpen] = useState(false)
+export function PainelJanelaAberta({ onFechar }: { onFechar: () => void }) {
   const toast = useToast()
   const qc = useQueryClient()
   const { data: itens, isLoading } = useReativarHoje()
@@ -65,13 +63,6 @@ export function ReativarHoje() {
   const [res, setRes] = useState<Map<string, Resultado>>(new Map())
   const [motivos, setMotivos] = useState<Map<string, string>>(new Map())
   const [enviando, setEnviando] = useState(false)
-
-  function abrir() {
-    setRes(new Map())
-    setMotivos(new Map())
-    setSel(new Set())
-    setOpen(true)
-  }
 
   function toggle(id: string) {
     setSel((s) => {
@@ -111,17 +102,9 @@ export function ReativarHoje() {
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={abrir}>
-        <MessageCircleHeart className="h-4 w-4" /> Reativar de hoje
-        {!!itens?.length && <span className="rounded-sm bg-secondary px-1.5 py-0.5 text-[11px] tabular">{itens.length}</span>}
-      </Button>
-
-      <Modal
-        open={open}
-        onOpenChange={setOpen}
-        title="Reativar conversas de hoje"
-        description="Todos os clientes que escreveram hoje desde a meia-noite (horário de Brasília), com ou sem pedido. Você escolhe quem recebe. Ficam de fora: perdidos, quem pediu para parar, quem já pagou algum pedido e quem você já reativou hoje."
-      >
+      <p className="mb-2 text-xs text-muted-foreground">
+        Todos os clientes que escreveram ou foram chamados hoje (desde a meia-noite, horário de Brasília), com a janela de 24 h aberta, com ou sem pedido. Você escolhe quem recebe. Ficam de fora: perdidos, quem pediu para parar, quem já pagou algum pedido e quem você já reativou hoje.
+      </p>
         {isLoading && <Skeleton className="h-32" />}
         {!isLoading && !itens?.length && <EmptyState icon={Inbox} title="Nenhuma conversa de hoje para reativar." />}
         {!isLoading && !!itens?.length && (
@@ -155,12 +138,11 @@ export function ReativarHoje() {
               })}
             </ul>
             <div className="mt-3 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setOpen(false)} disabled={enviando}>Fechar</Button>
+              <Button variant="outline" onClick={onFechar} disabled={enviando}>Fechar</Button>
               <Button onClick={disparar} disabled={enviando || sel.size === 0}>{enviando ? 'Enviando…' : `Enviar para ${sel.size}`}</Button>
             </div>
           </>
         )}
-      </Modal>
     </>
   )
 }

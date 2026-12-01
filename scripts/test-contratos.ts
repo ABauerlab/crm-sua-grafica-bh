@@ -139,6 +139,13 @@ if (!send.includes("rpc('reativacao_reservar'") || !send.includes("rpc('reativac
 if (send.indexOf("rpc('reativacao_reservar'") > send.indexOf('await fetch(`${GRAPH}/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`')) falhas.push('whatsapp-send precisa reservar a reativação ANTES de enviar à Meta')
 const modal = readFileSync(join(raiz, 'src/features/orders/ReativarPagamentosPendentes.tsx'), 'utf8')
 if (!modal.includes('proativo') || !modal.includes('ORCAMENTO_RECENTE_HORAS') || modal.includes('useRegistrarReativacao')) falhas.push('modal de reativação precisa usar o envio com trava no servidor (proativo, 24 h) e não registrar no navegador')
+// Reativação em duas abas e segundo toque: lembrete de utilidade só com orçamento válido e no máximo 2 reativações por pedido
+const mSegundo = readFileSync(join(raiz, 'supabase/migrations/20261231000013_reativar_segundo_toque.sql'), 'utf8')
+for (const marca of ["'limite_reativacoes'", "'orcamento_vencido'", 'orcamento_valido_do_pedido', 'lembrete_params']) {
+  if (!mSegundo.includes(marca)) falhas.push(`migration do segundo toque perdeu "${marca}"`)
+}
+if (!modal.includes("'orcamento_lembrete_pedido'") || !modal.includes('MAX_REATIVACOES')) falhas.push('painel de janela fechada precisa do lembrete de utilidade no 2º toque e do limite de reativações')
+if (!readFileSync(join(raiz, 'src/pages/Kanban.tsx'), 'utf8').includes('ReativarClientes')) falhas.push('Kanban precisa do botão único Reativar clientes')
 // WF2 e despachante
 const wf2L1 = JSON.parse(wf2) as { nodes: { name: string; maxTries?: number; retryOnFail?: boolean }[]; settings: { executionTimeout?: number } }
 const agente = wf2L1.nodes.find((n) => n.name === 'Agente de atendimento')

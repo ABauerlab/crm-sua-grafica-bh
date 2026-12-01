@@ -464,3 +464,6 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 `reativar_hoje_listar()` lista conversas com mensagem do cliente desde 00:00 de Brasília; só `private.reativacoes_hoje` bloqueia (follow-up da Laura só avisa, `laura_hoje`). Seleção manual, nada marcado por padrão.
 `reativar_hoje_listar()` também devolve `perfil` (linha resumida por pessoa; migrations `20261231000010` e `20261231000011`).
 `reativar_hoje_listar()` (migration `20261231000012`): conversa de hoje = qualquer mensagem de hoje (Brasília) com janela aberta; o card mostra o motivo de cada falha.
+
+### Tela única Reativar clientes (01/12/2026, migration `20261231000013`)
+`src/features/orders/ReativarClientes.tsx` (botão no Kanban, duas abas) com `PainelJanelaAberta` (`ReativarHoje.tsx`) e `PainelJanelaFechada` (`ReativarPagamentosPendentes.tsx`). Segundo toque com `orcamento_lembrete_pedido`; trava de servidor: máximo 2 reativações por pedido e lembrete só com orçamento válido.
