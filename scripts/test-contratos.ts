@@ -259,5 +259,13 @@ for (const marca of ['msg_vai_voltar', 'cliente_encerrado', 'promessa:pergunta_a
   if (!mP3d.includes(marca)) falhas.push(`migration do cliente que encerrou perdeu "${marca}"`)
 }
 if (!wf2.includes('CLIENTE ENCERROU OU VAI VOLTAR')) falhas.push('WF2 perdeu a regra CLIENTE ENCERROU OU VAI VOLTAR')
+const mP3e = readFileSync(join(raiz, 'supabase/migrations/20261231000005_arte_primeiro_pagamento_depois.sql'), 'utf8')
+for (const marca of ['orcamento_arte_primeiro', 'arte_primeiro', "''novo'', ''cotando''", 'trava_de_lucro']) {
+  if (!mP3e.includes(marca)) falhas.push(`migration da arte primeiro perdeu "${marca}"`)
+}
+if (!wf2.includes('ARTE PRIMEIRO, PAGAMENTO DEPOIS')) falhas.push('WF2 perdeu a regra ARTE PRIMEIRO, PAGAMENTO DEPOIS')
+for (const f of ['GBH-FERRAMENTA-gerar_pdf_orcamento.json', 'GBH-FERRAMENTA-gerar_link_pagamento.json']) {
+  if (!readFileSync(join(n8n, f), 'utf8').includes('orcamento_arte_primeiro')) falhas.push(`${f} precisa consultar orcamento_arte_primeiro`)
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
