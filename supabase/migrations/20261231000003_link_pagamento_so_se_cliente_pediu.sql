@@ -15,8 +15,8 @@ begin
   select exists (
     select 1 from public.messages m
      where m.conversation_id = o.conversation_id and m.direction = 'in' and m.created_at > v_enviado
-       and (m.type in ('audio', 'image', 'document', 'video')
-            or (m.type = 'text' and coalesce(m.body, '') ~* '(\y(link|reenvi|manda|envia|novamente|erro|boleto|parcel|mud|troc|alter|outr|diferent|aument|diminu|tamanho|papel|acabament|quant|unidade|valor|pre[cç]o|desconto)\w*|de novo|\d+\s*(un|unid|unidades|mil|milheiro|cm|mm|x)\y|n[aã]o (abre|abriu|consegui|aparece))'))
+       -- imagem, arquivo e vídeo são questão de arte e NÃO mudam orçamento nem link; áudio só vale pelo texto transcrito ("[áudio] ...")
+       and m.type in ('text', 'audio') and coalesce(m.body, '') ~* '(\y(link|reenvi|manda|envia|novamente|erro|boleto|parcel|mud|troc|alter|outr|diferent|aument|diminu|tamanho|papel|acabament|quant|unidade|valor|pre[cç]o|desconto)\w*|de novo|\d+\s*(un|unid|unidades|mil|milheiro|cm|mm|x)\y|n[aã]o (abre|abriu|consegui|aparece))'
   ) into v_pediu;
   if v_pediu then return jsonb_build_object('permitido', true); end if;
   insert into public.agent_logs (conversation_id, actor, action, detail, result, workflow)
