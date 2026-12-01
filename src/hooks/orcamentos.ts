@@ -4,7 +4,7 @@ import type { Orcamento } from '@/lib/orcamentos'
 import { supabase } from '@/lib/supabase'
 
 const COLUNAS =
-  'id, numero, order_id, contact_id, conversation_id, origem_id, status, subtotal, arte_modo, arte_valor, frete_modo, desconto_valor, total, validade_ate, regra_preco, confianca_preco, margem_liquida_pct, lucro_liquido, pdf_path, pdf_gerado_em, pdf_enviado_em, link_pagamento, teste, criado_em, motivo_perda, motivo_perda_em, motivo_perda_obs'
+  'id, numero, order_id, contact_id, conversation_id, origem_id, status, subtotal, arte_modo, arte_valor, frete_modo, desconto_valor, total, validade_ate, data_prevista, regra_preco, confianca_preco, margem_liquida_pct, lucro_liquido, pdf_path, pdf_gerado_em, pdf_enviado_em, link_pagamento, teste, criado_em, motivo_perda, motivo_perda_em, motivo_perda_obs'
 
 /** Orçamentos perdidos (sem teste) com o nome do contato, para a coluna Perdidos do Kanban. */
 export interface OrcamentoPerdido extends Orcamento {
@@ -114,4 +114,17 @@ export async function abrirPdfOrcamento(path: string): Promise<void> {
   const { data, error } = await supabase.storage.from('orcamentos').createSignedUrl(path, 300)
   if (error || !data?.signedUrl) throw new Error('Não foi possível abrir o PDF.')
   window.open(data.signedUrl, '_blank', 'noopener')
+}
+
+/** Pedido manual: validade do orçamento (dia, vale até 23:59 de Brasília) e data de entrega prevista. Vazio limpa o campo. */
+export function useDefinirPrazosOrcamento() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { orcamentoId: string; validadeDia: string; dataPrevista: string }) => {
+      const validade = v.validadeDia ? new Date(`${v.validadeDia}T23:59:00-03:00`).toISOString() : null
+      const { error } = await supabase.rpc('orcamento_definir_prazos', { p_orcamento: v.orcamentoId, p_validade_ate: validade, p_data_prevista: v.dataPrevista || null })
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['orcamentos'] }),
+  })
 }
