@@ -1,0 +1,142 @@
+import { useState } from 'react'
+import { CheckCircle2, Inbox, MessageCircleHeart, XCircle } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Modal } from '@/components/ui/sheet'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useToast } from '@/components/ui/toast'
+import { useReativarHoje, type ReativarHoje } from '@/hooks/orders'
+import { invokeFunction } from '@/lib/api'
+import { formatPhone } from '@/lib/format'
+import { formatBRL } from '@/lib/money'
+import { orcamentoNumero } from '@/lib/orcamentos'
+import { cn } from '@/lib/utils'
+
+const ROTULO: Record<ReativarHoje['stage'], string> = {
+  cotando: 'Orçamento enviado',
+  arte_sem_pagamento: 'Arte em andamento',
+  aguardando_pagamento: 'Aguardando pagamento',
+}
+
+function primeiroNome(nome: string | null): string {
+  return (nome ?? '').trim().split(/\s+/)[0] ?? ''
+}
+
+/** Texto personalizado por conversa. Só usa nome, produto, valor e link que já estão no pedido (valor vem do banco). */
+export function mensagemReativarHoje(p: ReativarHoje, variante: number): string {
+  const nome = primeiroNome(p.contact_name)
+  const oi = nome ? `Oi, ${nome}!` : 'Oi!'
+  const produto = p.title?.trim() || 'seu pedido'
+  const valor = p.total > 0 ? ` (${formatBRL(p.total)})` : ''
+  if (p.stage === 'aguardando_pagamento' && p.payment_link) {
+    const abre = ['Passando pra lembrar', 'Só passando pra avisar'][variante % 2]
+    return `${oi} ${abre} que o link do seu pedido de ${produto}${valor} segue ativo: ${p.payment_link}\nFicou alguma dúvida ou posso te ajudar a finalizar agora?`
+  }
+  if (p.stage === 'arte_sem_pagamento') {
+    return `${oi} Sobre a arte do seu pedido de ${produto}, conseguiu dar uma olhada? Se quiser algum ajuste, me fala que a gente resolve agora. Posso seguir com você?`
+  }
+  const abre = ['Conseguiu ver', 'Deu pra ver'][variante % 2]
+  return `${oi} ${abre} o orçamento de ${produto}${valor}? Se quiser ajustar quantidade ou acabamento, é só me falar que eu ajeito. Posso fechar pra você?`
+}
+
+type Resultado = 'enviando' | 'ok' | 'erro'
+
+/** Botão do Kanban: reativa, com mensagem livre personalizada, as conversas de hoje com pedido não pago. A lista já
+ * vem filtrada pelo banco (sem perdido, encerrado, opt-out, quem já pagou nem quem recebeu proativa hoje) e o servidor
+ * confere tudo de novo antes de cada envio (reativacao_reservar). */
+export function ReativarHoje() {
+  const [open, setOpen] = useState(false)
+  const toast = useToast()
+  const qc = useQueryClient()
+  const { data: itens, isLoading } = useReativarHoje()
+  const [sel, setSel] = useState<Set<string>>(new Set())
+  const [res, setRes] = useState<Map<string, Resultado>>(new Map())
+  const [enviando, setEnviando] = useState(false)
+
+  function abrir() {
+    setRes(new Map())
+    setSel(new Set((itens ?? []).map((p) => p.order_id)))
+    setOpen(true)
+  }
+
+  function toggle(id: string) {
+    setSel((s) => {
+      const n = new Set(s)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+  }
+
+  async function disparar() {
+    const alvos = (itens ?? []).map((p, i) => ({ p, i })).filter(({ p }) => sel.has(p.order_id))
+    setEnviando(true)
+    let ok = 0
+    let falhas = 0
+    for (const { p, i } of alvos) {
+      setRes((r) => new Map(r).set(p.order_id, 'enviando'))
+      try {
+        await invokeFunction('whatsapp-send', {
+          conversation_id: p.conversation_id,
+          text: mensagemReativarHoje(p, i),
+          proativo: { order_id: p.order_id },
+        })
+        setRes((r) => new Map(r).set(p.order_id, 'ok'))
+        ok++
+      } catch {
+        setRes((r) => new Map(r).set(p.order_id, 'erro'))
+        falhas++
+      }
+    }
+    setEnviando(false)
+    void qc.invalidateQueries({ queryKey: ['reativar_hoje'] })
+    void qc.invalidateQueries({ queryKey: ['pagamentos_pendentes_reativar'] })
+    toast(falhas ? 'error' : 'ok', falhas ? `${ok} enviado(s), ${falhas} bloqueado(s) ou com erro.` : `${ok} mensagem(ns) enviada(s).`)
+  }
+
+  return (
+    <>
+      <Button variant="outline" size="sm" onClick={abrir}>
+        <MessageCircleHeart className="h-4 w-4" /> Reativar de hoje
+        {!!itens?.length && <span className="rounded-sm bg-secondary px-1.5 py-0.5 text-[11px] tabular">{itens.length}</span>}
+      </Button>
+
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title="Reativar conversas de hoje"
+        description="Mensagem personalizada, enviada na janela de 24 h aberta. Ficam de fora: perdidos, quem encerrou ou disse que volta, quem pediu para parar, quem já pagou (hoje ou antes) e quem já recebeu mensagem hoje."
+      >
+        {isLoading && <Skeleton className="h-32" />}
+        {!isLoading && !itens?.length && <EmptyState icon={Inbox} title="Nenhuma conversa de hoje para reativar." />}
+        {!isLoading && !!itens?.length && (
+          <>
+            <ul className="max-h-96 space-y-2 overflow-y-auto">
+              {itens.map((p, i) => {
+                const r = res.get(p.order_id)
+                return (
+                  <li key={p.order_id} className={cn('flex items-start gap-2 rounded-md border p-2.5 text-sm', r === 'erro' && 'border-destructive/50 bg-destructive/5')}>
+                    <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--brand-blue)]" checked={sel.has(p.order_id)} disabled={enviando} onChange={() => toggle(p.order_id)} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{p.contact_name?.trim() || formatPhone(p.wa_id)} · {orcamentoNumero(p.number)}</p>
+                      <p className="truncate text-xs text-muted-foreground">{ROTULO[p.stage]} · {formatPhone(p.wa_id)}</p>
+                      <p className="mt-1 whitespace-pre-line rounded bg-secondary/60 p-1.5 text-xs">{mensagemReativarHoje(p, i)}</p>
+                    </div>
+                    {r === 'enviando' && <span className="text-xs text-muted-foreground">enviando…</span>}
+                    {r === 'ok' && <CheckCircle2 className="h-4 w-4 text-brand-green" />}
+                    {r === 'erro' && <XCircle className="h-4 w-4 text-destructive" />}
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="mt-3 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setOpen(false)} disabled={enviando}>Fechar</Button>
+              <Button onClick={disparar} disabled={enviando || sel.size === 0}>{enviando ? 'Enviando…' : `Enviar para ${sel.size}`}</Button>
+            </div>
+          </>
+        )}
+      </Modal>
+    </>
+  )
+}
