@@ -1,6 +1,6 @@
 import { useDraggable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
-import { AlertTriangle, Bot, Clock, MessageSquare, MoreHorizontal, User } from 'lucide-react'
+import { AlertTriangle, Bot, Clock, FileUp, MessageSquare, MoreHorizontal, User } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { SkuBadge } from '@/components/SkuBadge'
 import { resumoNfFaltando } from '@/lib/nota-fiscal'
@@ -14,6 +14,8 @@ import { cn } from '@/lib/utils'
 
 export interface CardActions {
   open: (o: OrderCard) => void
+  /** Abre o pedido direto na aba da arte (subir o PDF no checkout) */
+  openArte?: (o: OrderCard) => void
   move: (o: OrderCard, to: OrderStage) => void
   markPaid: (o: OrderCard) => void
   addNote: (o: OrderCard) => void
@@ -139,6 +141,12 @@ export function OrderCardView({
       </div>
 
       {order.stage === 'producao' && draggable && <StatusPedido order={order} compact />}
+
+      {actions.openArte && ['arte_sem_pagamento', 'aguardando_pagamento', 'prova'].includes(order.stage) && (
+        <button type="button" onClick={() => actions.openArte?.(order)} className="mt-2 flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-brand-magenta/50 bg-brand-magenta/5 px-2 text-xs font-bold hover:bg-brand-magenta/10">
+          <FileUp className="h-3.5 w-3.5" aria-hidden /> Subir arte no checkout
+        </button>
+      )}
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t pt-2 text-[11px] text-muted-foreground">
         <span className="truncate" title={origemPedidoLabel(order)}>

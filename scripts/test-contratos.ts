@@ -232,5 +232,16 @@ for (const marca of ['onContextMenu', 'draggable={false}', 'select-none', 'Aprov
   if (!pv2.includes(marca)) falhas.push(`PreviaArte perdeu "${marca}"`)
 }
 if (/download=|<a [^>]*download/.test(pv2)) falhas.push('PreviaArte não pode ter botão de download')
+// Prompt 3: arte antes do pagamento, prévia /previa desligada, abertura e convite
+const mP3 = readFileSync(join(raiz, 'supabase/migrations/20261231000001_prompt3_alertas_arte_e_previa_off.sql'), 'utf8')
+for (const marca of ['cliente_enviou_arte', 'cliente_quer_ver_arte', 'previa_desativada', 'promessa:link_previa', 'messages_arte_alertas']) {
+  if (!mP3.includes(marca)) falhas.push(`migration do Prompt 3 perdeu "${marca}"`)
+}
+for (const marca of ['PRÉVIA DE ARTE (regra nova)', 'PRIMEIRA RESPOSTA DA CONVERSA', 'todo o Brasil', 'região central de BH', 'CONVITE (regra nova)', 'CLIENTE VAI CONFERIR']) {
+  if (!wf2.includes(marca)) falhas.push(`WF2 perdeu "${marca}" (Prompt 3)`)
+}
+const artePrevia = readFileSync(join(raiz, 'src/features/orders/ArtePreviaCheckout.tsx'), 'utf8')
+if (!artePrevia.includes('ETAPAS_ARTE') || !artePrevia.includes('Só salvar no checkout')) falhas.push('ArtePreviaCheckout perdeu etapas ou o botão de só salvar')
+if (!readFileSync(join(raiz, 'src/features/orders/OrderCardView.tsx'), 'utf8').includes('Subir arte no checkout')) falhas.push('card do Kanban precisa do botão "Subir arte no checkout"')
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

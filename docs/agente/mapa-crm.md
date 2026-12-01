@@ -430,3 +430,7 @@ Primeira versão ocultava card por card; o dono pediu pra ocultar a ETAPA (colun
 
 ## Prévia da arte no checkout (Prompt 2, 30/11/2026)
 `order_art_previews` (versões v1..vN, imagens com marca d'água no bucket privado `arte-previas`), RPCs `arte_previa_publicar` (equipe) e `checkout_aprovar_arte` (service role via `checkout-dados`, ação `aprovar_arte`), componente `ArtePreviaCheckout` (CRM) e `PreviaArte` (loja `/pagar`). PDF original só em `order-files`. Template `arte_previa_disponivel` (UTILITY).
+
+
+## Arte antes do pagamento (Prompt 3, 01/12/2026)
+Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_ver_arte`), detector `private.msg_quer_ver_arte`, `previa_arte_criar` desativada (histórico em `previa_arte_criar_historico`), trava `promessa:link_previa` em `private.saida_travas_extra`. CRM: botão "Subir arte no checkout" (`OrderCardView`, faixa do `OrderDrawer`, `?aba=arte`), mensagem editável em `ArtePreviaCheckout`.
