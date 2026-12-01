@@ -137,6 +137,7 @@ export function ReativarHoje() {
                         {p.stage ? ROTULO[p.stage] : 'Só conversou, sem pedido'} · {formatPhone(p.wa_id)}
                         {p.last_inbound_at && ` · escreveu às ${horaBrasilia(p.last_inbound_at)}`}
                       </p>
+                      <p className="mt-0.5 line-clamp-2 text-xs">{p.perfil}</p>
                       {p.laura_hoje && <p className="text-xs font-semibold text-amber-700">A Laura já mandou follow-up hoje</p>}
                       <p className="mt-1 whitespace-pre-line rounded bg-secondary/60 p-1.5 text-xs">{mensagemReativarHoje(p, i)}</p>
                     </div>

@@ -342,6 +342,8 @@ export interface ReativarHoje {
   payment_link: string | null
   /** A Laura já mandou follow-up automático hoje (não bloqueia; é só aviso). */
   laura_hoje: boolean
+  /** Uma linha resumida de quem é a pessoa: empresa, produto e situação. */
+  perfil: string
 }
 
 /** Conversas em que o cliente escreveu desde a meia-noite de Brasília. O banco já tira perdidos, opt-out, quem já pagou
