@@ -196,6 +196,7 @@ export default function Kanban() {
 
   const actions: CardActions = {
     open: (o) => setParams((p) => { p.set('pedido', o.id); return p }, { replace: true }),
+    openArte: (o) => setParams((p) => { p.set('pedido', o.id); p.set('aba', 'arte'); return p }, { replace: true }),
     move: doMove,
     markPaid: (o) => setPayConfirm({ order: o }),
     addNote: (o) => setNote({ order: o, text: '' }),

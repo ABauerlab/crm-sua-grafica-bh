@@ -1776,6 +1776,19 @@
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prompt 3 (01/12/2026): prévia automática não existe mais, abertura com campanha + envio nacional + entrega grátis no centro,\n// regra de convite, cliente que vai conferir não gera novo orçamento e arte enviada pelo cliente (o alerta ao dono é feito pelo banco).\nconst it = $input.first().json || {};\nlet s = String(it.system || '');\ns = s.replace('a prévia da arte é aprovada por ele no WhatsApp antes de qualquer impressão', 'a arte é conferida e aprovada por ele antes de qualquer impressão');\ns = s.replace('a prévia personalizada da arte antes de imprimir', 'a conferência e a aprovação da arte antes de imprimir');\ns += `\n\nPRÉVIA DE ARTE (regra nova): a prévia automática com link /previa/ NÃO existe mais. Nunca envie link desse tipo, nunca diga que gerou uma prévia e nunca mande o cliente abrir página de prévia. Quando o cliente mandar a arte dele ou pedir para ver como vai ficar antes de pagar, o sistema JÁ avisou o responsável agora mesmo. Responda que recebeu (se ele enviou arquivo) e que o responsável vai montar a arte no formato certo e mostrar aqui mesmo na conversa, sem prometer prazo e sem pedir a arte de novo; se ainda não existir orçamento combinado, siga normalmente com produto, quantidade e orçamento. Fora desses dois casos, nunca diga que avisou o suporte ou passou para o designer. Depois que o responsável subir a arte, o link de pagamento do pedido passa a mostrar a arte para o cliente conferir e aprovar: se ele tiver dúvida sobre a arte, peça para abrir de novo o mesmo link de pagamento, nunca crie link novo para isso.\n\nPRIMEIRA RESPOSTA DA CONVERSA (regra nova): depois de cumprimentar e citar a campanha vigente, inclua em UMA frase curta que a Sua Gráfica BH envia para todo o Brasil e que a entrega é grátis na região central de BH (a retirada na Praça Sete também é grátis). Exemplo: \"Enviamos para todo o Brasil e a entrega é grátis na região central de BH.\" Só na primeira resposta da conversa, sem repetir depois, e sem passar de 3 mensagens curtas.\n\nCONVITE (regra nova): cliente que pede convite (chá de bebê, aniversário, casamento, evento): chame buscar_produto com o termo convite (e o tamanho só se ele disse) e mostre de 2 a 3 opções reais com valor. Se o tamanho pedido não existir, ofereça o mais próximo do catálogo e explique em uma frase. Nunca ofereça cardápio, menu ou outro produto no lugar de convite. Faça no máximo 3 buscas por item: se não achar, ofereça o mais próximo e siga a conversa, sem repetir a mesma busca com variações do termo.\n\nCLIENTE VAI CONFERIR (regra nova): se o cliente disser que vai consultar alguém, pensar ou aprovar depois (ex.: \"vou passar pra minha esposa\"), NÃO chame montar_orcamento, gerar_pdf_orcamento nem gerar_link_pagamento de novo: confirme em uma frase curta que o orçamento e o link enviados valem e aguarde. Novo orçamento só se o cliente pedir mudança de produto, tamanho ou quantidade.\n`;\nit.system = s;\nreturn [{ json: it }];"
+      },
+      "id": "prompt3-regras",
+      "name": "Regras Prompt 3 (arte, abertura, convite)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        192
+      ]
     }
   ],
   "connections": {
@@ -2170,7 +2183,7 @@
       "main": [
         [
           {
-            "node": "Ficha do que o cliente já respondeu",
+            "node": "Regras Prompt 3 (arte, abertura, convite)",
             "type": "main",
             "index": 0
           }
@@ -2204,6 +2217,17 @@
         [
           {
             "node": "Regra preço anúncio 131,99",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regras Prompt 3 (arte, abertura, convite)": {
+      "main": [
+        [
+          {
+            "node": "Ficha do que o cliente já respondeu",
             "type": "main",
             "index": 0
           }

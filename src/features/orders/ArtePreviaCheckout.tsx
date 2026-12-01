@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, FileUp, Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/components/ui/toast'
 import { invokeFunction } from '@/lib/api'
 import { renderizarPrevia, textoEnvioPrevia, urlCheckout, type PaginaPrevia } from '@/lib/arte-previa'
@@ -9,7 +10,7 @@ import { windowInfo } from '@/lib/window'
 import { supabase } from '@/lib/supabase'
 import type { OrderCard } from '@/lib/orders'
 
-const ETAPAS = ['arte_sem_pagamento', 'aguardando_pagamento', 'prova']
+export const ETAPAS_ARTE = ['arte_sem_pagamento', 'aguardando_pagamento', 'prova']
 const TEMPLATE = 'arte_previa_disponivel'
 
 interface Versao { id: string; version: number; created_at: string; approved_at: string | null }
@@ -26,6 +27,7 @@ export function ArtePreviaCheckout({ order }: { order: OrderCard }) {
   const [arrastando, setArrastando] = useState(false)
   const [ultimo, setUltimo] = useState<Publicado | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [textoEditado, setTextoEditado] = useState<string | null>(null)
 
   const { data: versoes } = useQuery({
     queryKey: ['arte-previas', order.id],
@@ -44,6 +46,22 @@ export function ArtePreviaCheckout({ order }: { order: OrderCard }) {
     queryKey: ['arte-previa-template'],
     queryFn: async () => (await supabase.from('templates_cache').select('status').eq('name', TEMPLATE).eq('language', 'pt_BR').maybeSingle()).data,
   })
+  const { data: token } = useQuery({
+    queryKey: ['arte-previa-token', order.id],
+    queryFn: async () => ((await supabase.from('orders').select('checkout_token').eq('id', order.id).single()).data as { checkout_token: string } | null)?.checkout_token ?? null,
+  })
+  // O link do checkout já foi enviado a este cliente? Então a mensagem pede para abrir o MESMO link de novo.
+  const { data: linkJaEnviado } = useQuery({
+    queryKey: ['arte-previa-link-enviado', order.id, token],
+    enabled: !!token && !!order.conversation_id,
+    queryFn: async () => {
+      const { count } = await supabase.from('messages').select('id', { count: 'exact', head: true }).eq('conversation_id', order.conversation_id!).eq('direction', 'out').ilike('body', `%/pagar/${token}%`)
+      return (count ?? 0) > 0
+    },
+  })
+  const proxima = (versoes?.[0]?.version ?? 0) + 1
+  const textoPadrao = token ? textoEnvioPrevia(order.contact.name ?? '', proxima, urlCheckout(token), !!linkJaEnviado) : ''
+  const texto = textoEditado ?? textoPadrao
   const janela = conv ? windowInfo(conv).open : false
   const tplAprovado = tpl?.status === 'APPROVED'
 
@@ -57,12 +75,13 @@ export function ArtePreviaCheckout({ order }: { order: OrderCard }) {
     setLendo(false)
   }
 
-  async function enviarAoCliente(p: Publicado) {
+  async function enviarAoCliente(p: Publicado, textoLivre?: string) {
     if (!order.conversation_id) throw new Error('Pedido sem conversa do WhatsApp para enviar.')
     const link = urlCheckout(p.token)
     const nome = order.contact.name ?? ''
     if (janela) {
-      await invokeFunction('whatsapp-send', { conversation_id: order.conversation_id, text: textoEnvioPrevia(nome, p.versao, link) })
+      const corpo = (textoLivre ?? textoEnvioPrevia(nome, p.versao, link, !!linkJaEnviado)).trim()
+      await invokeFunction('whatsapp-send', { conversation_id: order.conversation_id, text: corpo.includes(link) ? corpo : `${corpo}\n\n${link}` })
       return 'texto'
     }
     if (!tplAprovado) throw new Error(`A janela de 24h está fechada e o template ${TEMPLATE} ainda não foi aprovado pela Meta${tpl ? ` (status ${tpl.status ?? 'pendente'})` : ' ou não foi sincronizado em Templates'}. A prévia já está publicada no link: ${link}`)
@@ -71,7 +90,7 @@ export function ArtePreviaCheckout({ order }: { order: OrderCard }) {
   }
 
   const publicar = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (enviar: boolean) => {
       if (!pdf || !paginas.length) throw new Error('Escolha o PDF da arte.')
       const id = crypto.randomUUID()
       const pdfPath = `${order.id}/arte-${id}.pdf`
@@ -92,10 +111,11 @@ export function ArtePreviaCheckout({ order }: { order: OrderCard }) {
       setUltimo(pub)
       setPdf(null); setPaginas([])
       let como: string | null = null
-      try { como = await enviarAoCliente(pub) } catch (e) { setAviso((e as Error).message) }
+      if (enviar) { try { como = await enviarAoCliente(pub, texto) } catch (e) { setAviso((e as Error).message) } }
+      setTextoEditado(null)
       return { pub, como }
     },
-    onSuccess: ({ pub, como }) => toast(como ? 'ok' : 'error', como ? `Prévia v${pub.versao} publicada e enviada ao cliente.` : `Prévia v${pub.versao} publicada, mas o envio ao cliente falhou.`),
+    onSuccess: ({ pub, como }) => toast(como ? 'ok' : 'error', como ? `Arte v${pub.versao} no checkout e mensagem enviada ao cliente.` : `Arte v${pub.versao} publicada no checkout. A mensagem não foi enviada (veja o aviso abaixo).`),
     onError: (e: Error) => toast('error', e.message),
     onSettled: () => { qc.invalidateQueries({ queryKey: ['arte-previas', order.id] }); qc.invalidateQueries({ queryKey: ['orders'] }); qc.invalidateQueries({ queryKey: ['order-files', order.id] }) },
   })
@@ -119,7 +139,7 @@ export function ArtePreviaCheckout({ order }: { order: OrderCard }) {
     window.open(data.signedUrl, '_blank', 'noopener')
   }
 
-  if (!ETAPAS.includes(order.stage)) return null
+  if (!ETAPAS_ARTE.includes(order.stage)) return null
   const atual = versoes?.[0]
   return (
     <div className="space-y-3 rounded-md border p-3">
@@ -152,7 +172,16 @@ export function ArtePreviaCheckout({ order }: { order: OrderCard }) {
               <figure key={p.n}><figcaption className="mb-1 text-xs font-bold">{p.rotulo} (com marca d&apos;água)</figcaption><img src={p.url} alt={p.rotulo} className="w-full rounded border" /></figure>
             ))}
           </div>
-          <Button onClick={() => publicar.mutate()} disabled={publicar.isPending}><Send className="h-4 w-4" /> {publicar.isPending ? 'Enviando...' : 'Salvar e enviar arte ao cliente'}</Button>
+          {janela && (
+            <div>
+              <label className="mb-1 block text-xs font-bold" htmlFor={`msg-arte-${order.id}`}>Mensagem ao cliente (pode editar; o link do checkout é mantido)</label>
+              <Textarea id={`msg-arte-${order.id}`} rows={5} value={texto} onChange={(e) => setTextoEditado(e.target.value)} />
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => publicar.mutate(true)} disabled={publicar.isPending}><Send className="h-4 w-4" /> {publicar.isPending ? 'Enviando...' : 'Salvar e enviar arte ao cliente'}</Button>
+            <Button variant="outline" onClick={() => publicar.mutate(false)} disabled={publicar.isPending}>Só salvar no checkout (sem enviar)</Button>
+          </div>
         </>
       )}
 

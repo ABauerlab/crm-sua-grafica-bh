@@ -66,8 +66,17 @@ export async function renderizarPrevia(file: File): Promise<PaginaPrevia[]> {
 
 export const urlCheckout = (token: string) => `https://suagraficabh.com.br/pagar/${token}`
 
-export function textoEnvioPrevia(nome: string, versao: number, link: string): string {
+/**
+ * Mensagem padrão (janela de 24 h aberta, texto livre). Se o link do checkout já foi enviado ao cliente, a mensagem pede
+ * para abrir o MESMO link de novo; o responsável pode editar o texto antes de enviar.
+ */
+export function textoEnvioPrevia(nome: string, versao: number, link: string, linkJaEnviado = false): string {
   const n = nome.trim().split(/\s+/)[0] || 'tudo bem'
+  if (linkJaEnviado) {
+    return versao <= 1
+      ? `Oi, ${n}! A sua arte ficou pronta! Acesse novamente o link do seu checkout: ${link}\n\nAgora ele já está com a sua arte para você conferir (textos, telefones e cores). Se estiver tudo certinho, é só aprovar e finalizar o pagamento ali mesmo, no Pix ou em até 2x sem juros. Qualquer coisa, me chama por aqui.`
+      : `Oi, ${n}! Atualizei a sua arte com os ajustes que você pediu. Acesse de novo o mesmo link do seu checkout: ${link}\n\nSe ficar do seu jeito, é só aprovar e fechar o pedido por lá. Qualquer coisa, me chama por aqui.`
+  }
   return versao <= 1
     ? `Oi, ${n}! Sua arte ficou pronta! Clique no link abaixo para conferir todos os detalhes (textos, telefones e cores). Se estiver tudo certinho, você já pode aprovar e finalizar o pagamento ali mesmo no Pix ou em até 2x sem juros: ${link}`
     : `Oi, ${n}! Atualizamos a sua arte com os ajustes pedidos! Dá uma olhada no link abaixo. Se ficar do seu jeito, já pode aprovar e fechar o pedido por lá mesmo: ${link}`

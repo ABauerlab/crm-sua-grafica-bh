@@ -16,6 +16,8 @@ const TIPOS: { id: string; nome: string; ajuda: string }[] = [
   { id: 'pedido_pago', nome: 'Pedido pago', ajuda: 'Cliente, valor, lucro líquido e previsão. Sempre na hora.' },
   { id: 'novo_lead', nome: 'Novo lead', ajuda: 'Um contato novo escreveu pela primeira vez no WhatsApp da gráfica. Só um aviso por contato.' },
   { id: 'arte_sem_pagamento', nome: 'Arte sem pagamento', ajuda: 'Cliente combinou o valor, mandou o material e pediu a arte antes de pagar. A IA pausa e o card vai para Arte s/ Pagamento.' },
+  { id: 'cliente_enviou_arte', nome: 'Cliente enviou arte ou imagem', ajuda: 'Cliente mandou imagem ou arquivo antes de pagar. Suba a arte pronta no checkout do pedido. Um aviso por hora em cada conversa.' },
+  { id: 'cliente_quer_ver_arte', nome: 'Cliente quer ver a arte', ajuda: 'Cliente pediu para ver como a arte vai ficar antes de pagar. Um aviso a cada 30 minutos por conversa.' },
   { id: 'cliente_quer_ligar', nome: 'Cliente quer ligar', ajuda: 'Cliente pediu para ligar ou falar por telefone. Um aviso a cada 15 minutos por conversa.' },
   { id: 'atencao_agente', nome: 'Atenção do agente', ajuda: 'O agente chamou você: reclamação, fora do catálogo, cliente pediu uma pessoa, erro.' },
   { id: 'pagamento_problema', nome: 'Problema no pagamento', ajuda: 'Estorno, contestação ou pagamento fora das regras. O pedido não é alterado.' },

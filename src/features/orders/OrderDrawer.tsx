@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Check, Copy, ExternalLink, FileUp, MessageSquare, Plus, Send, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { SkuBadge } from '@/components/SkuBadge'
 import { StatusPedido } from './StatusPedido'
 import { ExcluirPedido } from './ExcluirPedido'
 import { ArtEtapas } from './ArtEtapas'
-import { ArtePreviaCheckout } from './ArtePreviaCheckout'
+import { ArtePreviaCheckout, ETAPAS_ARTE } from './ArtePreviaCheckout'
 import { PrazoCombinado } from './PrazoCombinado'
 import { MetodoPagamentoField, type MetodoEscolhido } from './MetodoPagamentoField'
 import { Badge } from '@/components/ui/badge'
@@ -673,8 +673,8 @@ function ArtTab({ order }: { order: OrderCard }) {
 
   return (
     <div className="space-y-5">
-      <ArtEtapas order={order} />
       <ArtePreviaCheckout order={order} />
+      <ArtEtapas order={order} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Quem faz a arte">
           <Select value={order.art_mode ?? ''} onChange={(e) => update.mutate({ id: order.id, patch: { art_mode: (e.target.value || null) as OrderCard['art_mode'] } })}>
@@ -907,6 +907,12 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string; onC
   const { data: orders } = useOrders()
   const qc = useQueryClient()
   const order = useMemo(() => orders?.find((o) => o.id === orderId), [orders, orderId])
+  const [params, setParams] = useSearchParams()
+  const [aba, setAba] = useState(params.get('aba') === 'arte' ? 'arte' : 'resumo')
+  useEffect(() => {
+    if (params.has('aba')) setParams((p) => { p.delete('aba'); return p }, { replace: true })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   useEffect(() => {
     qc.invalidateQueries({ queryKey: ['order-events', orderId] })
   }, [orderId, qc])
@@ -924,7 +930,16 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string; onC
         <>
         <SituacaoOrcamento order={order} />
         <div className="px-4 pt-2 empty:hidden"><NotaFiscalAviso order={order} /></div>
-        <Tabs defaultValue="resumo" className="flex min-h-0 flex-1 flex-col">
+        {ETAPAS_ARTE.includes(order.stage) && (
+          <div className="mx-4 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border-2 border-brand-magenta/40 bg-brand-magenta/5 p-3">
+            <div>
+              <p className="text-sm font-black">Arte do cliente no checkout</p>
+              <p className="text-xs text-muted-foreground">Suba o PDF da arte: o cliente confere no mesmo link de pagamento e aprova ali.</p>
+            </div>
+            <Button size="sm" onClick={() => setAba('arte')}><FileUp className="h-4 w-4" /> Subir arte no checkout</Button>
+          </div>
+        )}
+        <Tabs value={aba} onValueChange={setAba} className="flex min-h-0 flex-1 flex-col">
           <TabsList>
             <TabsTrigger value="resumo">Resumo</TabsTrigger>
             <TabsTrigger value="itens">Itens</TabsTrigger>
