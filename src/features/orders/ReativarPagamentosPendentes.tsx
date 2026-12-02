@@ -5,12 +5,12 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/toast'
 import { useQueryClient } from '@tanstack/react-query'
-import { usePagamentosPendentes, type PagamentoPendente } from '@/hooks/orders'
+import { useOrcamentoNumeros, usePagamentosPendentes, type PagamentoPendente } from '@/hooks/orders'
 import { useTemplates } from '@/hooks/queries'
 import { invokeFunction } from '@/lib/api'
 import { formatPhone } from '@/lib/format'
 import { formatBRL } from '@/lib/money'
-import { MOTIVO_PERDA, orcamentoNumero, type MotivoPerda } from '@/lib/orcamentos'
+import { MOTIVO_PERDA, type MotivoPerda } from '@/lib/orcamentos'
 import { cn } from '@/lib/utils'
 
 const COOLDOWN_DIAS = 7
@@ -58,10 +58,14 @@ export function PainelJanelaFechada({ onFechar, excluirConversas }: { onFechar: 
   const [enviando, setEnviando] = useState(false)
 
   const pendentes = useMemo(() => (todos ?? []).filter((p) => !excluirConversas.has(p.conversation_id)), [todos, excluirConversas])
+  // Número do ORÇAMENTO (o que o cliente viu no PDF), nunca o número do pedido (caso Rodrigo: recebeu "SG-0478").
+  const { data: numeros } = useOrcamentoNumeros(pendentes.map((p) => p.order_id))
   const tplPorNome = useMemo(() => new Map((templates ?? []).filter((t) => t.status === 'APPROVED').map((t) => [t.name, t])), [templates])
 
   function acaoPara(p: PagamentoPendente): { acao?: Acao; bloqueado?: string } {
     const nome = p.contact_name?.trim() || formatPhone(p.wa_id)
+    const numero = numeros?.get(p.order_id)
+    if (!numero) return { bloqueado: 'Carregando o número do orçamento...' }
     if (p.marketing_consent === 'opted_out') return { bloqueado: 'Este contato pediu para não receber mensagens.' }
     if (p.proativa_hoje) return { bloqueado: 'Já recebeu uma mensagem proativa hoje. Só 1 por dia.' }
     if (p.total_reativacoes >= MAX_REATIVACOES) return { bloqueado: `Já recebeu ${MAX_REATIVACOES} reativações deste pedido. Não enviamos uma terceira.` }
@@ -77,14 +81,14 @@ export function PainelJanelaFechada({ onFechar, excluirConversas }: { onFechar: 
     if (p.stage === 'aguardando_pagamento') {
       const tpl = tplPorNome.get('pagamento_pendente')
       if (!tpl) return { bloqueado: 'Template "pagamento_pendente" não aprovado/sincronizado.' }
-      return { acao: { tipo: 'template', nome: tpl.name, linguagem: tpl.language, variaveis: [nome, orcamentoNumero(p.number), p.payment_link ?? ''], rotulo: '1º toque: aviso de pagamento' } }
+      return { acao: { tipo: 'template', nome: tpl.name, linguagem: tpl.language, variaveis: [nome, numero, p.payment_link ?? ''], rotulo: '1º toque: aviso de pagamento' } }
     }
     if (p.stage === 'cotando') {
       // até 24 h: orcamento_pronto (utilidade). Acima disso, orçamento válido usa o lembrete (utilidade); senão só marketing com opt-in.
       if (p.idade_horas <= ORCAMENTO_RECENTE_HORAS) {
         const tpl = tplPorNome.get('orcamento_pronto')
         if (!tpl) return { bloqueado: 'Template "orcamento_pronto" não aprovado/sincronizado.' }
-        return { acao: { tipo: 'template', nome: tpl.name, linguagem: tpl.language, variaveis: [nome, p.title?.trim() || orcamentoNumero(p.number), formatBRL(p.total)], rotulo: '1º toque: orçamento pronto' } }
+        return { acao: { tipo: 'template', nome: tpl.name, linguagem: tpl.language, variaveis: [nome, p.title?.trim() || numero, formatBRL(p.total)], rotulo: '1º toque: orçamento pronto' } }
       }
       const lembrete = tplPorNome.get('orcamento_lembrete_pedido')
       if (p.lembrete_params && lembrete) {
@@ -93,10 +97,10 @@ export function PainelJanelaFechada({ onFechar, excluirConversas }: { onFechar: 
       if (p.marketing_consent !== 'opted_in') return { bloqueado: 'Orçamento vencido: só por template de marketing, e este contato não tem opt-in.' }
       const tpl = tplPorNome.get('retomar_orcamento')
       if (!tpl) return { bloqueado: 'Template "retomar_orcamento" não aprovado/sincronizado.' }
-      return { acao: { tipo: 'template', nome: tpl.name, linguagem: tpl.language, variaveis: [nome, p.title?.trim() || orcamentoNumero(p.number)], rotulo: 'Marketing (com opt-in)' } }
+      return { acao: { tipo: 'template', nome: tpl.name, linguagem: tpl.language, variaveis: [nome, p.title?.trim() || numero], rotulo: 'Marketing (com opt-in)' } }
     }
     // perdido: janela aberta manda texto livre (não depende de opt-in); fechada, só com opt-in de promoção
-    const produto = p.title?.trim() || orcamentoNumero(p.number)
+    const produto = p.title?.trim() || numero
     if (p.janela_aberta) return { acao: { tipo: 'livre', texto: textoLivrePerdido(nome, produto) } }
     if (p.marketing_consent === 'opted_in') {
       const tpl = tplPorNome.get('retomar_orcamento')
@@ -226,7 +230,7 @@ export function PainelJanelaFechada({ onFechar, excluirConversas }: { onFechar: 
                     onChange={() => toggle(p.order_id)}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{p.contact_name?.trim() || formatPhone(p.wa_id)} · {orcamentoNumero(p.number)}</p>
+                    <p className="truncate font-semibold">{p.contact_name?.trim() || formatPhone(p.wa_id)} · {numeros?.get(p.order_id) ?? `#${p.number}`}</p>
                     <p className="truncate text-xs text-muted-foreground">
                       {ROTULO_ETAPA[p.stage]} · {formatPhone(p.wa_id)} · parado há {p.dias_aberto} dia(s)
                       {p.stage === 'cotando' && ` · ${formatBRL(p.total)}`}

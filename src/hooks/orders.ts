@@ -324,6 +324,21 @@ export function usePagamentosPendentes() {
   })
 }
 
+/** Número do ORÇAMENTO que o cliente viu (PDF/checkout) por pedido, para os textos de reativação.
+ * Sem orçamento, o banco devolve o número do pedido. Enquanto carrega, devolve `undefined` (a tela não envia). */
+export function useOrcamentoNumeros(orderIds: string[]) {
+  const ids = [...new Set(orderIds)].sort()
+  return useQuery({
+    queryKey: ['orcamento_numeros_dos_pedidos', ids],
+    enabled: ids.length > 0,
+    queryFn: async (): Promise<Map<string, string>> => {
+      const { data, error } = await supabase.rpc('orcamento_numeros_dos_pedidos', { p_orders: ids })
+      if (error) throw new Error(error.message)
+      return new Map(((data ?? []) as { order_id: string; numero: string }[]).map((r) => [r.order_id, r.numero]))
+    },
+  })
+}
+
 /** Registra que uma reativação foi enviada (histórico, para não reenviar e incomodar de novo). */
 export function useRegistrarReativacao() {
   const qc = useQueryClient()
@@ -357,7 +372,7 @@ export interface ReativarHoje {
   title: string | null
   total: number
   payment_link: string | null
-  /** A Laura já mandou follow-up automático hoje (não bloqueia; é só aviso). */
+  /** A Laura já mandou follow-up automático hoje: desde o Lote 2 bloqueia (1 proativa por dia, conferido no servidor). */
   laura_hoje: boolean
   /** Uma linha resumida de quem é a pessoa: empresa, produto e situação. */
   perfil: string

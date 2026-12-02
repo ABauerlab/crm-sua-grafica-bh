@@ -475,3 +475,11 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 - Gatilho `orders_bloquear_sem_itens`; pedido manual nasce com item (`src/features/orders/PrimeiroItem.tsx`, `useCreateOrder` exige `item`).
 - Estorno: `orders.estornado_em`/`estornado_motivo`, `private.pedido_estorno_aplicar`, gatilho `orders_estorno_aplicar`, RPC `pedido_marcar_estornado` (admin), `financeiro_custos.status = 'cancelado'`; botão na aba Pagamento do `OrderDrawer`.
 - `ResultadoDoMes` com queryKey `['financeiro','resultado-mes']`.
+
+### Lote 2 do plano de dezembro (02/12/2026, migration `20261231000016`)
+- `reativacao_reservar`: `proativas_hoje` vale com ou sem pedido; reserva cancela follow-ups pendentes do dia do contato (`reativacao_manual_no_dia`).
+- `private.orcamento_numero_do_pedido`, `private.pedido_ref_dono`, RPC `orcamento_numeros_dos_pedidos` (staff) + hook `useOrcamentoNumeros` (`src/hooks/orders.ts`) nas abas de Reativar clientes.
+- `public.origem_script_obter(p_token)` (anon, confere `origem_sessao_token`) substitui `origem_script()` (agora só service role) na partida do serviço do Coolify.
+- Anon só executa: `loja_*`, `meta_evento_registrar`, `origem_sessao_registrar`, `origem_script_obter`. `v_funil_vendas_ia` com `security_invoker`.
+- CI: job `deploy-funcoes` + `scripts/funcoes-alteradas.ts` (segredos `SUPABASE_ACCESS_TOKEN` e `SUPABASE_PROJECT_REF`).
+- Teste: `supabase/tests/lote2_antispam_dez.sql`.

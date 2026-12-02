@@ -284,5 +284,51 @@ if (!checkoutCli.includes('!c.preco_travado && c.quantidades.length') || !checko
 if (!readFileSync(join(raiz, 'src/hooks/orders.ts'), 'utf8').includes('Escolha o produto do pedido no catálogo.')) falhas.push('pedido manual precisa nascer com o produto (sem card de R$ 0)')
 if (readFileSync(join(raiz, 'src/features/dashboard/ResultadoDoMes.tsx'), 'utf8').includes("queryKey: ['financeiro', 'painel']")) falhas.push("ResultadoDoMes não pode usar a chave ['financeiro','painel'] (quebra a tela Financeiro)")
 if (!readFileSync(join(raiz, 'src/features/orders/OrderDrawer.tsx'), 'utf8').includes('pedido_marcar_estornado')) falhas.push('aba Pagamento precisa do botão Marcar como estornado')
+// Lote 2 do plano de dezembro: anti-spam global, número do orçamento, segurança e deploy de funções pelo CI
+const mDez2 = readFileSync(join(raiz, 'supabase/migrations/20261231000016_lote2_antispam_seguranca.sql'), 'utf8')
+for (const marca of ["if private.proativas_hoje(v_contact) >= 1 then", "motivo = 'reativacao_manual_no_dia'", 'orcamento_numero_do_pedido', 'pedido_ref_dono', 'orcamento_numeros_dos_pedidos',
+  'origem_script_obter', 'security_invoker = true', "revoke execute on function %s from public, anon", 'followup_fila_order_id_idx', 'orcamentos_order_id_idx', 'meta_eventos_pedido_id_idx']) {
+  if (!mDez2.includes(marca)) falhas.push(`migration do Lote 2 de dezembro perdeu "${marca}"`)
+}
+// A trava diária não pode voltar a depender de existir pedido (modo conversa também conta)
+const reserva = mDez2.slice(mDez2.indexOf('create or replace function public.reativacao_reservar'), mDez2.indexOf('revoke all on function public.reativacao_reservar'))
+if (reserva.indexOf('private.proativas_hoje(v_contact)') > reserva.indexOf('if p_order is not null then\n    if (select count(*)')) falhas.push('reativacao_reservar: proativas_hoje precisa valer antes e fora do ramo com pedido')
+// Loja e checkout continuam com a chave publicável: o revoke não pode citar loja_*, checkout_* nem meta_evento_registrar
+const revokeBloco = mDez2.slice(mDez2.indexOf('-- ------------------------------------------------------------------ 4. segurança'), mDez2.indexOf('create or replace function public.origem_script_obter'))
+for (const proibido of ['loja_', 'checkout_', 'meta_evento_registrar', 'origem_sessao_registrar']) {
+  if (revokeBloco.includes(`'${proibido}`)) falhas.push(`o revoke de anon não pode atingir ${proibido} (loja/checkout/serviço usam a chave publicável)`)
+}
+for (const arq of ['src/features/orders/ReativarPagamentosPendentes.tsx', 'src/features/orders/ReativarHoje.tsx']) {
+  const t = readFileSync(join(raiz, arq), 'utf8')
+  if (t.includes('orcamentoNumero(p.number)')) falhas.push(`${arq}: o texto ao cliente usa o número do ORÇAMENTO (useOrcamentoNumeros), nunca orcamentoNumero(p.number)`)
+  if (!t.includes('useOrcamentoNumeros')) falhas.push(`${arq} precisa buscar o número do orçamento (useOrcamentoNumeros)`)
+}
+if (!readFileSync(join(raiz, 'src/features/orders/ReativarHoje.tsx'), 'utf8').includes('disabled={enviando || p.laura_hoje}')) falhas.push('Reativar de hoje: quem já recebeu follow-up da Laura hoje não pode ser marcado')
+if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.push('supabase/tests/lote2_antispam_dez.sql não existe')
+// Deploy de Edge Functions pelo CI: _shared alterado publica quem importa (direta ou indiretamente)
+{
+  const { funcoesParaPublicar } = await import('./funcoes-alteradas.ts')
+  const g = new Map<string, string[]>([
+    ['supabase/functions/a/index.ts', ['supabase/functions/_shared/x.ts']],
+    ['supabase/functions/b/index.ts', ['supabase/functions/_shared/y.ts']],
+    ['supabase/functions/_shared/y.ts', ['supabase/functions/_shared/x.ts']],
+    ['supabase/functions/c/index.ts', []],
+    ['supabase/functions/_shared/x.ts', []],
+    ['supabase/functions/_shared/y.ts', ['supabase/functions/_shared/x.ts']],
+  ])
+  const casos: [string[], string[]][] = [
+    [['supabase/functions/_shared/x.ts'], ['a', 'b']],
+    [['supabase/functions/c/index.ts', 'src/App.tsx'], ['c']],
+    [['src/App.tsx', 'docs/x.md'], []],
+  ]
+  for (const [alterados, esperado] of casos) {
+    const r = funcoesParaPublicar(alterados, ['a', 'b', 'c'], g).join(',')
+    if (r !== esperado.join(',')) falhas.push(`funcoes-alteradas(${alterados.join(' ')}) = "${r}", esperado "${esperado.join(',')}"`)
+  }
+  const ci = readFileSync(join(raiz, '.github/workflows/gate.yml'), 'utf8')
+  for (const marca of ['deploy-funcoes:', 'needs: gate', 'SUPABASE_ACCESS_TOKEN', 'SUPABASE_PROJECT_REF', 'scripts/funcoes-alteradas.ts', 'supabase functions deploy']) {
+    if (!ci.includes(marca)) falhas.push(`gate.yml perdeu "${marca}"`)
+  }
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
