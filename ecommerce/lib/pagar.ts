@@ -19,6 +19,8 @@ export interface Checkout {
   arte: { atual: OpcaoArte['codigo']; inclusa: boolean; opcoes: OpcaoArte[] }
   sugestoes: Sugestao[]
   quantidades: Quantidade[]
+  /** Preço combinado à mão pelo dono: nada de trocar quantidade, sugestões ou busca (o banco também recusa). */
+  preco_travado?: boolean
   campanha?: { ativa: boolean; titulo?: string; ate?: string; dias_restantes?: number; texto?: string }
   cupom?: { codigo: string; percentual: number } | null
   frete?: { valor: number; descricao: string | null; cep_final: string; aplicativo?: boolean }

@@ -468,3 +468,10 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 ### Tela única Reativar clientes (01/12/2026, migration `20261231000013`)
 `src/features/orders/ReativarClientes.tsx` (botão no Kanban, duas abas) com `PainelJanelaAberta` (`ReativarHoje.tsx`) e `PainelJanelaFechada` (`ReativarPagamentosPendentes.tsx`). Segundo toque com `orcamento_lembrete_pedido`; trava de servidor: máximo 2 reativações por pedido e lembrete só com orçamento válido.
 - `front_erros` + `registrar_erro_front`: erros de tela do CRM (ver `src/components/ErrorBoundary.tsx`).
+
+### Lote 1 do plano de dezembro (02/12/2026, migration `20261231000015`)
+- Checkout: `private.checkout_preco_travado`; `checkout_carregar.preco_travado`; erro `preco_combinado` em troca de quantidade e produto extra.
+- `private.orcamento_para_pedido` reaproveita pedido manual vazio do mesmo contato.
+- Gatilho `orders_bloquear_sem_itens`; pedido manual nasce com item (`src/features/orders/PrimeiroItem.tsx`, `useCreateOrder` exige `item`).
+- Estorno: `orders.estornado_em`/`estornado_motivo`, `private.pedido_estorno_aplicar`, gatilho `orders_estorno_aplicar`, RPC `pedido_marcar_estornado` (admin), `financeiro_custos.status = 'cancelado'`; botão na aba Pagamento do `OrderDrawer`.
+- `ResultadoDoMes` com queryKey `['financeiro','resultado-mes']`.

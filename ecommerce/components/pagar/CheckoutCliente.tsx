@@ -60,7 +60,7 @@ export function CheckoutCliente({ token }: { token: string }) {
   async function acao(corpo: Record<string, unknown>) {
     setOcupado(true); setAviso(null)
     const r = await chamar('dados', { token, ...corpo })
-    if (!r.dados.ok) setAviso(String(r.dados.mensagem ?? ({ link_expirado: 'Este link venceu.', muitas_tentativas: 'Muitas tentativas. Aguarde alguns minutos.', limite_de_itens: 'Você já adicionou o máximo de sugestões.', ja_no_pedido: 'Este item já está no seu pedido.', arte_incluida: 'A arte já está inclusa.' } as Record<string, string>)[String(r.dados.erro)] ?? 'Não foi possível atualizar o pedido.'))
+    if (!r.dados.ok) setAviso(String(r.dados.mensagem ?? ({ link_expirado: 'Este link venceu.', muitas_tentativas: 'Muitas tentativas. Aguarde alguns minutos.', limite_de_itens: 'Você já adicionou o máximo de sugestões.', ja_no_pedido: 'Este item já está no seu pedido.', arte_incluida: 'A arte já está inclusa.', preco_combinado: 'Este pedido tem um valor combinado com você. Para mudar algo, fale com a gente no WhatsApp.' } as Record<string, string>)[String(r.dados.erro)] ?? 'Não foi possível atualizar o pedido.'))
     await carregar(true)
     setOcupado(false)
   }
@@ -119,7 +119,7 @@ export function CheckoutCliente({ token }: { token: string }) {
               <Linha titulo="Entrega" valor={c.frete?.aplicativo ? 'Aplicativo, valor combinado na hora da entrega' : c.frete && c.frete.valor > 0 ? `${c.frete.descricao ?? 'Envio'} · ${brl(c.frete.valor)}` : c.entrega.texto}>
                 <FreteCep token={token} c={c} ocupado={ocupado} onMudou={() => void carregar(true)} />
               </Linha>
-              {c.quantidades.length > 0 && (
+              {!c.preco_travado && c.quantidades.length > 0 && (
                 <Linha titulo="Quantidade" valor="Trocar a tiragem do pedido">
                   <Quantidades itens={c.quantidades} ocupado={ocupado} onTrocar={(item, ref) => acao({ acao: 'trocar', item, ref })} />
                 </Linha>
@@ -151,12 +151,14 @@ export function CheckoutCliente({ token }: { token: string }) {
               <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-black/55"><ShieldCheck className="h-4 w-4" aria-hidden />Ambiente protegido. Os dados do cartão vão direto ao Mercado Pago e nunca passam pelo nosso servidor.</p>
             </section>
 
-            <Linha titulo="Quer levar mais alguma coisa?" valor="Sugestões e busca de produtos">
-              <div className="space-y-4">
-                <Sugestoes itens={c.sugestoes} ocupado={ocupado} onAdicionar={(ref) => acao({ acao: 'adicionar', ref })} />
-                <BuscaProdutos ocupado={ocupado} onAdicionar={(ref) => acao({ acao: 'adicionar', ref })} />
-              </div>
-            </Linha>
+            {!c.preco_travado && (
+              <Linha titulo="Quer levar mais alguma coisa?" valor="Sugestões e busca de produtos">
+                <div className="space-y-4">
+                  <Sugestoes itens={c.sugestoes} ocupado={ocupado} onAdicionar={(ref) => acao({ acao: 'adicionar', ref })} />
+                  <BuscaProdutos ocupado={ocupado} onAdicionar={(ref) => acao({ acao: 'adicionar', ref })} />
+                </div>
+              </Linha>
+            )}
           </div>
 
           <aside className="hidden lg:block">
