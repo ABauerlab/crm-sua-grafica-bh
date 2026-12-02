@@ -11,7 +11,8 @@ export function ResultadoDoMes() {
   const admin = profile?.role === 'admin'
   const { data } = useQuery({
     enabled: admin,
-    queryKey: ['financeiro', 'painel'],
+    // chave própria: ['financeiro','painel'] é do financeiro_painel (formato diferente) e quebrava a tela Financeiro
+    queryKey: ['financeiro', 'resultado-mes'],
     retry: false,
     queryFn: async () => {
       const hoje = new Date()

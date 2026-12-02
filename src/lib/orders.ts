@@ -121,6 +121,8 @@ export interface Order {
   excluido_em: string | null
   arquivado_em: string | null
   cancelado_em: string | null
+  estornado_em?: string | null
+  estornado_motivo?: string | null
   reembolso_pendente: boolean
   enviado_fabrica_em: string | null
   created_at: string

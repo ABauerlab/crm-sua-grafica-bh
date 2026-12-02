@@ -34,6 +34,7 @@ import {
 } from '@/hooks/orders'
 import { CHECKOUT_EVENTO_LABEL, resumoConferencia, useCheckoutEventos, useConferir, useConfirmarManual, useCriarLink, useMpStatus } from '@/hooks/payments'
 import { invokeFunction } from '@/lib/api'
+import { useAuth } from '@/auth/AuthProvider'
 import { contactLabel, formatPhone } from '@/lib/format'
 import { formatBRL, formatPct, parseMoney } from '@/lib/money'
 import { ART_LABELS, blockReason, formatDuration, hoursInStage, ORDER_STAGES, metodoValido, PAYMENT_LABELS, stageInfo, type ArtStatus, type OrderCard, type OrderItem, type OrderStage, type PaymentStatus, origemPedidoLabel, pedidoEcommerce } from '@/lib/orders'
@@ -387,6 +388,19 @@ function ItemsTab({ order }: { order: OrderCard }) {
           <Input aria-label="Total do item" inputMode="decimal" placeholder="Total do item (R$), opcional" title="Se preenchido, vale no lugar do unitário (total ÷ quantidade)" className="sm:col-span-2" value={draft.total} onChange={(e) => setDraft({ ...draft, total: e.target.value })} />
           <Button className="col-span-2 sm:col-span-2" onClick={addItem} disabled={saveItem.isPending || (!manual && !draft.code)}><Plus className="h-4 w-4" /> Adicionar</Button>
         </div>
+        {(() => {
+          // margem do rascunho antes de gravar (o banco ainda confere o piso ao salvar)
+          const q = Math.max(1, Number(draft.qty) || 1)
+          const venda = draft.total ? parseMoney(draft.total) : parseMoney(draft.price) * q
+          const custo = parseMoney(draft.cost) * q
+          if (!(venda > 0)) return null
+          const lucro = venda - custo
+          return (
+            <p className={cn('text-xs tabular', lucro < 0 ? 'font-bold text-brand-red' : 'text-muted-foreground')}>
+              Item: venda {fmt(venda)} · custo {fmt(custo)} · lucro bruto {fmt(lucro)} ({Math.round((lucro / venda) * 100)}%)
+            </p>
+          )
+        })()}
       </fieldset>
 
       <fieldset className="space-y-2 rounded-md border p-3">
@@ -514,6 +528,23 @@ function PaymentTab({ order }: { order: OrderCard }) {
   const [confirm, setConfirm] = useState(false)
   const [manualMetodo, setManualMetodo] = useState<MetodoEscolhido>({ metodo: metodoValido(order.payment_method) ? order.payment_method : '', parcelas: order.parcelas ?? 1 })
   const [horas, setHoras] = useState('48')
+  const [estorno, setEstorno] = useState<string | null>(null)
+  const { profile } = useAuth()
+  const qcPag = useQueryClient()
+  const estornar = useMutation({
+    mutationFn: async (motivo: string) => {
+      const { error } = await supabase.rpc('pedido_marcar_estornado', { p_order: order.id, p_motivo: motivo })
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: () => {
+      setEstorno(null)
+      qcPag.invalidateQueries({ queryKey: ['orders'] })
+      qcPag.invalidateQueries({ queryKey: ['financeiro'] })
+      toast('ok', 'Estorno registrado: o pedido saiu do Kanban ativo e receita, taxa e custo a pagar foram zerados.')
+    },
+    onError: (e: Error) => toast('error', e.message),
+  })
+  const podeEstornar = profile?.role === 'admin' && order.payment_status !== 'estornado' && (order.payment_status === 'aprovado' || order.payment_manual || !!order.paid_at)
   const criar = useCriarLink()
   const confirmar = useConfirmarManual()
   const conferir = useConferir()
@@ -552,7 +583,23 @@ function PaymentTab({ order }: { order: OrderCard }) {
         <Badge className={cn('px-2 py-1 text-xs', tone[order.payment_status])}>{PAYMENT_LABELS[order.payment_status]}</Badge>
         <span className="text-lg font-black tabular">{formatBRL(order.fin.total)}</span>
         {order.payment_manual && <Badge className="bg-ink/10 text-ink">Confirmado manualmente</Badge>}
+        {order.estornado_em && <span className="text-xs text-muted-foreground">Estornado em {dt(order.estornado_em)}{order.estornado_motivo ? `: ${order.estornado_motivo}` : ''}</span>}
+        {podeEstornar && (
+          <Button size="sm" variant="outline" className="ml-auto text-brand-red" onClick={() => setEstorno('')}>Marcar como estornado</Button>
+        )}
       </div>
+      <Modal open={estorno !== null} onOpenChange={(o) => !o && setEstorno(null)} title="Marcar pagamento como estornado"
+        description="O pedido sai do Kanban ativo (vai para Perdido), a receita e a taxa são estornadas no Financeiro, o custo ao fornecedor deixa de ser conta a pagar e os lembretes param. Faça o reembolso no Mercado Pago antes, se ainda não fez.">
+        <Field label="Motivo do estorno">
+          <Input value={estorno ?? ''} onChange={(e) => setEstorno(e.target.value)} placeholder="Ex.: cliente desistiu e foi reembolsado" />
+        </Field>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setEstorno(null)}>Cancelar</Button>
+          <Button disabled={(estorno ?? '').trim().length < 5 || estornar.isPending} onClick={() => estornar.mutate((estorno ?? '').trim())}>
+            {estornar.isPending ? 'Registrando…' : 'Confirmar estorno'}
+          </Button>
+        </div>
+      </Modal>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Status do pagamento" hint="O Mercado Pago atualiza este campo sozinho quando o cliente paga.">
@@ -561,6 +608,7 @@ function PaymentTab({ order }: { order: OrderCard }) {
             onChange={(e) => {
               const s = e.target.value as PaymentStatus
               if (s === 'aprovado') return setConfirm(true)
+              if (s === 'estornado') return podeEstornar ? setEstorno('') : toast('error', 'Só o dono marca estorno, e só em pedido com pagamento confirmado.')
               update.mutate({ id: order.id, patch: { payment_status: s } })
             }}
           >

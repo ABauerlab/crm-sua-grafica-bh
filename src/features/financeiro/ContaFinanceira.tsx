@@ -10,7 +10,7 @@ import { formatBRL, parseMoney } from '@/lib/money'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
-type CustoItem = { id: string; numero: number; cliente: string | null; valor: number; status: 'pendente' | 'pago' | 'ja_pago'; pago_em: string | null }
+type CustoItem = { id: string; numero: number; cliente: string | null; valor: number; status: 'pendente' | 'pago' | 'ja_pago' | 'cancelado'; pago_em: string | null }
 type Painel = {
   saldo: number; receitas: number; despesas: number
   saldo_mp: number | null; saldo_mp_em: string | null; inicio_automatico: string | null
@@ -149,8 +149,14 @@ export function ContaFinanceira() {
             <ul className="mt-2 divide-y">
               {baixados.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                  <span>SG-{String(c.numero).padStart(4, '0')} · {formatBRL(c.valor)} · {c.status === 'pago' ? 'pago (saiu do saldo)' : 'já estava pago'} em {dia(c.pago_em)}</span>
-                  <Button size="sm" variant="ghost" disabled={reabrirCusto.isPending} onClick={() => reabrirCusto.mutate(c.id)}>Desfazer</Button>
+                  {c.status === 'cancelado' ? (
+                    <span>SG-{String(c.numero).padStart(4, '0')} · {formatBRL(c.valor)} · cancelado (pedido estornado, nada a pagar)</span>
+                  ) : (
+                    <>
+                      <span>SG-{String(c.numero).padStart(4, '0')} · {formatBRL(c.valor)} · {c.status === 'pago' ? 'pago (saiu do saldo)' : 'já estava pago'} em {dia(c.pago_em)}</span>
+                      <Button size="sm" variant="ghost" disabled={reabrirCusto.isPending} onClick={() => reabrirCusto.mutate(c.id)}>Desfazer</Button>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/sheet'
 import { MetodoPagamentoField, type MetodoEscolhido } from '@/features/orders/MetodoPagamentoField'
 import { useToast } from '@/components/ui/toast'
 import { useCreateOrder, useOrders } from '@/hooks/orders'
+import { PrimeiroItem, type NovoItem } from '@/features/orders/PrimeiroItem'
 import { ArtEtapas } from '@/features/orders/ArtEtapas'
 import { PerderContato } from '@/features/inbox/PerderContato'
 import { PrazoCombinado } from '@/features/orders/PrazoCombinado'
@@ -38,12 +39,18 @@ export function ContactPanel({ conversation }: { conversation: ConversationWithC
   const [novoPedido, setNovoPedido] = useState(false)
   const [perdidoAberto, setPerdidoAberto] = useState(false)
   const [metodoNovo, setMetodoNovo] = useState<MetodoEscolhido>({ metodo: '', parcelas: 1 })
+  const [itemNovo, setItemNovo] = useState<NovoItem | null>(null)
   const { contact } = conversation
   // pedido em aberto do contato (o mesmo critério do chat): o que não foi entregue ou, na falta, o último
   const pedido = useMemo(() => {
     const linked = (orders ?? []).filter((o) => o.contact_id === contact.id)
     return linked.find((o) => !['entregue', 'recompra'].includes(o.stage)) ?? linked[0]
   }, [orders, contact.id])
+  // pedido ainda não pago e não perdido: criar outro costuma duplicar o card
+  const pedidoAberto = useMemo(
+    () => (orders ?? []).find((o) => o.contact_id === contact.id && !['entregue', 'recompra', 'perdido'].includes(o.stage) && o.payment_status !== 'aprovado' && !o.payment_manual),
+    [orders, contact.id],
+  )
 
   const deleteContact = useMutation({
     mutationFn: async () => {
@@ -86,16 +93,24 @@ export function ContactPanel({ conversation }: { conversation: ConversationWithC
         <Button className="w-full" variant="outline" onClick={() => setPerdidoAberto(true)}>Marcar cliente como perdido</Button>
       )}
       <PerderContato open={perdidoAberto} onOpenChange={setPerdidoAberto} contactId={contact.id} nome={contact.name || formatPhone(contact.wa_id)} />
-      <Modal open={novoPedido} onOpenChange={setNovoPedido} title="Novo pedido" description="Escolha como o cliente vai pagar. A taxa é calculada só desse método.">
+      <Modal open={novoPedido} onOpenChange={setNovoPedido} title="Novo pedido" description="Escolha o produto e como o cliente vai pagar. O preço oficial, o custo e o prazo vêm do catálogo.">
+        {pedidoAberto && (
+          <p role="status" className="mb-3 rounded-md border border-brand-yellow bg-brand-yellow/15 p-2 text-xs">
+            Este cliente já tem o pedido #{pedidoAberto.number} em aberto. Se o orçamento é o mesmo, use esse pedido para não duplicar o card.{' '}
+            <button type="button" className="font-semibold text-link underline" onClick={() => navigate(`/kanban?pedido=${pedidoAberto.id}`)}>Abrir pedido #{pedidoAberto.number}</button>
+          </p>
+        )}
+        <PrimeiroItem value={itemNovo} onChange={setItemNovo} />
+        <div className="mt-3" />
         <MetodoPagamentoField label="Como o cliente vai pagar" value={metodoNovo} onChange={setMetodoNovo} />
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="outline" onClick={() => setNovoPedido(false)}>Cancelar</Button>
           <Button
-            disabled={!metodoNovo.metodo || create.isPending}
+            disabled={!metodoNovo.metodo || !itemNovo || create.isPending}
             onClick={() =>
               create.mutate(
-                { contactId: contact.id, title: '', metodo: metodoNovo.metodo, parcelas: metodoNovo.parcelas },
-                { onSuccess: (id) => navigate(`/kanban?pedido=${id}`), onError: (e) => toast('error', e.message) },
+                { contactId: contact.id, title: '', metodo: metodoNovo.metodo, parcelas: metodoNovo.parcelas, item: itemNovo },
+                { onSuccess: (id) => { setItemNovo(null); setNovoPedido(false); navigate(`/kanban?pedido=${id}`) }, onError: (e) => toast('error', e.message) },
               )
             }
           >

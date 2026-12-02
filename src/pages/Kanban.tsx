@@ -29,6 +29,7 @@ import { AvisoCliente } from '@/features/orders/AvisoCliente'
 import { ReativarClientes } from '@/features/orders/ReativarClientes'
 import { textoPedidoPronto } from '@/lib/aviso-operacional'
 import { countStalled, EMPTY_FILTERS, PRESET_VIEWS, useEtapasOcultas, useFilteredOrders, useSavedViews, type OrderFilters } from '@/features/orders/useOrderFilters'
+import { PrimeiroItem, type NovoItem } from '@/features/orders/PrimeiroItem'
 import { CLIENTE_VAZIO, useAddOrderEvent, useCreateOrder, type ClienteManual, useMoveOrder, useOrders, useSettings } from '@/hooks/orders'
 import { useConfirmarManual } from '@/hooks/payments'
 import { useContacts } from '@/hooks/queries'
@@ -135,17 +136,18 @@ export default function Kanban() {
   }, [payConfirm])
   const [note, setNote] = useState<{ order: OrderCard; text: string } | null>(null)
   const [perda, setPerda] = useState<OrderCard | null>(null)
-  const [newOrder, setNewOrder] = useState<{ contactId: string; title: string; metodo: string; parcelas: number; cliente: ClienteManual; origem: string; origemDetalhe: string } | null>(null)
+  const [newOrder, setNewOrder] = useState<{ contactId: string; title: string; metodo: string; parcelas: number; cliente: ClienteManual; origem: string; origemDetalhe: string; item: NovoItem | null } | null>(null)
   const precisaOrigem = origemObrigatoria((contacts ?? []).find((x) => x.id === newOrder?.contactId) ?? null)
   const [viewName, setViewName] = useState('')
   const openId = params.get('pedido')
 
   const contagemOrigem = useMemo(() => {
-    const lista = orders ?? []
+    // pedido sem item e sem valor (R$ 0) nunca aparece no Kanban; o banco também não deixa ele avançar
+    const lista = (orders ?? []).filter((o) => o.items.length > 0 || o.fin.total > 0)
     return { todos: lista.length, whatsapp: lista.filter(pedidoWhatsApp).length, ecommerce: lista.filter(pedidoEcommerce).length }
   }, [orders])
   const pedidosPorOrigem = useMemo(() => {
-    const lista = orders ?? []
+    const lista = (orders ?? []).filter((o) => o.items.length > 0 || o.fin.total > 0)
     if (origemPedidos === 'ecommerce') return lista.filter(pedidoEcommerce)
     if (origemPedidos === 'whatsapp') return lista.filter(pedidoWhatsApp)
     return lista
@@ -257,7 +259,7 @@ export default function Kanban() {
             <Button variant="outline" size="sm" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
               <Filter className="h-4 w-4" /> Filtros{hasFilters ? ' (ativos)' : ''}
             </Button>
-            <Button size="sm" onClick={() => setNewOrder({ contactId: '', title: '', metodo: '', parcelas: 1, cliente: CLIENTE_VAZIO, origem: '', origemDetalhe: '' })}>
+            <Button size="sm" onClick={() => setNewOrder({ contactId: '', title: '', metodo: '', parcelas: 1, cliente: CLIENTE_VAZIO, origem: '', origemDetalhe: '', item: null })}>
               <Plus className="h-4 w-4" /> Novo pedido
             </Button>
           </div>
@@ -382,7 +384,7 @@ export default function Kanban() {
           {(orders?.length ?? 0) === 0 && (
             <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-brand-cyan/40 bg-brand-cyan/10 px-3 py-2 text-sm">
               <p><strong>Nenhum pedido ainda.</strong> Cada pedido nasce de uma conversa e anda por estas etapas até a entrega.</p>
-              <Button size="sm" onClick={() => setNewOrder({ contactId: '', title: '', metodo: '', parcelas: 1, cliente: CLIENTE_VAZIO, origem: '', origemDetalhe: '' })}><Plus className="h-4 w-4" /> Criar primeiro pedido</Button>
+              <Button size="sm" onClick={() => setNewOrder({ contactId: '', title: '', metodo: '', parcelas: 1, cliente: CLIENTE_VAZIO, origem: '', origemDetalhe: '', item: null })}><Plus className="h-4 w-4" /> Criar primeiro pedido</Button>
             </div>
           )}
           {/* Desktop e tablet: quadro com arrastar e soltar */}
@@ -468,7 +470,8 @@ export default function Kanban() {
             <Input aria-label="CPF ou CNPJ" inputMode="numeric" placeholder="CPF ou CNPJ" value={newOrder?.cliente.document ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, cliente: { ...n.cliente, document: e.target.value } })} />
           </div>
           <Input aria-label="Endereço" placeholder="Endereço completo com CEP" value={newOrder?.cliente.address ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, cliente: { ...n.cliente, address: e.target.value } })} />
-          <Input aria-label="Título do pedido" placeholder="Ex.: 500 cartões de visita" value={newOrder?.title ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, title: e.target.value })} />
+          <PrimeiroItem value={newOrder?.item ?? null} onChange={(item) => setNewOrder((n) => n && { ...n, item })} />
+          <Input aria-label="Título do pedido" placeholder="Título (opcional; padrão: o produto)" value={newOrder?.title ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, title: e.target.value })} />
           <MetodoPagamentoField label="Como o cliente vai pagar" value={{ metodo: newOrder?.metodo ?? '', parcelas: newOrder?.parcelas ?? 1 }} onChange={(m) => setNewOrder((n) => n && { ...n, ...m })} />
           {precisaOrigem ? (
             <div className="space-y-2">
@@ -487,7 +490,7 @@ export default function Kanban() {
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="outline" onClick={() => setNewOrder(null)}>Cancelar</Button>
           <Button
-            disabled={(!newOrder?.contactId && (newOrder?.cliente.whatsapp.replace(/\D/g, '').length ?? 0) < 10) || !newOrder?.metodo || create.isPending}
+            disabled={(!newOrder?.contactId && (newOrder?.cliente.whatsapp.replace(/\D/g, '').length ?? 0) < 10) || !newOrder?.metodo || !newOrder?.item || create.isPending}
             onClick={() =>
               newOrder &&
               create.mutate(newOrder, {

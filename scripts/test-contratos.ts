@@ -274,5 +274,15 @@ if (!wf2.includes('ARTE PRIMEIRO, PAGAMENTO DEPOIS')) falhas.push('WF2 perdeu a 
 for (const f of ['GBH-FERRAMENTA-gerar_pdf_orcamento.json', 'GBH-FERRAMENTA-gerar_link_pagamento.json']) {
   if (!readFileSync(join(n8n, f), 'utf8').includes('orcamento_arte_primeiro')) falhas.push(`${f} precisa consultar orcamento_arte_primeiro`)
 }
+// Lote 1 do plano de dezembro: blindagem de dinheiro
+const mDez1 = readFileSync(join(raiz, 'supabase/migrations/20261231000015_lote1_blindagem_dinheiro.sql'), 'utf8')
+for (const marca of ['checkout_preco_travado', "'preco_combinado'", 'orders_bloquear_sem_itens', 'pedido_estorno_aplicar', 'pedido_marcar_estornado', 'estorno_taxa', "status = 'cancelado' where order_id = o.id and status = 'pendente'"]) {
+  if (!mDez1.includes(marca)) falhas.push(`migration do Lote 1 de dezembro perdeu "${marca}"`)
+}
+const checkoutCli = readFileSync(join(raiz, 'ecommerce/components/pagar/CheckoutCliente.tsx'), 'utf8')
+if (!checkoutCli.includes('!c.preco_travado && c.quantidades.length') || !checkoutCli.includes('{!c.preco_travado && (')) falhas.push('checkout precisa esconder quantidades, sugestões e busca quando o preço foi combinado à mão')
+if (!readFileSync(join(raiz, 'src/hooks/orders.ts'), 'utf8').includes('Escolha o produto do pedido no catálogo.')) falhas.push('pedido manual precisa nascer com o produto (sem card de R$ 0)')
+if (readFileSync(join(raiz, 'src/features/dashboard/ResultadoDoMes.tsx'), 'utf8').includes("queryKey: ['financeiro', 'painel']")) falhas.push("ResultadoDoMes não pode usar a chave ['financeiro','painel'] (quebra a tela Financeiro)")
+if (!readFileSync(join(raiz, 'src/features/orders/OrderDrawer.tsx'), 'utf8').includes('pedido_marcar_estornado')) falhas.push('aba Pagamento precisa do botão Marcar como estornado')
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

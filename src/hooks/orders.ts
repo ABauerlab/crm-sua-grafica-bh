@@ -1,3 +1,4 @@
+import type { NovoItem } from '@/features/orders/PrimeiroItem'
 import { origemObrigatoria } from '@/lib/origem'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
@@ -231,8 +232,11 @@ async function salvarCliente(contactId: string, c?: ClienteManual): Promise<stri
 export function useCreateOrder() {
   const invalidate = useInvalidateOrders()
   return useMutation({
-    mutationFn: async (input: { contactId: string; title: string; metodo: string; parcelas?: number | null; cliente?: ClienteManual; origem?: string; origemDetalhe?: string }) => {
+    mutationFn: async (input: { contactId: string; title: string; metodo: string; parcelas?: number | null; cliente?: ClienteManual; origem?: string; origemDetalhe?: string; item: NovoItem | null }) => {
       if (!input.metodo) throw new Error('Escolha o método de pagamento.')
+      // pedido sem produto vira card de R$ 0: o item do catálogo é obrigatório desde o Lote 1
+      if (!input.item || !input.item.code || !(input.item.unit_price > 0)) throw new Error('Escolha o produto do pedido no catálogo.')
+      const item = input.item
       const contactId = await salvarCliente(input.contactId, input.cliente)
       const { data: contact, error: cErr } = await supabase
         .from('contacts')
@@ -255,7 +259,7 @@ export function useCreateOrder() {
         .insert({
           contact_id: contactId,
           conversation_id: convId ?? null,
-          title: input.title.trim() || 'Novo pedido',
+          title: input.title.trim() || item.description.slice(0, 80),
           payment_method: input.metodo,
           parcelas: input.metodo === 'cartao_credito' ? Math.max(1, input.parcelas ?? 1) : null,
           origin_ad_id: ref?.source_id ?? null,
@@ -265,6 +269,15 @@ export function useCreateOrder() {
         .select('id')
         .single()
       if (error) throw new Error(error.message)
+      const { error: eItem } = await supabase.from('order_items').insert({
+        order_id: data.id, code: item.code, fora_catalogo: false, description: item.description, qty: item.qty,
+        unit_cost: item.unit_cost, unit_price: item.unit_price, lead_days: item.lead_days,
+      })
+      if (eItem) {
+        // sem o item o pedido não pode ficar: some da lista (exclusão lógica auditada)
+        await supabase.rpc('pedido_excluir', { p_order: data.id, p_motivo: 'Falha ao gravar o produto do pedido manual' })
+        throw new Error(`O pedido não foi criado: ${eItem.message}`)
+      }
       return data.id as string
     },
     onSettled: () => invalidate(),
