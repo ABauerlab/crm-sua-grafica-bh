@@ -201,6 +201,7 @@ supabase functions deploy previa-arte-processar --no-verify-jwt
 supabase db push        # migrations
 ```
 (`supabase/config.toml` já fixa `verify_jwt` de cada função.) O deploy também pode ser feito pelo conector do Supabase.
+**Desde o Lote 2 (02/12/2026)** o CI publica sozinho, no push à `main`, as funções cuja pasta (ou `_shared` importado) mudou: job `deploy-funcoes` em `.github/workflows/gate.yml`, decidido por `scripts/funcoes-alteradas.ts`. Precisa dos segredos `SUPABASE_ACCESS_TOKEN` e `SUPABASE_PROJECT_REF` no GitHub; sem eles o job só avisa.
 
 ## Limites conhecidos (Fase 1)
 Só texto e templates. Mídia recebida aparece como "[imagem recebida]" etc., com `media_id` salvo. Templates com variáveis só no corpo (`{{n}}`); cabeçalho/botões dinâmicos não são suportados.
