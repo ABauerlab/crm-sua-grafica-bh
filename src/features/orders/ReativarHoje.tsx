@@ -5,11 +5,10 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/toast'
-import { useReativarHoje, type ReativarHoje } from '@/hooks/orders'
+import { useOrcamentoNumeros, useReativarHoje, type ReativarHoje } from '@/hooks/orders'
 import { invokeFunction } from '@/lib/api'
 import { formatPhone } from '@/lib/format'
 import { formatBRL } from '@/lib/money'
-import { orcamentoNumero } from '@/lib/orcamentos'
 import { cn } from '@/lib/utils'
 
 const ROTULO: Record<NonNullable<ReativarHoje['stage']>, string> = {
@@ -59,6 +58,7 @@ export function PainelJanelaAberta({ onFechar }: { onFechar: () => void }) {
   const toast = useToast()
   const qc = useQueryClient()
   const { data: itens, isLoading } = useReativarHoje()
+  const { data: numeros } = useOrcamentoNumeros((itens ?? []).flatMap((p) => (p.order_id ? [p.order_id] : [])))
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [res, setRes] = useState<Map<string, Resultado>>(new Map())
   const [motivos, setMotivos] = useState<Map<string, string>>(new Map())
@@ -103,14 +103,14 @@ export function PainelJanelaAberta({ onFechar }: { onFechar: () => void }) {
   return (
     <>
       <p className="mb-2 text-xs text-muted-foreground">
-        Todos os clientes que escreveram ou foram chamados hoje (desde a meia-noite, horário de Brasília), com a janela de 24 h aberta, com ou sem pedido. Você escolhe quem recebe. Ficam de fora: perdidos, quem pediu para parar, quem já pagou algum pedido e quem você já reativou hoje.
+        Todos os clientes que escreveram ou foram chamados hoje (desde a meia-noite, horário de Brasília), com a janela de 24 h aberta, com ou sem pedido. Você escolhe quem recebe. Ficam de fora: perdidos, quem pediu para parar, quem já pagou algum pedido quem você já reativou hoje. Quem já recebeu follow-up da Laura hoje aparece, mas não pode ser marcado (máximo 1 mensagem proativa por dia).
       </p>
         {isLoading && <Skeleton className="h-32" />}
         {!isLoading && !itens?.length && <EmptyState icon={Inbox} title="Nenhuma conversa de hoje para reativar." />}
         {!isLoading && !!itens?.length && (
           <>
             <div className="mb-1.5 flex justify-end gap-3 text-xs">
-              <button type="button" className="font-semibold text-primary hover:underline" onClick={() => setSel(new Set(itens.map((p) => p.conversation_id)))}>Marcar todos</button>
+              <button type="button" className="font-semibold text-primary hover:underline" onClick={() => setSel(new Set(itens.filter((p) => !p.laura_hoje).map((p) => p.conversation_id)))}>Marcar todos</button>
               <button type="button" className="font-semibold text-muted-foreground hover:underline" onClick={() => setSel(new Set())}>Desmarcar todos</button>
             </div>
             <ul className="max-h-96 space-y-2 overflow-y-auto">
@@ -118,16 +118,16 @@ export function PainelJanelaAberta({ onFechar }: { onFechar: () => void }) {
                 const r = res.get(p.conversation_id)
                 return (
                   <li key={p.conversation_id} className={cn('flex items-start gap-2 rounded-md border p-2.5 text-sm', r === 'erro' && 'border-destructive/50 bg-destructive/5')}>
-                    <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--brand-blue)]" checked={sel.has(p.conversation_id)} disabled={enviando} onChange={() => toggle(p.conversation_id)} />
+                    <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--brand-blue)]" checked={sel.has(p.conversation_id)} disabled={enviando || p.laura_hoje} onChange={() => toggle(p.conversation_id)} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{p.contact_name?.trim() || formatPhone(p.wa_id)}{p.number != null && ` · ${orcamentoNumero(p.number)}`}</p>
+                      <p className="truncate font-semibold">{p.contact_name?.trim() || formatPhone(p.wa_id)}{p.order_id && ` · ${numeros?.get(p.order_id) ?? `#${p.number}`}`}</p>
                       <p className="truncate text-xs text-muted-foreground">
                         {p.stage ? ROTULO[p.stage] : 'Só conversou, sem pedido'} · {formatPhone(p.wa_id)}
                         {p.last_inbound_at && ` · cliente escreveu ${horaBrasilia(p.last_inbound_at)}`}
                       </p>
                       <p className="mt-0.5 line-clamp-2 text-xs">{p.perfil}</p>
                       {r === 'erro' && <p className="text-xs font-semibold text-destructive">{motivos.get(p.conversation_id)}</p>}
-                      {p.laura_hoje && <p className="text-xs font-semibold text-amber-700">A Laura já mandou follow-up hoje</p>}
+                      {p.laura_hoje && <p className="text-xs font-semibold text-amber-700">A Laura já mandou follow-up hoje. Só 1 mensagem proativa por dia: fica para amanhã.</p>}
                       <p className="mt-1 whitespace-pre-line rounded bg-secondary/60 p-1.5 text-xs">{mensagemReativarHoje(p, i)}</p>
                     </div>
                     {r === 'enviando' && <span className="text-xs text-muted-foreground">enviando…</span>}
