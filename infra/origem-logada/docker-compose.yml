@@ -14,6 +14,12 @@ services:
       - CHROME_CLI=--remote-debugging-port=9222 --no-first-run --disable-features=Translate
     volumes:
       - perfil:/config
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:9222/json/version || exit 1"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
   consulta:
     image: node:20-slim
     network_mode: service:navegador
@@ -25,5 +31,12 @@ services:
       - SUPABASE_URL=${SUPABASE_URL}
       - SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}
       - ORIGEM_SESSAO_TOKEN=${ORIGEM_SESSAO_TOKEN}
+    # No Coolify o server.mjs é baixado na partida por rpc/origem_script_obter (exige ORIGEM_SESSAO_TOKEN; Lote 2, 02/12/2026).
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/saude',{headers:{authorization:'Bearer '+process.env.API_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 240s
 volumes:
   perfil:

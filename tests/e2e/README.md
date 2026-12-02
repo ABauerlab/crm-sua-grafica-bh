@@ -51,7 +51,7 @@ Roda a rodada inteira no Supabase com `pg_cron` + `pg_net`, contra o clone de te
 1. Guarde em `e2e_config` (nunca no repositório): `url_teste` (webhook de produção da entrada de teste), `token_export` (texto aleatório) e `teto_custo` (padrão 15).
 2. Enfileire: `select e2e_enfileirar('c3', '<json de plano.ts: [{cenario, formulacao, persona, turnos:[entradas]}]>'::jsonb);` (ou copie linhas de outra rodada com `insert ... select`).
 3. Ligue: `select cron.schedule('e2e-c3', '10 seconds', $$select public.e2e_avancar('c3', 8, 240, 0)$$);` e acompanhe com `select e2e_andamento('c3');`. Ao terminar, `select cron.unschedule('e2e-c3');`.
-4. Baixe os retratos: `E2E_SUPABASE_URL=... E2E_ANON_KEY=<publicável> E2E_EXPORT_TOKEN=... node tests/e2e/exportar.ts --rodada=c3 --saida=DIR`, depois `avaliar.ts` e o juiz (`PROTOCOLO-JUIZ.md`).
+4. Baixe os retratos: `E2E_SUPABASE_URL=... E2E_SERVICE_KEY=<service role, só na máquina do dono> E2E_EXPORT_TOKEN=... node tests/e2e/exportar.ts --rodada=c3 --saida=DIR`, depois `avaliar.ts` e o juiz (`PROTOCOLO-JUIZ.md`).
 
 ## Cenários só de banco
 
