@@ -56,7 +56,15 @@ const messages = [
   { id: 'm3', conversation_id: 'cv1041', wa_message_id: 'w3', direction: 'in', type: 'text', body: 'Quero um kit com cartões e adesivos', template_name: null, media_id: null, media_path: null, status: null, error: null, created_at: ago(0.2) },
 ]
 const notes = [{ id: 'n1', conversation_id: 'cv1041', body: 'Cliente indicado pelo Hugo. Oferecer 5% no primeiro pedido.', created_at: ago(0.5) }]
-const quick = [{ id: 'q1', shortcut: 'prazo', title: 'Prazo de produção', body: 'Nosso prazo é de 3 a 5 dias úteis após a aprovação da arte.' }, { id: 'q2', shortcut: 'pix', title: 'Formas de pagamento', body: 'Aceitamos Pix e cartão de crédito.' }]
+// Lote 11: as 4 respostas rápidas iniciais (mesmo texto do seed da migration) + a /arte que já existia
+const quick = [
+  { id: 'q1', shortcut: 'arte', title: 'Aprovação da arte', body: 'Oi! Sua arte está pronta e segue aqui para aprovação.' },
+  { id: 'q2', shortcut: 'garantia-arte', title: 'Garantia de aprovação da arte', body: 'Pode ficar tranquilo: a produção só começa depois que você aprovar a arte final.' },
+  { id: 'q3', shortcut: 'logo', title: 'Envio de logo ou arquivo', body: 'Pode mandar a sua logo ou a arte por aqui mesmo no WhatsApp, como arquivo ou foto.' },
+  { id: 'q4', shortcut: 'pix', title: 'Pix direto sem taxa', body: 'Se preferir, dá para pagar por Pix direto, sem taxa: Chave: pagamento@suagraficabh.com.br' },
+  { id: 'q5', shortcut: 'retirada', title: 'Endereço do ponto de retirada', body: 'Nosso ponto de retirada fica na Rua Rio de Janeiro, 462, 22º andar, Sala 2217, Edifício Helena Passig, Praça Sete, Centro, Belo Horizonte.' },
+]
+const orcamentosMock = [{ id: 'orc1', numero: 732, order_id: 'o1', status: 'enviado', total: 459, criado_em: ago(0.8), validade_ate: ago(-48), teste: false }]
 const stats = [{ contact_id: 'c1', orders_count: 3, paid_orders: 2, ltv: 808, profit: 390, last_order_at: ago(24 * 20) }]
 const products = [
   { id: 'p1', code: 'CV-0500', description: 'Cartão de visita 500 un couchê 300g frente e verso', category: 'Cartões de visita', supplier: 'Fornecedor', colors: '4X0', weight: 500, qty: 500, size: '90 x 50', lead_days: 3, cost: 48, suggested_price: 119, active: true, floor_price: 72, max_discount_price: 107.1, est_net_profit: 62.08 },
@@ -127,7 +135,14 @@ async function mock(ctx) {
       }
       return r.fulfill({ status: 200, json: cards.filter((o) => !q.p_etapas || q.p_etapas.includes(o.stage)) })
     }
-    let table = { orders, order_financials: fins, order_items: items, order_events: events, order_files: [], app_settings: settings, contacts: contacts.map((c) => ({ ...c, notes: null, tags: [], marketing_consent: 'none', marketing_consent_at: null, marketing_consent_source: null, created_at: ago(40) })), conversations: [conv], messages, conversation_notes: notes, quick_replies: quick, contact_stats: stats, products_priced: products, products, kits, kit_items: kitItems, ad_performance: adPerf, ad_entities: [{ updated_at: ago(2) }], ad_manual_spend: [{ id: 'ms1', day: new Date().toISOString().slice(0, 10), campaign_name: 'Panfleto de rua', amount: 80, note: 'Distribuição no Centro' }], tasks: tasksData, agent_logs: [{ id: 'l1', conversation_id: null, actor: 'humano', action: 'pausou_ia', detail: {}, result: 'ok', created_at: ago(3) }], templates_cache: [], profiles: [profile] }[t] ?? []
+    // Lote 11: busca dentro da conversa (texto e transcrição do áudio)
+    if (t === 'conversa_buscar') {
+      return r.fulfill({ status: 200, json: [
+        { id: 'm5', wa_message_id: 'w5', created_at: ago(0.9), posicao: 3, origem: 'transcricao', trecho: 'Oi, queria saber se dá pra fazer os cartões com verniz' },
+        { id: 'm3', wa_message_id: 'w3', created_at: ago(0.2), posicao: 1, origem: 'mensagem', trecho: 'Quero um kit com cartões e adesivos' },
+      ] })
+    }
+    let table = { orcamentos: orcamentosMock, orders, order_financials: fins, order_items: items, order_events: events, order_files: [], app_settings: settings, contacts: contacts.map((c) => ({ ...c, notes: null, tags: [], marketing_consent: 'none', marketing_consent_at: null, marketing_consent_source: null, created_at: ago(40) })), conversations: [conv], messages, conversation_notes: notes, quick_replies: quick, contact_stats: stats, products_priced: products, products, kits, kit_items: kitItems, ad_performance: adPerf, ad_entities: [{ updated_at: ago(2) }], ad_manual_spend: [{ id: 'ms1', day: new Date().toISOString().slice(0, 10), campaign_name: 'Panfleto de rua', amount: 80, note: 'Distribuição no Centro' }], tasks: tasksData, agent_logs: [{ id: 'l1', conversation_id: null, actor: 'humano', action: 'pausou_ia', detail: {}, result: 'ok', created_at: ago(3) }], templates_cache: [], profiles: [profile] }[t] ?? []
     if (t === 'app_settings') { const k = (url.searchParams.get('key') ?? '').replace('eq.', ''); if (k) table = settings.filter((x) => x.key === k) }
     const body = single ? (Array.isArray(table) ? table[0] ?? null : table) : table
     const head = r.request().method() === 'HEAD'
@@ -216,6 +231,61 @@ async function login(ctx) {
       await page.getByRole('button', { name: 'Visualizar PDF' }).locator('visible=true').first().click()
       await page.waitForTimeout(1200)
       await page.screenshot({ path: path.join(OUT, `midias-pdf-${name}.png`) })
+      await page.keyboard.press('Escape')
+    }
+    if (want('inbox11')) {
+      // Lote 11: gaveta do perfil, galeria, busca e respostas rápidas (sem rolagem horizontal)
+      const semOverflow = async (tela) => {
+        const o = await page.evaluate(() => {
+          const els = [document.documentElement, ...document.querySelectorAll('[role="dialog"]')]
+          return els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => `${e.tagName}.${e.getAttribute('role') ?? ''} ${e.scrollWidth}>${e.clientWidth}`)
+        })
+        if (o.length) console.log(`OVERFLOW ${tela} ${name}:`, o.join(' | '))
+        else console.log(`ok sem overflow: ${tela} ${name}`)
+      }
+      await page.goto(`${BASE}/inbox/cv1041`)
+      await page.locator('text=Quero um kit com cartões e adesivos').locator('visible=true').first().waitFor()
+      await page.waitForTimeout(400)
+      // busca
+      await page.getByRole('button', { name: 'Buscar na conversa' }).locator('visible=true').first().click()
+      await page.getByLabel('Termo da busca').fill('cartões')
+      await page.locator('text=2 de 2').waitFor()
+      await page.waitForTimeout(400)
+      await semOverflow('busca')
+      await page.screenshot({ path: path.join(OUT, `inbox-busca-${name}.png`) })
+      await page.getByRole('button', { name: 'Ocorrência anterior' }).click()
+      await page.locator('text=1 de 2').waitFor()
+      await page.getByRole('button', { name: 'Fechar busca' }).click()
+      // respostas rápidas
+      await page.getByRole('button', { name: 'Respostas rápidas' }).click()
+      await page.locator('text=Endereço do ponto de retirada').waitFor()
+      await page.waitForTimeout(300)
+      await semOverflow('respostas')
+      await page.screenshot({ path: path.join(OUT, `inbox-respostas-${name}.png`) })
+      await page.getByRole('option', { name: /Pix direto sem taxa/ }).click()
+      const campo = await page.getByLabel('Mensagem', { exact: true }).inputValue()
+      if (!campo.includes('pagamento@suagraficabh.com.br')) console.log('FALHA: a resposta rápida não foi para o campo')
+      await page.getByLabel('Mensagem', { exact: true }).fill('')
+      // gaveta do perfil
+      await page.getByRole('button', { name: /Abrir perfil de/ }).click()
+      await page.locator('text=Pedidos e orçamentos').waitFor()
+      await page.waitForTimeout(400)
+      await semOverflow('perfil')
+      await page.screenshot({ path: path.join(OUT, `inbox-perfil-${name}.png`) })
+      await page.getByRole('tab', { name: /Mídias/ }).click()
+      await page.getByRole('button', { name: /Foto de/ }).first().waitFor()
+      await page.waitForTimeout(500)
+      await semOverflow('galeria')
+      await page.screenshot({ path: path.join(OUT, `inbox-galeria-${name}.png`) })
+      await page.getByRole('tab', { name: /Documentos/ }).click()
+      await page.getByTitle('Orcamento-SG-0732.pdf').waitFor()
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: path.join(OUT, `inbox-documentos-${name}.png`) })
+      await page.getByRole('tab', { name: /Áudios/ }).click()
+      await page.locator('text=Ouvir').first().waitFor()
+      await page.waitForTimeout(300)
+      await semOverflow('audios')
+      await page.screenshot({ path: path.join(OUT, `inbox-audios-${name}.png`) })
       await page.keyboard.press('Escape')
     }
     for (const [file, route, ready] of [
