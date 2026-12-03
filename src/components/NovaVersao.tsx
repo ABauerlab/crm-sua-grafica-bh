@@ -36,7 +36,7 @@ export function NovaVersao() {
   }, [])
   if (!nova) return null
   return (
-    <div role="status" className="fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-lg border bg-ink px-4 py-3 text-sm text-white shadow-lg md:bottom-4 md:left-auto md:right-4 md:mx-0">
+    <div role="status" className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-lg border bg-ink px-4 py-3 text-sm text-white shadow-lg md:bottom-4 md:left-auto md:right-4 md:mx-0">
       <span className="font-semibold">Tem uma versão nova do CRM.</span>
       <Button size="sm" variant="secondary" onClick={() => window.location.reload()}><RefreshCw className="h-4 w-4" aria-hidden /> Atualizar agora</Button>
     </div>
