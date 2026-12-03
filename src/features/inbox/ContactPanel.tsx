@@ -79,7 +79,7 @@ export function ContactPanel({ conversation }: { conversation: ConversationWithC
   return (
     <div className="h-full space-y-5 overflow-y-auto p-4">
       {contact.status_lead === 'perdido' && (
-        <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+        <div className="rounded-md border border-brand-yellow bg-brand-yellow/15 px-3 py-2 text-sm">
           <strong>Lead perdido:</strong> {MOTIVOS_PERDA[contact.motivo_perda ?? ''] ?? 'não informou o motivo'}.
         </div>
       )}

@@ -59,7 +59,7 @@ export function FotosTab() {
               <button type="button" className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => setAberto(aberto === g.grupo_produto ? null : g.grupo_produto)}>
                 <span className="min-w-0 flex-1 truncate font-medium">{g.grupo_produto}</span>
                 <span className="text-xs text-muted-foreground">{formatNumber(g.itens)} itens · {g.pedidos} pedido(s) de foto</span>
-                <span className={`rounded px-2 py-0.5 text-xs ${g.situacao === 'ok' ? 'bg-emerald-100 text-emerald-800' : g.situacao === 'nao_buscado' ? 'bg-muted' : 'bg-amber-100 text-amber-800'}`}>{SITUACAO[g.situacao] ?? g.situacao}</span>
+                <span className={`rounded px-2 py-0.5 text-xs ${g.situacao === 'ok' ? 'bg-brand-green/10 text-brand-green' : g.situacao === 'nao_buscado' ? 'bg-muted' : 'bg-brand-yellow/30 text-ink'}`}>{SITUACAO[g.situacao] ?? g.situacao}</span>
                 <span className="w-40 text-right text-xs">{g.aprovadas} aprovada(s){g.revisar + g.pendentes > 0 ? ` · ${g.revisar + g.pendentes} p/ revisar` : ''}{g.bloqueadas ? ` · ${g.bloqueadas} bloq.` : ''}</span>
               </button>
               {aberto === g.grupo_produto && <GrupoFotos grupo={g.grupo_produto} onBuscar={() => buscar.mutate(g.grupo_produto)} buscando={buscar.isPending} onChange={invalidar} />}
@@ -111,7 +111,7 @@ function GrupoFotos({ grupo, onBuscar, buscando, onChange }: { grupo: string; on
               {f.url ? <img src={f.url} alt="" className="aspect-square w-full rounded object-cover" /> : <div className="aspect-square rounded bg-muted" />}
               <figcaption>
                 <div className="font-medium">{f.status === 'aprovada' ? 'Aprovada' : f.status === 'bloqueada' ? 'Bloqueada' : 'Pendente'}{f.aproximada ? ' · ilustrativa' : f.sku ? ` · ${f.sku}` : ''}</div>
-                {f.baixa_qualidade && <div className="text-amber-700">Baixa qualidade: troque quando tiver foto melhor</div>}
+                {f.baixa_qualidade && <div className="text-muted-foreground">Baixa qualidade: troque quando tiver foto melhor</div>}
                 <div className="text-muted-foreground">{f.largura}×{f.altura} · {f.bytes ? Math.round(f.bytes / 1024) : '?'} KB</div>
                 {f.motivo && <div className="text-muted-foreground">{f.motivo}</div>}
               </figcaption>

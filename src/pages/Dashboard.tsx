@@ -167,8 +167,8 @@ function CanalComparativo({ titulo, c }: { titulo: string; c: PainelBlocoCanal }
   )
 }
 
-const axis = { fontSize: 12, fill: '#525252' }
-const tooltipStyle = { border: '1px solid #e0e0e0', borderRadius: 6, boxShadow: 'none', fontSize: 12, color: BRAND.ink }
+const axis = { fontSize: 12, fill: 'hsl(var(--muted-foreground))' }
+const tooltipStyle = { border: '1px solid hsl(var(--border))', borderRadius: 10, boxShadow: 'none', fontSize: 12, color: 'hsl(var(--foreground))', background: 'hsl(var(--elevated))' }
 const diaLabel = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
 /** Pipeline: Cotando, Arte s/ Pagamento e Aguardando Pagamento (valor total em negociação agora, não é filtrado pelo período). */
@@ -348,8 +348,8 @@ function VisaoGeral() {
               <div role="img" aria-label="Gráfico de linhas com faturamento e lucro líquido no período" className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={serieChart} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                    <CartesianGrid stroke="#ececec" vertical={false} />
-                    <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={{ stroke: '#d4d4d4' }} minTickGap={24} />
+                    <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+                    <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={{ stroke: 'hsl(var(--input))' }} minTickGap={24} />
                     <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={formatBRLCompact} width={76} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v) => formatBRL(Number(v))} />
                     <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
@@ -364,11 +364,11 @@ function VisaoGeral() {
               <div role="img" aria-label="Gráfico de barras com a quantidade de pedidos por etapa" className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={ORDER_STAGES.map((s) => ({ etapa: s.label, Pedidos: orders.filter((o) => o.stage === s.value).length }))} layout="vertical" margin={{ top: 0, right: 32, left: 0, bottom: 0 }}>
-                    <CartesianGrid stroke="#ececec" horizontal={false} />
+                    <CartesianGrid stroke="hsl(var(--border))" horizontal={false} />
                     <XAxis type="number" tick={axis} tickLine={false} axisLine={false} allowDecimals={false} />
                     <YAxis type="category" dataKey="etapa" tick={axis} tickLine={false} axisLine={false} width={150} />
-                    <Tooltip contentStyle={tooltipStyle} cursor={{ fill: '#f5f5f5' }} />
-                    <Bar dataKey="Pedidos" fill={SERIES[0]} radius={[0, 4, 4, 0]} barSize={14} label={{ position: 'right', fontSize: 12, fill: BRAND.ink }} />
+                    <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'hsl(var(--secondary))' }} />
+                    <Bar dataKey="Pedidos" fill={SERIES[0]} radius={[0, 4, 4, 0]} barSize={14} label={{ position: 'right', fontSize: 12, fill: 'hsl(var(--foreground))' }} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -381,11 +381,11 @@ function VisaoGeral() {
                 <div role="img" aria-label="Gráfico de barras com faturamento por origem" className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={origemChart} layout="vertical" margin={{ top: 0, right: 64, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke="#ececec" horizontal={false} />
+                      <CartesianGrid stroke="hsl(var(--border))" horizontal={false} />
                       <XAxis type="number" tick={axis} tickLine={false} axisLine={false} tickFormatter={formatBRLCompact} />
                       <YAxis type="category" dataKey="origem" tick={axis} tickLine={false} axisLine={false} width={170} />
-                      <Tooltip contentStyle={tooltipStyle} cursor={{ fill: '#f5f5f5' }} formatter={(v) => formatBRL(Number(v))} />
-                      <Bar dataKey="Faturamento" fill={SERIES[1]} radius={[0, 4, 4, 0]} barSize={14} label={{ position: 'right', fontSize: 12, fill: BRAND.ink, formatter: (v: unknown) => formatBRLCompact(Number(v)) }} />
+                      <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'hsl(var(--secondary))' }} formatter={(v) => formatBRL(Number(v))} />
+                      <Bar dataKey="Faturamento" fill={SERIES[1]} radius={[0, 4, 4, 0]} barSize={14} label={{ position: 'right', fontSize: 12, fill: 'hsl(var(--foreground))', formatter: (v: unknown) => formatBRLCompact(Number(v)) }} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

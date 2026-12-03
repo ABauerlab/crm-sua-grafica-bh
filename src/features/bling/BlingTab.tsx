@@ -57,9 +57,9 @@ export default function BlingTab() {
         Todo pedido pago vai sozinho para o Bling na loja {s?.loja_nome ?? 'SUAGRÁFICABH'}, com contato, itens e NCM, para você só emitir a nota. Pedido sem CPF ou endereço também vai, com um aviso para completar no Bling antes de emitir.
       </p>
       <ul className="space-y-1 text-sm">
-        <li className="flex items-center gap-2">{s?.configurado ? <CheckCircle2 className="h-4 w-4 text-green-700" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />} Credenciais do aplicativo no servidor: {s?.configurado ? 'configuradas' : 'faltam BLING_CLIENT_ID e BLING_CLIENT_SECRET'}</li>
-        <li className="flex items-center gap-2">{s?.conectado ? <CheckCircle2 className="h-4 w-4 text-green-700" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />} Conta do Bling: {s?.conectado ? 'conectada' : 'ainda não autorizada'}</li>
-        <li className="flex items-center gap-2">{s?.loja_id ? <CheckCircle2 className="h-4 w-4 text-green-700" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />} Loja {s?.loja_nome ?? ''}: {s?.loja_id ? `encontrada (${s.loja_id})` : 'ainda não localizada'}</li>
+        <li className="flex items-center gap-2">{s?.configurado ? <CheckCircle2 className="h-4 w-4 text-brand-green" /> : <AlertTriangle className="h-4 w-4 text-ink" />} Credenciais do aplicativo no servidor: {s?.configurado ? 'configuradas' : 'faltam BLING_CLIENT_ID e BLING_CLIENT_SECRET'}</li>
+        <li className="flex items-center gap-2">{s?.conectado ? <CheckCircle2 className="h-4 w-4 text-brand-green" /> : <AlertTriangle className="h-4 w-4 text-ink" />} Conta do Bling: {s?.conectado ? 'conectada' : 'ainda não autorizada'}</li>
+        <li className="flex items-center gap-2">{s?.loja_id ? <CheckCircle2 className="h-4 w-4 text-brand-green" /> : <AlertTriangle className="h-4 w-4 text-ink" />} Loja {s?.loja_nome ?? ''}: {s?.loja_id ? `encontrada (${s.loja_id})` : 'ainda não localizada'}</li>
       </ul>
       {!s?.conectado && (
         <div className="space-y-2 rounded-md border p-3">

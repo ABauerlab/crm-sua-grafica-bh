@@ -7,11 +7,11 @@ import { invokeFunction } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const STATUS: Record<string, { label: string; className: string }> = {
-  APPROVED: { label: 'Aprovado', className: 'bg-emerald-100 text-emerald-800' },
-  PENDING: { label: 'Em análise', className: 'bg-amber-100 text-amber-800' },
-  REJECTED: { label: 'Rejeitado', className: 'bg-rose-100 text-rose-800' },
-  PAUSED: { label: 'Pausado', className: 'bg-orange-100 text-orange-800' },
-  DISABLED: { label: 'Desativado', className: 'bg-zinc-200 text-zinc-700' },
+  APPROVED: { label: 'Aprovado', className: 'bg-brand-green/10 text-brand-green' },
+  PENDING: { label: 'Em análise', className: 'bg-brand-yellow/30 text-ink' },
+  REJECTED: { label: 'Rejeitado', className: 'bg-brand-red/10 text-brand-red' },
+  PAUSED: { label: 'Pausado', className: 'bg-brand-magenta/10 text-ink' },
+  DISABLED: { label: 'Desativado', className: 'bg-ink/10 text-ink' },
 }
 
 const CATEGORY: Record<string, string> = { MARKETING: 'Marketing', UTILITY: 'Utilidade', AUTHENTICATION: 'Autenticação' }
@@ -54,7 +54,7 @@ export default function Templates() {
         {!isLoading && !data?.length && <p className="text-sm text-muted-foreground">Nenhum template. Clique em Sincronizar para buscar os da Meta.</p>}
         <div className="grid gap-3 md:grid-cols-2">
           {data?.map((t) => {
-            const s = STATUS[t.status ?? ''] ?? { label: t.status ?? '—', className: 'bg-zinc-200 text-zinc-700' }
+            const s = STATUS[t.status ?? ''] ?? { label: t.status ?? '—', className: 'bg-ink/10 text-ink' }
             return (
               <article key={`${t.name}|${t.language}`} className="rounded-lg border bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -67,7 +67,7 @@ export default function Templates() {
                   <Badge className={s.className}>{s.label}</Badge>
                 </div>
                 {t.category === 'MARKETING' && (
-                  <Badge className={cn('mt-2', t.has_opt_out_button ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800')}>
+                  <Badge className={cn('mt-2', t.has_opt_out_button ? 'bg-brand-green/10 text-brand-green' : 'bg-brand-yellow/30 text-ink')}>
                     {t.has_opt_out_button ? 'Tem botão Parar promoções' : 'Sem botão Parar promoções'}
                   </Badge>
                 )}

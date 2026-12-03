@@ -96,7 +96,7 @@ export default function Login() {
 
   return (
     <div className="grid min-h-full lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative hidden overflow-hidden bg-ink p-10 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-sidebar p-10 text-white lg:flex lg:flex-col lg:justify-between">
         <Logo onDark />
         <div className="relative z-10">
           <p className="text-xs font-medium uppercase tracking-[0.3em] text-brand-cyan">Impressão que dá forma às suas ideias</p>

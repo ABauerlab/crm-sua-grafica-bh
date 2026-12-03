@@ -127,7 +127,7 @@ export function PainelJanelaAberta({ onFechar }: { onFechar: () => void }) {
                       </p>
                       <p className="mt-0.5 line-clamp-2 text-xs">{p.perfil}</p>
                       {r === 'erro' && <p className="text-xs font-semibold text-destructive">{motivos.get(p.conversation_id)}</p>}
-                      {p.laura_hoje && <p className="text-xs font-semibold text-amber-700">A Laura já mandou follow-up hoje. Só 1 mensagem proativa por dia: fica para amanhã.</p>}
+                      {p.laura_hoje && <p className="text-xs font-semibold text-muted-foreground">A Laura já mandou follow-up hoje. Só 1 mensagem proativa por dia: fica para amanhã.</p>}
                       <p className="mt-1 whitespace-pre-line rounded bg-secondary/60 p-1.5 text-xs">{mensagemReativarHoje(p, i)}</p>
                     </div>
                     {r === 'enviando' && <span className="text-xs text-muted-foreground">enviando…</span>}

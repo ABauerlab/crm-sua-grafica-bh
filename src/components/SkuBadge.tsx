@@ -19,7 +19,7 @@ export function SkuBadge({ sku, className }: { sku: string | null | undefined; c
   return (
     <span className={cn('inline-flex items-center overflow-hidden rounded-sm border border-ink/20 bg-secondary font-mono text-xs font-bold', className)}>
       <span className="px-1.5 py-0.5 select-all">{sku}</span>
-      <button type="button" onClick={copy} aria-label={`Copiar SKU ${sku}`} className="flex h-full min-h-6 items-center border-l border-ink/20 px-1.5 text-muted-foreground hover:bg-ink/10 hover:text-foreground">
+      <button type="button" onClick={copy} aria-label={`Copiar SKU ${sku}`} className="flex h-full min-h-6 min-w-8 items-center justify-center border-l border-ink/20 px-1.5 text-muted-foreground hover:bg-ink/10 hover:text-foreground">
         <Copy className="h-3 w-3" aria-hidden />
       </button>
     </span>

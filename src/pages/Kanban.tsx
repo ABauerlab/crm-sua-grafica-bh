@@ -91,7 +91,7 @@ function Column({
             <span className="rounded-sm bg-background px-1.5 py-0.5 text-xs font-bold tabular" title={servidor ? `${orders.length} carregado(s) de ${servidor.qtd}` : undefined}>
               {servidor && servidor.qtd > orders.length ? `${orders.length} de ${servidor.qtd}` : orders.length}
             </span>
-            <button type="button" onClick={onHide} aria-label={`Ocultar a coluna ${stage.label} (só no seu navegador)`} title="Ocultar esta etapa (só no seu navegador)" className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-background">
+            <button type="button" onClick={onHide} aria-label={`Ocultar a coluna ${stage.label} (só no seu navegador)`} title="Ocultar esta etapa (só no seu navegador)" className="flex h-10 w-10 items-center justify-center rounded-md md:h-7 md:w-7 text-muted-foreground hover:bg-background">
               <Eye className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -307,7 +307,7 @@ export default function Kanban() {
       <header className="space-y-3 border-b px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-black">Pedidos</h1>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
             <ReativarClientes />
             {etapasOcultas.size > 0 && (
               <Button

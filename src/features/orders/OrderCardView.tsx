@@ -187,7 +187,7 @@ export function OrderCardView({
       {order.stage === 'producao' && draggable && <StatusPedido order={order} compact />}
 
       {actions.openArte && podeSubirArte(order) && (
-        <button type="button" onClick={() => actions.openArte?.(order)} className="mt-2 flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-brand-magenta/50 bg-brand-magenta/5 px-2 text-xs font-bold hover:bg-brand-magenta/10">
+        <button type="button" onClick={() => actions.openArte?.(order)} className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border border-brand-magenta/50 md:min-h-9 bg-brand-magenta/5 px-2 text-xs font-bold hover:bg-brand-magenta/10">
           <FileUp className="h-3.5 w-3.5" aria-hidden /> Subir arte no checkout
         </button>
       )}
@@ -200,7 +200,7 @@ export function OrderCardView({
               to={`/inbox/${order.conversation.id}`}
               aria-label={`Abrir a conversa de ${contactLabel(order.contact)}`}
               title="Abrir a conversa"
-              className="inline-flex h-7 items-center gap-1 rounded-md border px-1.5 font-bold text-foreground hover:bg-secondary"
+              className="inline-flex h-10 items-center gap-1 rounded-md border px-2 font-bold text-foreground hover:bg-secondary md:h-7 md:px-1.5"
             >
               <MessagesSquare className="h-3.5 w-3.5" aria-hidden /> Chat
             </Link>
