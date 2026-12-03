@@ -369,6 +369,8 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   for (const marca of ['deploy-funcoes:', 'needs: gate', 'SUPABASE_ACCESS_TOKEN', 'SUPABASE_PROJECT_REF', 'scripts/funcoes-alteradas.ts', 'supabase functions deploy', '--yes']) {
     if (!ci.includes(marca)) falhas.push(`gate.yml perdeu "${marca}"`)
   }
+  // versão fixa da CLI: "latest" consulta a API do GitHub e falha por limite de requisições (deploy do Lote 5)
+  if (/setup-cli[\s\S]{0,200}version:\s*latest/.test(ci)) falhas.push('gate.yml precisa fixar a versão da CLI do Supabase (não use latest)')
 }
 // Lote 5 (dezembro): mídias e áudio 100% visíveis
 {

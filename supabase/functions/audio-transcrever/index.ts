@@ -7,14 +7,18 @@ const LOTE_MAX = 20
 // Lote 5: transcrição de áudio recebido, com a IA ligada ou não. O webhook já transcreve todo áudio em segundo plano;
 // esta função é o caminho manual (botão "Transcrever" no CRM) e o reprocessamento dos que ficaram sem texto.
 //   POST { message_id, forcar? }        -> transcreve um áudio (atendente logado ou service role)
-//   POST { pendentes: n, dias? }        -> até 20 áudios recebidos nos últimos `dias` (padrão 30) ainda sem transcrição
+//   POST { pendentes: n, dias? }        -> (também por x-cron-secret) até 20 áudios recebidos nos últimos `dias` (padrão 30) ainda sem transcrição
 // Grava em messages.meta.transcricao (mensagem_gravar_transcricao); o body, lido pelas travas, nunca muda.
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'Método não permitido.' }, 405)
 
   const db = serviceClient()
-  if (!(await requireStaff(req, db)) && !(await requireServiceRole(req))) return json({ error: 'Não autorizado.' }, 401)
+  // agendamento/reprocesso pelo banco (x-cron-secret), atendente logado ou service role
+  const cronSecret = Deno.env.get('CRON_SECRET')
+  const sent = req.headers.get('x-cron-secret')
+  const fromCron = !!cronSecret && !!sent && sent.length === cronSecret.length && sent === cronSecret
+  if (!fromCron && !(await requireStaff(req, db)) && !(await requireServiceRole(req))) return json({ error: 'Não autorizado.' }, 401)
   if (!provedorTranscricao()) return json({ error: 'Transcrição não configurada no servidor (GROQ_API_KEY ou GEMINI_API_KEY).' }, 500)
   const token = Deno.env.get('WHATSAPP_TOKEN') ?? null
 

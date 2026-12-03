@@ -50,7 +50,7 @@ jobs:
           fi
       - uses: supabase/setup-cli@v1
         if: steps.segredos.outputs.ok == 'true' && steps.alteradas.outputs.total != '0'
-        with: { version: latest }
+        with: { version: 3.5.0 }
       - name: Publicar
         if: steps.segredos.outputs.ok == 'true' && steps.alteradas.outputs.total != '0'
         run: |
