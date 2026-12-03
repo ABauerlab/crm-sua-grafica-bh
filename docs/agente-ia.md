@@ -194,6 +194,26 @@ Cada rodada é uma linha em `agente_execucoes` (status, modelo, tokens, custo, f
 ### Edge Functions desta etapa
 `agente-enviar` (nova, só service role: confere IA, modo humano, pagamento e janela, envia texto e grava a mensagem), `whatsapp-webhook` (avisa o WF1 com o id da mensagem; sem `N8N_WF1_URL` e `N8N_WF1_TOKEN` não faz nada) e `whatsapp-media` (agora também aceita a service role, para o WF1 baixar o áudio).
 
+### Fechamento híbrido e travas da rodada (Lote 3 de dezembro, 02/12/2026)
+O nó "Regra fechamento híbrido" do WF2 substitui a regra "arte primeiro". O fluxo é este:
+1. `montar_orcamento`, com o valor dito em texto.
+2. O cliente confirma.
+3. `gerar_pdf_orcamento` manda o PDF e o link juntos.
+4. A Laura pede o material da arte uma vez e chama `abrir_arte_sem_pagamento`. A arte aparece no mesmo link.
+
+Se o cliente quer ver a arte antes de pagar, não sai PDF nem link.
+
+O banco confere o fechamento (`orcamento_arte_primeiro`) e a pausa (`agente_bloqueio` com pedido em `arte_sem_pagamento` ou `needs_human`).
+
+O despachar repassa `motivo` e `orientacao` de `agente_tool_inicio`. Os motivos possíveis são:
+- `mensagem_nova`: responder "ok" e parar;
+- `ja_enviado_na_rodada`;
+- `limite_buscas`: 3 por item.
+
+`buscar_produto` devolve `padrao_anuncio` e `troca_de_produto`. `montar_orcamento` devolve `aviso_lote` e `quantidade_ajustada` e usa a cotação de frete com SKU. Sem itens, `verificar_frete` só dá "a partir de".
+
+Rodada descartada ou bloqueada é reprocessada pelo banco. A nova tentativa do WF2 só acontece por preço ou promessa e zera a rodada por `agente_rodada_reiniciar`. Manobras do dono em `docs/agente/manobras-do-dono.md`.
+
 ## Etapa 7: follow-ups, pós-venda, status do pedido e observabilidade
 
 Regra de ouro mantida: o modelo de IA não participa de nada desta etapa. Quem recebe, quando, por qual canal, com qual texto e com qual condição especial é decidido por funções do banco; o n8n só orquestra e a Edge Function `proativo-enviar` só envia. Migration `20261102000001` (cópia em `docs/agente/aplicar-etapa7.sql`), testes `supabase/tests/followup_etapa7.sql` (96 casos, relógio acelerado) e `npm run test:proativo`.

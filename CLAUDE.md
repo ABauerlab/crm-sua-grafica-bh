@@ -218,7 +218,20 @@ Só texto e templates. Mídia recebida aparece como "[imagem recebida]" etc., co
 - Laura humana: nunca "assistente virtual", "robô" ou "IA" na conversa. Linguagem natural de BH (vc, pra, tá, show, combinado, obg).
 - Custo unitário editável no pedido (catálogo e manual). O banco continua conferindo o piso e a confirmação do responsável entre os pisos fica em `precos_manuais_log`.
 - Pedidos pagos até 10h30 em dias úteis começam a ser produzidos no mesmo dia (`private.inicio_contagem`).
-- **Fechamento padrão (decisão do dono, 01/12/2026): ARTE PRIMEIRO, PAGAMENTO DEPOIS.** A Laura informa o valor em texto (`montar_orcamento`), pede o material e abre a Arte s/ Pagamento (`abrir_arte_sem_pagamento`); a equipe cria a arte, sobe o PDF no checkout (marca d'água nos pixels, só proteção, não é impressa) e envia o link `/pagar/<token>` com a arte; o cliente aprova e paga ali. PDF formal e link só saem antes da arte se o cliente PEDIR o link ou o PDF ou disser que quer pagar. Travas no banco: `orcamento_arte_primeiro` (PDF e link antes da arte), `orcamento_envio_permitido` e `orcamento_link_permitido` (segundo PDF ou link só se o cliente pediu ou mudou o pedido; imagem, arquivo e vídeo não liberam, áudio só pela transcrição). Cliente que encerrou ou "vai voltar" (`private.cliente_encerrado`) não é cobrado nem reativado. A prévia automática `/previa/<token>` não existe mais. Detalhes em `docs/agente/progresso.md`.
+- **Fechamento padrão (decisão do dono, 02/12/2026, Lote 3): FECHAMENTO HÍBRIDO.**
+  - A Laura diz o valor em texto (`montar_orcamento`) e pergunta se pode fechar.
+  - Quando o cliente confirma (inclusive "vou mostrar aqui"), `gerar_pdf_orcamento` manda o PDF e o link `/pagar/<token>` juntos.
+  - Na mesma resposta a Laura pede o material da arte uma vez e chama `abrir_arte_sem_pagamento`. A equipe monta a arte, que aparece no MESMO link (marca d'água nos pixels, só proteção). O cliente aprova e paga ali, antes ou depois de ver a arte.
+  - A Arte s/ Pagamento sem PDF e link só é usada se o cliente pedir para VER a arte antes de pagar.
+  - Travas no banco:
+    - `orcamento_arte_primeiro` (motivos `cliente_confirmou`, `aguardando_confirmacao`, `quer_ver_arte_antes`);
+    - `arte_sem_pagamento_abrir` (liga o orçamento recente; `enviar_orcamento_primeiro`, `ja_pedido`, `ja_na_fila`);
+    - `orcamento_envio_permitido` e `orcamento_link_permitido` (segundo PDF ou link só se o cliente pediu ou mudou o pedido);
+    - `agente_tool_inicio` (`ja_enviado_na_rodada`, `limite_buscas` com 3 por item, `mensagem_nova`).
+  - Com pedido em `arte_sem_pagamento` ou `needs_human`, a Laura pausa (`agente_bloqueio`).
+  - A rodada descartada é reprocessada (`private.agente_rodada_reprocessar`, vigia de 150 s), e o WF2 zera a rodada por `agente_rodada_reiniciar`.
+  - Cliente que encerrou ou "vai voltar" (`private.cliente_encerrado`) não é cobrado nem reativado.
+  - Manobras do dono: `docs/agente/manobras-do-dono.md`. Detalhes: `docs/agente/progresso.md`.
 
 
 - **Cortesia de Fim de Ano (01/12 a 31/12/2026):** criação de arte grátis em pedidos fechados em dezembro; a arte volta a ser cobrada em 01/01/2027. A campanha vigente vem de `loja_campanha()` (`app_settings.black_friday`, cron `black-friday-encerrar` restaura o valor depois da data) e o checkout mostra o texto que o banco devolve; o WF2 escolhe o texto pela data de Brasília. Na primeira resposta a Laura cita a campanha, que envia para todo o Brasil e a entrega grátis na região central de BH. A campanha Black Friday (19/11 a 30/11) já terminou. Detalhes em `docs/agente/decisoes-e-melhorias.md`.
