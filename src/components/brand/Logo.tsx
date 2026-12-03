@@ -35,14 +35,19 @@ export function LogoMark({ className }: { className?: string }) {
   )
 }
 
-/** Versão horizontal: símbolo + nome em Inter Black. `onDark` usa texto branco (fundo escuro). */
+/**
+ * Versão horizontal do brand kit: símbolo + "SUA GRÁFICA" em Inter Black e "BH®" em peso leve.
+ * `onDark` força texto branco (menu lateral, sempre escuro). Sem `onDark`, o texto segue o tema
+ * (`text-ink` é preto no claro e quase branco no escuro), que é a versão "fundo escuro" do brand kit.
+ */
 export function Logo({ onDark = false, compact = false, className }: { onDark?: boolean; compact?: boolean; className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
       <LogoMark className="h-8" />
       {!compact && (
-        <span className={cn('font-display text-[15px] font-black uppercase leading-none tracking-[-0.01em]', onDark ? 'text-white' : 'text-ink')}>
-          Sua Gráfica <span className="text-brand-cyan">BH</span>
+        <span className={cn('whitespace-nowrap font-display text-[15px] uppercase leading-none tracking-[-0.01em]', onDark ? 'text-white' : 'text-ink')}>
+          <span className="font-black">Sua Gráfica</span> <span className="font-normal">BH</span>
+          <sup className="ml-px text-[8px] font-medium">®</sup>
         </span>
       )}
     </span>

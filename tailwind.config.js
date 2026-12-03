@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
@@ -19,6 +20,8 @@ export default {
         accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
         destructive: { DEFAULT: 'hsl(var(--destructive))', foreground: 'hsl(var(--destructive-foreground))' },
         card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
+        elevated: 'hsl(var(--elevated))',
+        overlay: 'hsl(var(--overlay) / <alpha-value>)',
         success: 'hsl(var(--success))',
         warning: 'hsl(var(--warning))',
         link: 'hsl(var(--link))',
@@ -34,7 +37,7 @@ export default {
           gray: 'rgb(var(--brand-gray-rgb) / <alpha-value>)',
         },
       },
-      borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 1px)', sm: 'calc(var(--radius) - 2px)' },
+      borderRadius: { lg: 'var(--radius)', md: 'var(--radius-md)', sm: 'var(--radius-sm)' },
     },
   },
   plugins: [],
