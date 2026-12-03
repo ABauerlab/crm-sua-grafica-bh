@@ -9,7 +9,7 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/compo
 import { formatBRL, formatPct } from '@/lib/money'
 import { ORCAMENTO_STATUS } from '@/lib/orcamentos'
 import { contactLabel } from '@/lib/format'
-import { formatDuration, hoursInStage, ORDER_STAGES, type KanbanSettings, type OrderCard, type OrderStage, origemPedidoLabel } from '@/lib/orders'
+import { ETAPAS_RECUPERACAO, formatDuration, hoursInStage, MOTIVO_TRAVA_LABEL, ORDER_STAGES, type KanbanSettings, type OrderCard, type OrderStage, origemPedidoLabel } from '@/lib/orders'
 import { cn } from '@/lib/utils'
 
 export interface CardActions {
@@ -103,6 +103,21 @@ export function OrderCardView({
         <div className="mt-1.5 flex flex-wrap gap-1" aria-label="SKUs do pedido">
           {order.items.slice(0, 3).map((i, n) => <SkuBadge key={`${i.code}-${n}`} sku={i.code} />)}
           {order.items.length > 3 && <span className="text-[11px] text-muted-foreground">+{order.items.length - 3}</span>}
+        </div>
+      )}
+
+      {ETAPAS_RECUPERACAO.includes(order.stage) && (order.motivo_trava || (order.recuperacao_toque ?? 0) > 0) && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+          {order.motivo_trava && (
+            <span className="rounded-sm bg-brand-red/10 px-1.5 py-0.5 text-[11px] font-bold text-brand-red" title="Onde o cliente travou, pela última resposta dele">
+              Travou: {MOTIVO_TRAVA_LABEL[order.motivo_trava]}
+            </span>
+          )}
+          {(order.recuperacao_toque ?? 0) > 0 && (
+            <span className="rounded-sm bg-ink/10 px-1.5 py-0.5 text-[11px] font-bold tabular" title="Toques de recuperação já enviados (no máximo 3)">
+              Toque {order.recuperacao_toque}/3
+            </span>
+          )}
         </div>
       )}
 

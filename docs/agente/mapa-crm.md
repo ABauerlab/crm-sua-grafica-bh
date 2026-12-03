@@ -514,3 +514,15 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 - Front: `src/features/inbox/MediaView.tsx` (`Lightbox`, `VisualizadorPdf`, `PlayerAudio`, `Transcricao`), `fetchMediaLink` e `transcreverAudio` em `src/lib/api.ts`, `textoVisivel` esconde o "[áudio] ..." repetido e o rótulo do PDF do orçamento.
 - CI: `deploy-funcoes` com `--yes`.
 
+
+### Lote 6 do plano de dezembro (03/12/2026, migrations `20261231000023` a `20261231000025`)
+- Regras `REC_PAG_T1..T3` (link pendente: 1 h, 24 h, 48 h) e `REC_COT_T1..T3` (preço dito sem link: 1 h, 24 h, 48 h). Fora da janela só `pagamento_pendente` e `orcamento_lembrete_pedido` (UTILITY aprovados); sem isso, pula. `followup_regras.referencia` aceita `rec_pagamento` e `rec_cotacao`. F1-F4, PAG_20M, PAG_6H, PAG_24H, PAG_CHK e F2_AD3H desligadas (ficam como histórico).
+- `orders.recuperacao_toque` (0 a 3), `recuperacao_ultimo_em`, `motivo_trava` (`prazo`, `preco`, `arte`, `frete`, `desconfianca`), `motivo_trava_em`; `followup_fila.ancora_em`; `sem_resposta_ciclo` em `motivo_perda` (pedidos, orçamentos e contatos).
+- `private.rec_classificar_trava` (palavra inteira) + gatilho `messages_rec_trava` (resposta do cliente em pedido aberto antes do pagamento).
+- `private.fu_agendar_rec` (chamado por `public.followup_agendar`, chave `recuperacao`; âncora recente de até 2 h, `lote6_ancora_recente`), `private.followup_montar_rec` (opt-out, perdido, `proativas_hoje`, `limite_3_toques` em 7 dias contando as regras antigas, `ciclo_encerrado`, sequência `lote6_sequencia`, `t1_fora_de_1a2h`, até 40 palavras no T1), `private.rec_produto`, `private.rec_palavras`.
+- `public.followup_montar` encaminha `REC_`; `followup_reservar` seleciona `REC_`, adia 45 min com conversa ativa (`lote6_conversa_ativa`) e não cria Q1/Q2 depois do preço (`lote6_q_depois_do_preco`, também em `followup_agendar_base`). `trg_recusa_cancela_followups` cancela `REC_`.
+- Gatilho `followup_fila_rec_toque` (`private.rec_toque_registrar`): conta o toque no pedido e encerra o ciclo no T3.
+- `private.rec_limpar_ciclo` (cron `recuperacao-limpar-ciclo`, 7 e 37 de cada hora): 24 h depois do REC_COT_T3 sem resposta, orçamento, pedido novo/cotando e contato vão para perdido com `sem_resposta_ciclo`. Pedido aguardando pagamento não é limpo.
+- Front: selos "Travou: …" e "Toque N/3" no card (`OrderCardView`), filtro e visão "Tickets grandes travados" (`travadosGrandes`, `TICKET_GRANDE` = R$ 280, `pedidoTravado` em `src/lib/orders.ts`), rótulo `sem_resposta_ciclo`.
+- n8n: nada alterado (WF6 e `enviar_proativo` já chamam `followup_agendar`, `followup_reservar`, `followup_montar` e `followup_resultado`).
+- Teste: segundo bloco de `supabase/tests/followup_etapa7.sql`; contratos no bloco Lote 6 de `scripts/test-contratos.ts`.

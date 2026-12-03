@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { contactLabel } from '@/lib/format'
-import { isStalled, type KanbanSettings, type OrderCard } from '@/lib/orders'
+import { isStalled, pedidoTravado, TICKET_GRANDE, type KanbanSettings, type OrderCard } from '@/lib/orders'
 
 export interface OrderFilters {
   q: string
@@ -12,6 +12,8 @@ export interface OrderFilters {
   attendant: '' | 'ia' | 'humano'
   unread: boolean
   stalledHours: string
+  /** Lote 6: só pedidos antes do pagamento que travaram (motivo ou toque de recuperação) com ticket a partir de TICKET_GRANDE. */
+  travadosGrandes?: boolean
 }
 
 export const EMPTY_FILTERS: OrderFilters = {
@@ -24,6 +26,7 @@ export const EMPTY_FILTERS: OrderFilters = {
   attendant: '',
   unread: false,
   stalledHours: '',
+  travadosGrandes: false,
 }
 
 export interface SavedView {
@@ -35,6 +38,7 @@ export const PRESET_VIEWS: SavedView[] = [
   { name: 'Todos', filters: EMPTY_FILTERS },
   { name: 'Mensagens não lidas', filters: { ...EMPTY_FILTERS, unread: true } },
   { name: 'Parados há mais de 24h', filters: { ...EMPTY_FILTERS, stalledHours: '24' } },
+  { name: 'Tickets grandes travados', filters: { ...EMPTY_FILTERS, travadosGrandes: true } },
   { name: 'Últimos 7 dias', filters: { ...EMPTY_FILTERS, period: '7d' } },
 ]
 
@@ -94,6 +98,7 @@ export function filterOrders(orders: OrderCard[], f: OrderFilters, now = Date.no
     if (f.attendant === 'ia' && !o.conversation?.ai_handled) return false
     if (f.attendant === 'humano' && o.conversation?.ai_handled) return false
     if (f.unread && !(o.conversation && o.conversation.unread_count > 0)) return false
+    if (f.travadosGrandes && !(pedidoTravado(o) && o.fin.total >= TICKET_GRANDE)) return false
     if (f.stalledHours) {
       const h = (now - new Date(o.stage_entered_at).getTime()) / 3_600_000
       if (h < Number(f.stalledHours)) return false

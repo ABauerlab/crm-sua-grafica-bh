@@ -125,8 +125,34 @@ export interface Order {
   estornado_motivo?: string | null
   reembolso_pendente: boolean
   enviado_fabrica_em: string | null
+  /** Lote 6: toques de recuperação já enviados (0 a 3) e quando saiu o último. */
+  recuperacao_toque?: number
+  recuperacao_ultimo_em?: string | null
+  /** Lote 6: onde o cliente travou, classificado no banco pela última resposta. */
+  motivo_trava?: MotivoTrava | null
+  motivo_trava_em?: string | null
   created_at: string
   updated_at: string
+}
+
+export type MotivoTrava = 'prazo' | 'preco' | 'arte' | 'frete' | 'desconfianca'
+
+export const MOTIVO_TRAVA_LABEL: Record<MotivoTrava, string> = {
+  prazo: 'prazo',
+  preco: 'preço',
+  arte: 'arte',
+  frete: 'frete',
+  desconfianca: 'desconfiança',
+}
+
+/** Etapas antes do pagamento, onde a recuperação atua. */
+export const ETAPAS_RECUPERACAO: OrderStage[] = ['novo', 'cotando', 'arte_sem_pagamento', 'aguardando_pagamento']
+
+/** Ticket a partir do qual um pedido travado conta como "grande" (P75 do Kanban em 60 dias, 03/12/2026). */
+export const TICKET_GRANDE = 280
+
+export function pedidoTravado(o: Pick<Order, 'stage' | 'motivo_trava' | 'recuperacao_toque'>): boolean {
+  return ETAPAS_RECUPERACAO.includes(o.stage) && (!!o.motivo_trava || (o.recuperacao_toque ?? 0) > 0)
 }
 
 export interface OrderCard extends Order {

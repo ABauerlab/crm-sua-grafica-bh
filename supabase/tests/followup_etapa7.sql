@@ -28,6 +28,10 @@ begin
   perform set_config('request.jwt.claim.role', 'service_role', true);
   update public.agente_config set ia_ligada = true, atende_24h = true where id = 1;
   update public.app_settings set value = jsonb_set(value, '{enabled}', 'true') where key = 'agent';
+  -- Lote 6 (03/12/2026): F1-F4, PAG_* e F2_AD3H foram desligadas em produção e a recuperação passou para REC_*.
+  -- Este bloco segue como regressão do motor: religa as regras antigas e desliga as REC só dentro da transação.
+  update public.followup_regras set ativo = true where codigo in ('F1', 'F2', 'F3', 'F4', 'PAG_20M', 'PAG_6H', 'PAG_24H', 'PAG_CHK', 'F2_AD3H');
+  update public.followup_regras set ativo = false where codigo like 'REC\_%';
   perform pg_temp.chk((select validade_orcamento_horas from public.parametros_comerciais) = 168, 'validade do orçamento cobre a cadência (168 h)');
 
   -- ===================================================================================================================
@@ -395,5 +399,218 @@ begin
   select count(*) into v_n from _t where not ok;
   if v_n > 0 then raise exception E'TESTES FALHARAM (% de %):\n%', v_n, v_t, v_f; end if;
   raise exception 'OK: % testes passaram', v_t;
+end $$;
+rollback;
+
+-- ======================================================================================================================
+-- Lote 6 do plano de dezembro: cadência de recuperação com no máximo 3 toques (REC_PAG_T1..T3 e REC_COT_T1..T3),
+-- motivo_trava, perdido sem_resposta_ciclo e regressão anti-spam. Bloco independente: roda sozinho em produção e desfaz tudo.
+-- ======================================================================================================================
+begin;
+create temp table _t6 (n int, ok boolean, nome text);
+create or replace function pg_temp.chk6(p_ok boolean, p_nome text) returns void language plpgsql as $$
+begin insert into _t6 values ((select count(*) + 1 from _t6), coalesce(p_ok, false), p_nome); end $$;
+
+-- lead aguardando pagamento: link criado em p_t0, cliente escreveu 5 min antes
+create or replace function pg_temp.mk_pag(p_wa text, p_t0 timestamptz, p_num int) returns jsonb language plpgsql as $$
+declare v_ct uuid; v_cv uuid; v_ord uuid;
+begin
+  insert into public.contacts (wa_id, name) values (p_wa, 'ana lima') returning id into v_ct;
+  insert into public.conversations (contact_id, ai_handled, modo_atendimento, last_inbound_at) values (v_ct, true, 'ia', p_t0 - interval '5 minutes') returning id into v_cv;
+  insert into public.messages (conversation_id, wa_message_id, direction, type, body, created_at) values
+    (v_cv, 'l6in' || p_wa, 'in', 'text', 'pode mandar o link', p_t0 - interval '5 minutes'),
+    (v_cv, 'l6out' || p_wa, 'out', 'text', 'segue o link', p_t0);
+  insert into public.orders (contact_id, conversation_id, title, stage) values (v_ct, v_cv, 'Teste Lote 6', 'aguardando_pagamento') returning id into v_ord;
+  insert into public.order_items (order_id, description, qty, code) values (v_ord, 'CARTÕES DE VISITA COUCHE BRILHO - 300g 4X4', 1000, 'SV1200');
+  insert into public.pagamentos (order_id, valor, modo, eh_link, link_ativo, status, link, criado_em)
+  values (v_ord, 150, 'teste', true, true, 'pendente', 'https://suagraficabh.com.br/pagar/teste' || p_num, p_t0);
+  return jsonb_build_object('ct', v_ct, 'cv', v_cv, 'ord', v_ord);
+end $$;
+
+-- lead cotando: preço informado em p_t0 (orçamento rascunho com valor), cliente escreveu 10 min antes
+create or replace function pg_temp.mk_cot(p_wa text, p_t0 timestamptz, p_num int) returns jsonb language plpgsql as $$
+declare v_ct uuid; v_cv uuid; v_orc uuid;
+begin
+  insert into public.contacts (wa_id, name) values (p_wa, 'bruno costa') returning id into v_ct;
+  insert into public.conversations (contact_id, ai_handled, modo_atendimento, last_inbound_at) values (v_ct, true, 'ia', p_t0 - interval '10 minutes') returning id into v_cv;
+  insert into public.messages (conversation_id, wa_message_id, direction, type, body, created_at) values
+    (v_cv, 'l6cin' || p_wa, 'in', 'text', 'quanto fica 1000 cartões?', p_t0 - interval '10 minutes'),
+    (v_cv, 'l6cout' || p_wa, 'out', 'text', 'fica R$ 147,99. Posso fechar?', p_t0);
+  insert into public.orcamentos (contact_id, conversation_id, status, total, criado_em, validade_ate)
+  values (v_ct, v_cv, 'rascunho', 147.99, p_t0 - interval '1 minute', p_t0 + interval '7 days') returning id into v_orc;
+  insert into public.orcamento_itens (orcamento_id, sku, descricao, quantidade, preco_unitario, unidades_cliente, especificacao)
+  values (v_orc, 'SV1200', 'COUCHE BRILHO - 300g', 1, 147.99, 1000, '1.000 un. · 300 g · 4X4 · 91 x 51 mm');
+  return jsonb_build_object('ct', v_ct, 'cv', v_cv, 'orc', v_orc);
+end $$;
+
+-- isola o teste dos leads reais: o agendador roda com datas passadas e poderia abrir ciclo para quem tinha link ou preço naquela hora
+create or replace function pg_temp.isola() returns void language sql as $$
+  update public.followup_fila f set status = 'cancelado', motivo = 'teste_isolado'
+   where f.status in ('pendente', 'reservado')
+     and not exists (select 1 from public.contacts c where c.id = f.contact_id and c.wa_id like '55319776000%');
+$$;
+
+do $$
+declare
+  -- quarta-feira da semana passada, 13h de Brasília (as janelas de 8h a 20h valem em todos os toques)
+  t0 timestamptz := (date_trunc('week', now() at time zone 'America/Sao_Paulo') - interval '7 days' + interval '2 days 13 hours') at time zone 'America/Sao_Paulo';
+  a jsonb; b jsonb; c jsonb; d jsonb; e jsonb; v_r jsonb; v_m jsonb; v_f uuid; v_txt text; v_prox timestamptz;
+begin
+  perform set_config('request.jwt.claim.role', 'service_role', true);
+  update public.agente_config set ia_ligada = true where id = 1;
+  update public.app_settings set value = jsonb_set(value, '{enabled}', 'true') where key = 'agent';
+  update public.app_settings set value = value || '{"marketing_pausado": true}'::jsonb where key = 'followup';
+  -- isola o teste da fila real
+  update public.followup_fila set status = 'cancelado' where status in ('pendente', 'reservado');
+
+  -- --------------------------------------------------------------------------------------------- regras
+  perform pg_temp.chk6((select count(*) from public.followup_regras where ativo and codigo ~ '^REC_(PAG|COT)_T[1-3]$') = 6, 'regras: 6 toques REC ativos');
+  perform pg_temp.chk6(not exists (select 1 from public.followup_regras where ativo and codigo in ('F1', 'F2', 'F3', 'F4', 'PAG_20M', 'PAG_6H', 'PAG_24H', 'PAG_CHK', 'F2_AD3H')), 'regras: cadências antigas que disputavam o lead estão desligadas');
+  perform pg_temp.chk6((select array_agg(atraso_minutos order by codigo) from public.followup_regras where codigo like 'REC\_PAG\_%') = array[60, 1440, 2880], 'regras: pagamento em 1 h, 24 h e 48 h');
+
+  -- --------------------------------------------------------------------------------------------- A. aguardando pagamento
+  a := pg_temp.mk_pag('5531977600001', t0, 990601);
+  perform public.followup_agendar(t0 + interval '1 minute'); perform pg_temp.isola();
+  perform pg_temp.chk6((select count(*) from public.followup_fila where contact_id = (a ->> 'ct')::uuid and regra_codigo like 'REC\_PAG\_%') = 3, 'A: agendador cria T1, T2 e T3 do pagamento');
+  perform public.followup_agendar(t0 + interval '5 minutes'); perform pg_temp.isola();
+  perform pg_temp.chk6((select count(*) from public.followup_fila where contact_id = (a ->> 'ct')::uuid) = 3, 'A: agendador idempotente (um ciclo por pedido)');
+  perform pg_temp.chk6((select bool_and(ancora_em = t0) from public.followup_fila where contact_id = (a ->> 'ct')::uuid), 'A: âncora do ciclo = criação do link');
+  perform pg_temp.chk6(jsonb_array_length(public.followup_reservar('cadencia', 50, t0 + interval '30 minutes') -> 'itens') = 0, 'A: nada antes de 1 h');
+
+  v_r := public.followup_reservar('cadencia', 50, t0 + interval '61 minutes');
+  perform pg_temp.chk6(v_r #>> '{itens,0,regra}' = 'REC_PAG_T1', 'A: T1 reservado com 1 h');
+  v_f := (v_r #>> '{itens,0,fila_id}')::uuid;
+  v_m := public.followup_montar(v_f, t0 + interval '61 minutes');
+  v_txt := v_m ->> 'texto';
+  perform pg_temp.chk6(v_m ->> 'acao' = 'enviar' and v_m ->> 'via' = 'livre', 'A: T1 é texto livre (janela aberta)');
+  perform pg_temp.chk6(private.rec_palavras(v_txt) <= 40, 'A: T1 com até 40 palavras (' || private.rec_palavras(v_txt) || ')');
+  perform pg_temp.chk6(v_txt ilike '%1000 cartões de visita%' and v_txt ilike '%Praça Sete%' and v_txt ilike '%arte%' and v_txt ilike '%prazo%' and v_txt ilike '%pagamento%', 'A: T1 cita o produto exato, a arte aprovada, o balcão da Praça Sete e o diagnóstico');
+  perform pg_temp.chk6(v_txt like '%?' and v_txt !~ '[—–]' and v_txt !~* '(custo|margem|piso|sku|sv1200|fornecedor)', 'A: T1 termina em pergunta, sem travessão nem dado interno');
+  perform public.followup_resultado(v_f, true, 'livre', 'wamid.l6a1', null, false, t0 + interval '62 minutes');
+  perform pg_temp.chk6((select recuperacao_toque from public.orders where id = (a ->> 'ord')::uuid) = 1, 'A: pedido registra o toque 1');
+
+  -- cliente responde desconfiado: motivo_trava classificado no banco
+  insert into public.messages (conversation_id, wa_message_id, direction, type, body, created_at)
+  values ((a ->> 'cv')::uuid, 'l6a-desconf', 'in', 'text', 'é seguro pagar antes? vcs tem loja física?', t0 + interval '2 hours');
+  update public.conversations set last_inbound_at = t0 + interval '2 hours' where id = (a ->> 'cv')::uuid;
+  perform pg_temp.chk6((select motivo_trava from public.orders where id = (a ->> 'ord')::uuid) = 'desconfianca', 'A: motivo_trava = desconfianca pela última resposta');
+
+  v_r := public.followup_reservar('cadencia', 50, t0 + interval '24 hours 1 minute');
+  perform pg_temp.chk6(v_r #>> '{itens,0,regra}' = 'REC_PAG_T2', 'A: T2 com 24 h');
+  v_f := (v_r #>> '{itens,0,fila_id}')::uuid;
+  v_m := public.followup_montar(v_f, t0 + interval '24 hours 1 minute');
+  perform pg_temp.chk6(v_m ->> 'via' = 'livre' and v_m ->> 'texto' ilike '%Pix%' and v_m ->> 'texto' ilike '%2x sem juros%' and v_m ->> 'texto' ilike '%Rua Rio de Janeiro, 462%' and v_m ->> 'texto' ilike '%/pagar/teste990601%',
+                       'A: T2 reforça Pix/2x, responde a desconfiança com o balcão e leva o link');
+  perform public.followup_resultado(v_f, true, 'livre', 'wamid.l6a2', null, false, t0 + interval '24 hours 2 minutes');
+
+  -- anti-spam: outra proativa no dia do T3 empurra o T3 para o dia seguinte
+  insert into public.followup_fila (contact_id, conversation_id, regra_codigo, chave, agendado_para, status, enviado_em)
+  values ((a ->> 'ct')::uuid, (a ->> 'cv')::uuid, 'Q1', 'l6-outra-proativa', t0 + interval '46 hours', 'enviado', t0 + interval '46 hours');
+  v_r := public.followup_reservar('cadencia', 50, t0 + interval '48 hours 1 minute');
+  perform pg_temp.chk6(jsonb_array_length(v_r -> 'itens') = 0 and (select motivo from public.followup_fila where chave = 'REC_PAG_T3:' || (a ->> 'ord')) = 'adiado', 'A: 1 proativa por dia (proativas_hoje) adia o T3');
+  v_prox := (select agendado_para from public.followup_fila where chave = 'REC_PAG_T3:' || (a ->> 'ord'));
+  perform pg_temp.chk6(extract(hour from v_prox at time zone 'America/Sao_Paulo') = 8, 'A: T3 vai para as 8h do dia seguinte');
+  v_r := public.followup_reservar('cadencia', 50, v_prox + interval '1 minute');
+  perform pg_temp.chk6(v_r #>> '{itens,0,regra}' = 'REC_PAG_T3', 'A: T3 reservado no dia seguinte');
+  v_f := (v_r #>> '{itens,0,fila_id}')::uuid;
+  v_m := public.followup_montar(v_f, v_prox + interval '1 minute');
+  perform pg_temp.chk6(v_m ->> 'via' = 'template' and v_m ->> 'template' = 'pagamento_pendente' and jsonb_array_length(v_m -> 'params') = 3, 'A: T3 fora da janela usa o template UTILITY pagamento_pendente');
+  perform public.followup_resultado(v_f, true, 'template', 'wamid.l6a3', null, false, v_prox + interval '2 minutes');
+  perform pg_temp.chk6((select recuperacao_toque from public.orders where id = (a ->> 'ord')::uuid) = 3, 'A: pedido registra o toque 3');
+  perform public.followup_agendar(v_prox + interval '10 minutes'); perform pg_temp.isola();
+  perform pg_temp.chk6((select count(*) from public.followup_fila where contact_id = (a ->> 'ct')::uuid and regra_codigo like 'REC\_%' and status = 'enviado') = 3
+                       and not exists (select 1 from public.followup_fila where contact_id = (a ->> 'ct')::uuid and regra_codigo like 'REC\_%' and status = 'pendente'), 'A: para depois do 3º toque');
+
+  -- --------------------------------------------------------------------------------------------- B. opt-out imediato
+  b := pg_temp.mk_pag('5531977600002', t0, 990602);
+  perform public.followup_agendar(t0 + interval '1 minute'); perform pg_temp.isola();
+  update public.contacts set marketing_consent = 'opted_out', marketing_consent_at = now(), marketing_consent_source = 'whatsapp' where id = (b ->> 'ct')::uuid;
+  perform public.followup_reservar('cadencia', 50, t0 + interval '61 minutes');
+  perform pg_temp.chk6((select status || ':' || motivo from public.followup_fila where chave = 'REC_PAG_T1:' || (b ->> 'ord')) = 'cancelado:optout', 'B: opt-out cancela o toque na hora');
+  perform pg_temp.chk6(public.followup_montar((select id from public.followup_fila where chave = 'REC_PAG_T2:' || (b ->> 'ord')), t0 + interval '24 hours') ->> 'motivo' = 'optout', 'B: a montagem também barra opt-out');
+
+  -- --------------------------------------------------------------------------------------------- C. recusa cancela o ciclo
+  c := pg_temp.mk_pag('5531977600003', t0, 990603);
+  perform public.followup_agendar(t0 + interval '1 minute'); perform pg_temp.isola();
+  insert into public.messages (conversation_id, wa_message_id, direction, type, body, created_at)
+  values ((c ->> 'cv')::uuid, 'l6c-recusa', 'in', 'text', 'não quero mais, obrigado', t0 + interval '20 minutes');
+  perform pg_temp.chk6((select count(*) from public.followup_fila where contact_id = (c ->> 'ct')::uuid and status = 'cancelado' and motivo = 'cliente_recusou') = 3, 'C: recusa cancela os 3 toques');
+
+  -- --------------------------------------------------------------------------------------------- D. cotação que travou depois do preço
+  d := pg_temp.mk_cot('5531977600004', t0, 990604);
+  perform public.followup_agendar(t0 + interval '1 minute'); perform pg_temp.isola();
+  -- B e C já foram conferidos: tira o que sobrou deles da fila para a cotação rodar sozinha
+  update public.followup_fila set status = 'cancelado', motivo = 'teste_isolado' where contact_id in ((b ->> 'ct')::uuid, (c ->> 'ct')::uuid) and status = 'pendente';
+  perform pg_temp.chk6((select count(*) from public.followup_fila where contact_id = (d ->> 'ct')::uuid and regra_codigo like 'REC\_COT\_%') = 3, 'D: agendador cria T1, T2 e T3 da cotação');
+  perform pg_temp.chk6(not exists (select 1 from public.followup_fila where contact_id = (d ->> 'ct')::uuid and regra_codigo ~ '^Q[1-2]$'), 'D: Q1/Q2 não nascem depois do preço');
+  v_r := public.followup_reservar('cadencia', 50, t0 + interval '61 minutes');
+  v_f := (v_r #>> '{itens,0,fila_id}')::uuid;
+  v_m := public.followup_montar(v_f, t0 + interval '61 minutes');
+  v_txt := v_m ->> 'texto';
+  perform pg_temp.chk6(v_r #>> '{itens,0,regra}' = 'REC_COT_T1' and v_m ->> 'via' = 'livre' and v_txt ilike '%opção de entrada%' and v_txt ilike '%1000 cartões de visita%' and private.rec_palavras(v_txt) <= 40,
+                       'D: T1 diagnóstico com opção de entrada e produto exato, até 40 palavras');
+  perform public.followup_resultado(v_f, true, 'livre', 'wamid.l6d1', null, false, t0 + interval '62 minutes');
+  v_r := public.followup_reservar('cadencia', 50, t0 + interval '24 hours 1 minute');
+  v_f := (v_r #>> '{itens,0,fila_id}')::uuid;
+  v_m := public.followup_montar(v_f, t0 + interval '24 hours 1 minute');
+  perform pg_temp.chk6(v_r #>> '{itens,0,regra}' = 'REC_COT_T2' and v_m ->> 'via' = 'template' and v_m ->> 'template' = 'orcamento_lembrete_pedido' and jsonb_array_length(v_m -> 'params') = 6,
+                       'D: T2 fora da janela usa o template UTILITY orcamento_lembrete_pedido');
+  perform public.followup_resultado(v_f, true, 'template', 'wamid.l6d2', null, false, t0 + interval '24 hours 2 minutes');
+  v_r := public.followup_reservar('cadencia', 50, t0 + interval '48 hours 1 minute');
+  v_f := (v_r #>> '{itens,0,fila_id}')::uuid;
+  v_m := public.followup_montar(v_f, t0 + interval '48 hours 1 minute');
+  perform pg_temp.chk6(v_r #>> '{itens,0,regra}' = 'REC_COT_T3' and v_m ->> 'acao' = 'enviar', 'D: T3 sai com 48 h');
+  perform public.followup_resultado(v_f, true, 'template', 'wamid.l6d3', null, false, t0 + interval '48 hours 2 minutes');
+  perform pg_temp.chk6((private.rec_limpar_ciclo(t0 + interval '60 hours') ->> 'orcamentos')::int = 0, 'D: antes de 24 h do T3 nada vira perdido');
+  v_r := private.rec_limpar_ciclo(t0 + interval '73 hours');
+  perform pg_temp.chk6((select status || ':' || motivo_perda from public.orcamentos where id = (d ->> 'orc')::uuid) = 'perdido:sem_resposta_ciclo', 'D: 24 h sem resposta depois do T3: orçamento perdido (sem_resposta_ciclo)');
+  perform pg_temp.chk6((select status_lead || ':' || motivo_perda from public.contacts where id = (d ->> 'ct')::uuid) = 'perdido:sem_resposta_ciclo', 'D: contato vai para perdido com o mesmo motivo');
+
+  -- --------------------------------------------------------------------------------------------- E. sequência e nada retroativo
+  e := pg_temp.mk_pag('5531977600005', t0 - interval '5 hours', 990605);
+  perform public.followup_agendar(t0); perform pg_temp.isola();
+  perform pg_temp.chk6(not exists (select 1 from public.followup_fila where contact_id = (e ->> 'ct')::uuid), 'E: link antigo (5 h) não abre ciclo retroativo');
+  perform public.followup_agendar(t0 - interval '5 hours' + interval '1 minute'); perform pg_temp.isola();
+  update public.followup_fila set status = 'pulado', motivo = 'teste' where chave in ('REC_PAG_T1:' || (e ->> 'ord'), 'REC_PAG_T2:' || (e ->> 'ord'));
+  perform pg_temp.chk6(public.followup_montar((select id from public.followup_fila where chave = 'REC_PAG_T3:' || (e ->> 'ord')), t0 - interval '5 hours' + interval '48 hours 1 minute') ->> 'motivo' = 'sem_toque_2', 'E: T3 não sai sem o T2 enviado');
+  update public.followup_fila set status = 'enviado', enviado_em = t0 + interval '19 hours' where chave = 'REC_PAG_T2:' || (e ->> 'ord');
+  perform pg_temp.chk6(public.followup_montar((select id from public.followup_fila where chave = 'REC_PAG_T3:' || (e ->> 'ord')), t0 + interval '5 days') ->> 'motivo' = 'toque_atrasado', 'E: toque atrasado mais de 24 h é descartado');
+  perform pg_temp.chk6(public.followup_montar((select id from public.followup_fila where chave = 'REC_PAG_T1:' || (e ->> 'ord')), t0 - interval '5 hours' + interval '3 hours') ->> 'motivo' = 't1_fora_de_1a2h', 'E: T1 só entre 1 e 2 h depois do link');
+
+  -- --------------------------------------------------------------------------------------------- F. marketing_pausado e limite de 3
+  update public.templates_cache set category = 'MARKETING' where name = 'pagamento_pendente';
+  update public.followup_fila set status = 'pendente', enviado_em = null where chave = 'REC_PAG_T2:' || (e ->> 'ord');
+  update public.conversations set last_inbound_at = t0 - interval '3 days' where id = (e ->> 'cv')::uuid;
+  update public.followup_fila set status = 'enviado', enviado_em = t0 - interval '4 hours' where chave = 'REC_PAG_T1:' || (e ->> 'ord');
+  perform pg_temp.chk6(public.followup_montar((select id from public.followup_fila where chave = 'REC_PAG_T2:' || (e ->> 'ord')), t0 - interval '5 hours' + interval '24 hours 1 minute') ->> 'acao' = 'pular',
+                       'F: fora da janela só sai template UTILITY (marketing_pausado)');
+  update public.templates_cache set category = 'UTILITY' where name = 'pagamento_pendente';
+  insert into public.followup_fila (contact_id, conversation_id, regra_codigo, chave, agendado_para, status, enviado_em)
+  select (e ->> 'ct')::uuid, (e ->> 'cv')::uuid, x, 'l6-lim-' || x, t0 - interval '2 days', 'enviado', t0 - interval '2 days' from unnest(array['PAG_20M', 'PAG_6H']) x;
+  update public.conversations set last_inbound_at = t0 + interval '10 hours' where id = (e ->> 'cv')::uuid;
+  perform pg_temp.chk6(public.followup_montar((select id from public.followup_fila where chave = 'REC_PAG_T2:' || (e ->> 'ord')), t0 - interval '5 hours' + interval '24 hours 1 minute') ->> 'motivo' = 'limite_3_toques', 'F: no máximo 3 toques por lead em 7 dias (contando os antigos)');
+
+  -- --------------------------------------------------------------------------------------------- G. classificação do motivo da trava
+  perform pg_temp.chk6(private.rec_classificar_trava('tá caro, faz por menos?') = 'preco', 'G: preço');
+  perform pg_temp.chk6(private.rec_classificar_trava('fica pronto até sexta?') = 'prazo', 'G: prazo');
+  perform pg_temp.chk6(private.rec_classificar_trava('vcs fazem a arte? tenho só o logo') = 'arte', 'G: arte');
+  perform pg_temp.chk6(private.rec_classificar_trava('qual o frete pro Barreiro?') = 'frete', 'G: frete');
+  perform pg_temp.chk6(private.rec_classificar_trava('tenho medo de golpe') = 'desconfianca', 'G: desconfiança');
+  perform pg_temp.chk6(private.rec_classificar_trava('ok') is null, 'G: resposta neutra não classifica');
+  perform pg_temp.chk6(private.rec_classificar_trava('aceito, logo mais te mando o comprovante') is null, 'G: sem falso positivo (aceito, logo mais, comprovante)');
+
+  -- --------------------------------------------------------------------------------------------- H. regressão anti-spam (Lote 2): toque de hoje bloqueia a reativação manual
+  update public.followup_fila set enviado_em = now() where chave = 'REC_PAG_T1:' || (a ->> 'ord');
+  update public.conversations set last_inbound_at = now() - interval '1 hour' where id = (a ->> 'cv')::uuid;
+  perform pg_temp.chk6(public.reativacao_reservar(null, (a ->> 'cv')::uuid, null, 'livre') ->> 'motivo' = 'trava_diaria', 'H: toque REC de hoje conta em proativas_hoje (reativação manual recusada)');
+end $$;
+
+do $$
+declare v_f text; v_n int; v_t int;
+begin
+  select count(*), string_agg(case when not ok then n || ': ' || nome end, E'\n') into v_t, v_f from _t6;
+  select count(*) into v_n from _t6 where not ok;
+  if v_n > 0 then raise exception E'LOTE 6, TESTES FALHARAM (% de %):\n%', v_n, v_t, v_f; end if;
+  raise exception 'OK: lote 6, % testes passaram', v_t;
 end $$;
 rollback;
