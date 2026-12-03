@@ -1,7 +1,7 @@
 // Testes locais do checkout próprio (Node >= 22): npm run test:checkout
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { corpoPagamento, desfechoCartao, documentoValido, emailValido, lerEntrada, mensagemRecusa, pagouComJuros, TOKEN_CHECKOUT, urlCheckout } from '../supabase/functions/_shared/checkout.ts'
+import { corpoPagamento, desfechoCartao, documentoValido, emailTecnico, emailValido, lerEntrada, mensagemRecusa, pagouComJuros, resolverPagador, TOKEN_CHECKOUT, urlCheckout } from '../supabase/functions/_shared/checkout.ts'
 
 // URL e token
 assert.equal(urlCheckout('a'.repeat(32)), 'https://suagraficabh.com.br/pagar/' + 'a'.repeat(32))
@@ -52,6 +52,26 @@ assert.equal(card.issuer_id, 24)
 assert.equal(card.payer.identification.type, 'CNPJ')
 assert.equal(card.statement_descriptor, 'SUAGRAFICABH')
 assert.ok(!JSON.stringify(card).includes('custo'))
+
+// Lote 10: Pix liberado sem e-mail e sem CPF (e-mail técnico do pedido; identification só quando houver documento)
+assert.equal(emailTecnico('SG-0407'), 'pedido.sg0407@suagraficabh.com.br')
+assert.ok(emailValido(emailTecnico('SG-0407')))
+const semNada = resolverPagador('pix', { name: null, email: null, document: null }, 'SG-0407')
+assert.ok(semNada.ok && semNada.tecnico && semNada.pagador.email === 'pedido.sg0407@suagraficabh.com.br' && semNada.pagador.documento === null)
+const pixSemDoc = corpoPagamento({ ...base, pagador: (semNada as any).pagador, entrada: { ok: true, tipo: 'pix' } }) as Record<string, any>
+assert.equal(pixSemDoc.payment_method_id, 'pix')
+assert.equal(pixSemDoc.payer.identification, undefined, 'Pix sem documento não manda identification vazia')
+assert.equal(pixSemDoc.payer.email, 'pedido.sg0407@suagraficabh.com.br')
+assert.equal(pixSemDoc.transaction_amount, 236.8)
+const comCad = resolverPagador('pix', { name: 'Paulo Moreira', email: 'paulo@exemplo.com', document: '52998224725' }, 'SG-0407')
+assert.ok(comCad.ok && !comCad.tecnico && comCad.pagador.email === 'paulo@exemplo.com' && comCad.pagador.documento === '52998224725')
+const docRuim = resolverPagador('pix', { name: 'Ana', email: 'ruim', document: '123' }, 'SG-0001')
+assert.ok(docRuim.ok && docRuim.tecnico && docRuim.pagador.documento === null, 'dado inválido do cadastro não trava o Pix')
+// Cartão: usa o CPF do formulário do Mercado Pago quando o cadastro não tem; sem nenhum, recusa com mensagem clara
+const cartaoForm = resolverPagador('cartao', { name: 'Ana Souza', email: null, document: null }, 'SG-0001', { email: 'ana@x.com', identification: { type: 'CPF', number: '529.982.247-25' } })
+assert.ok(cartaoForm.ok && cartaoForm.pagador.documento === '52998224725' && cartaoForm.pagador.email === 'ana@x.com')
+const cartaoSem = resolverPagador('cartao', { name: 'Ana Souza', email: null, document: null }, 'SG-0001', null)
+assert.ok(!cartaoSem.ok && /CPF/.test(cartaoSem.mensagem))
 
 // Desfechos e mensagens
 assert.equal(desfechoCartao({ status: 'approved' }).status, 'approved')

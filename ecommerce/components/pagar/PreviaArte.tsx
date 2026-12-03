@@ -48,7 +48,7 @@ export function PreviaArte({ token, numero, previa, onAprovada }: { token: strin
         {previa.aprovada ? (
           <p className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[#0E8A3E]/10 px-4 text-sm font-black text-[#0E8A3E]"><CheckCircle2 className="h-5 w-5" aria-hidden />Arte aprovada. Finalize o pagamento abaixo.</p>
         ) : (
-          <button type="button" disabled={ocupado} onClick={() => void aprovar()} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-magenta px-4 text-base font-black text-white disabled:opacity-60">Aprovar arte e finalizar pedido</button>
+          <button type="button" disabled={ocupado} onClick={() => void aprovar()} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-magenta px-4 text-base font-black text-white disabled:opacity-60">Aprovar e ir para o pagamento</button>
         )}
         <a href={linkWhatsApp(`Olá! Preciso de um ajuste na arte do pedido ${numero} (versão ${previa.versao}).`)} target="_blank" rel="noopener" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border-2 border-black/15 px-4 text-sm font-bold hover:border-magenta/50"><MessageCircle className="h-5 w-5 text-[#25d366]" aria-hidden />Pedir ajuste no WhatsApp</a>
       </div>

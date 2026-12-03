@@ -8,7 +8,7 @@ import { API, formatReference, toCents } from '../_shared/mp.ts'
 import { mpConfig, webhookUrl } from '../_shared/mpconfig.ts'
 import { mpGet, registrarObjeto } from '../_shared/mppay.ts'
 import { lerPix } from '../_shared/mp-pix.ts'
-import { corpoPagamento, desfechoCartao, documentoValido, emailValido, lerEntrada, pagouComJuros, TOKEN_CHECKOUT } from '../_shared/checkout.ts'
+import { corpoPagamento, desfechoCartao, documentoValido, emailValido, lerEntrada, pagouComJuros, resolverPagador, TOKEN_CHECKOUT } from '../_shared/checkout.ts'
 
 type Pedido = { id: string; number: number; teste: boolean; payment_status: string; cancelado_em: string | null; excluido_em: string | null; contact_id: string; conversation_id: string | null; contacts: { name: string | null; email: string | null; document: string | null } | null }
 
@@ -75,8 +75,8 @@ Deno.serve(async (req) => {
     const { data: c } = await db.from('contacts').select('name, email, document').eq('id', o.contact_id).maybeSingle()
     o.contacts = c
   }
-  const c = o.contacts
-  if (!c || String(c.name ?? '').trim().length < 3 || !emailValido(c.email) || !documentoValido(c.document)) return erro(422, 'Faltam seus dados (nome, e-mail e CPF/CNPJ) para liberar o pagamento.', { faltam_dados: true })
+  // Lote 10: o Pix não exige mais e-mail nem CPF antes (dados da NF são pedidos depois do pagamento).
+  // O pagador é resolvido abaixo, já com a forma de pagamento conhecida.
 
   const { data: recusa, error: valErr } = await db.rpc('validar_antes_de_cobrar', { p_order: o.id })
   if (valErr) return erro(500, 'Não foi possível validar o pedido. Tente de novo.')
@@ -96,7 +96,9 @@ Deno.serve(async (req) => {
   const entrada = lerEntrada(b.form, maxParcelas)
   if (!entrada.ok) return erro(400, entrada.mensagem)
   const referencia = formatReference(o.number)
-  const pagador = { email: String(c.email), nome: String(c.name), documento: String(c.document) }
+  const quem = resolverPagador(entrada.tipo, o.contacts, referencia, b.form?.payer ?? null)
+  if (!quem.ok) return erro(400, quem.mensagem, { faltam_dados: true })
+  const pagador = quem.pagador
 
   // Pix já gerado e ainda válido para o mesmo valor: devolve o mesmo QR Code
   if (entrada.tipo === 'pix') {
@@ -150,7 +152,7 @@ Deno.serve(async (req) => {
 
   if (entrada.tipo === 'pix') {
     const pix = lerPix(p)
-    await evento(db, token, 'pix_gerado', { mp: String(p.id) })
+    await evento(db, token, 'pix_gerado', { mp: String(p.id), sem_email: quem.tecnico, sem_documento: !pagador.documento })
     if (!pix) {
       await alertar(db, o, `Pix do pedido ${referencia} foi criado no Mercado Pago, mas não veio o código copia e cola. Fale com o cliente.`, `chk_pix:${o.id}:${p.id}`)
       return erro(502, 'Não conseguimos gerar o Pix agora. Tente de novo ou pague no cartão.')

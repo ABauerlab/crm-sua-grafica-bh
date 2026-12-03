@@ -1,9 +1,15 @@
+'use client'
+import { useState } from 'react'
 import { MessageCircle } from 'lucide-react'
 import { brl, linkWhatsApp } from '@/lib/site'
 import { dataCurta, type Checkout } from '@/lib/pagar'
+import { DadosNota } from './DadosNota'
 
 /** Tela de pagamento confirmado: valor, forma de pagamento (com parcelas) e o que fazer com a arte. */
-export function Confirmado({ c }: { c: Checkout }) {
+export function Confirmado({ c, token, onSalvo }: { c: Checkout; token: string; onSalvo: () => void }) {
+  // Lote 10: o Pix saiu sem e-mail/CPF; a nota fiscal é pedida aqui, depois do pagamento confirmado
+  // (fica aberto depois de salvar para mostrar o "salvo")
+  const [faltaNota] = useState(c.faltando.length > 0)
   const parcelas = c.pagamento.parcelas_pagas ?? 1
   const semJuros = c.pagamento.parcelas_sem_juros ?? 2
   const metodo = c.pagamento.metodo_pago === 'pix' ? 'Pix' : parcelas > semJuros ? `Cartão de crédito em ${parcelas}x (com juros do Mercado Pago)` : parcelas > 1 ? `Cartão de crédito em ${parcelas}x de ${brl(Math.round((c.total / parcelas) * 100) / 100)} sem juros` : 'Cartão de crédito à vista'
@@ -34,6 +40,11 @@ export function Confirmado({ c }: { c: Checkout }) {
         <p className="mt-1 text-sm text-black/75">{passo}</p>
         <p className="mt-1 text-xs text-black/55">O prazo de produção conta a partir da aprovação da arte.</p>
       </div>
+      {faltaNota && (
+        <div className="mt-5 rounded-xl border-2 border-black/10 p-4">
+          <DadosNota token={token} c={c} onSalvo={onSalvo} posPagamento />
+        </div>
+      )}
       <a href={linkWhatsApp(msg)} target="_blank" rel="noopener" className="mt-5 inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#25d366] px-6 text-lg font-black text-white shadow-md hover:brightness-105">
         <MessageCircle className="h-6 w-6" aria-hidden />Falar com a gente no WhatsApp
       </a>

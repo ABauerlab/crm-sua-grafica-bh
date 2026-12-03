@@ -16,6 +16,9 @@ mp-webhook e mp-conferir continuam valendo (aviso duplicado é ignorado).
 - **Kill switch**: segredo `CHECKOUT_PROPRIO=false` faz o `mp-criar-link` voltar ao Checkout Pro. `CHECKOUT_BASE_URL` muda o domínio (padrão `https://suagraficabh.com.br`).
 - **Nada interno na resposta**: sem SKU, custo, piso, margem ou fornecedor. O valor nunca vem do navegador.
 
+## Lote 10 (03/12/2026): Pix sem atrito
+O Pix é gerado sem pedir e-mail nem CPF antes (e-mail técnico do pedido no payer quando o cadastro não tem; documento só se houver). Os dados da nota fiscal são opcionais antes do pagamento e pedidos na tela de sucesso (`checkout-dados`, ação `nota`, função `checkout_salvar_nota`). Cartão usa o CPF do titular que o formulário do Mercado Pago coleta. Bloco de confiança (CNPJ, ponto de retirada, arte aprovada antes, Mercado Pago) colado ao botão. Detalhes em `docs/agente/progresso.md`.
+
 ## Página
 - Topo escuro com logo e "Pagamento seguro"; banner (`ecommerce/public/banners/checkout-desktop.jpg` 1920x420 e `checkout-celular.jpg` 1080x620, gerados por `scripts/gerar-banner-checkout.cjs`).
 - Carregamento com a logo animada (círculos ciano, magenta e amarelo se encontrando), respeitando `prefers-reduced-motion`.
