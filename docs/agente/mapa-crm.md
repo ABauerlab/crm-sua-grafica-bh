@@ -483,3 +483,15 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 - Anon só executa: `loja_*`, `meta_evento_registrar`, `origem_sessao_registrar`, `origem_script_obter`. `v_funil_vendas_ia` com `security_invoker`.
 - CI: job `deploy-funcoes` + `scripts/funcoes-alteradas.ts` (segredos `SUPABASE_ACCESS_TOKEN` e `SUPABASE_PROJECT_REF`).
 - Teste: `supabase/tests/lote2_antispam_dez.sql`.
+
+### Lote 3 do plano de dezembro (02/12/2026, migrations `20261231000017` a `20261231000020`)
+- Fechamento HÍBRIDO: `orcamento_arte_primeiro` libera o PDF e o link quando o cliente confirma (`private.cliente_confirmou_pedido`, `private.msg_confirma_pedido`). Os motivos são `cliente_confirmou`, `aguardando_confirmacao` e `quer_ver_arte_antes` (`private.cliente_quer_ver_arte_antes`). `cerebro` ganha `apresentou`, `confirmou_pedido` e `quer_ver_arte_antes`.
+- `arte_sem_pagamento_abrir` liga o orçamento recente (24 h). Devolve `enviar_orcamento_primeiro` (sem PDF ou link e sem pedido para ver antes), `ja_pedido` ou `ja_na_fila`.
+- `agente_bloqueio` coloca a conversa em modo humano quando há pedido em `arte_sem_pagamento` ou `needs_human`.
+- `agente_execucoes.status` aceita `descartada`. `private.agente_rodada_reprocessar` reprocessa a última mensagem quando a rodada é descartada ou bloqueada. `agente_silencio_vigiar` reprocessa aos 150 s e alerta aos 15 min. Nova RPC `public.agente_rodada_reiniciar(p_execucao)` (service role), chamada pelo WF2 em "Zerar contadores da rodada".
+- `agente_tool_inicio` devolve `mensagem_nova`, `ja_enviado_na_rodada` e `limite_buscas` (3 por família de produto ou 6 no total). O despachar repassa `motivo` e `orientacao`.
+- `agente_saida_segura`: saudação única (`reapresentacao`).
+- `anuncios_produtos.familia` (o anúncio de cartões aponta para SV1200). `private.produto_familia`. `buscar_produto` (por cima de `private.buscar_produto_pre_lote3`) devolve `padrao_anuncio` e `troca_de_produto`.
+- `montar_orcamento` (por cima de `private.montar_orcamento_pre_lote3`) arredonda o cordão para o lote (`aviso_lote`, `quantidade_ajustada`) e usa a cotação com SKU (`frete_cotacoes.skus` e `orcamentos.frete_cotacao_id`).
+- n8n: WF2 (nó "Regra fechamento híbrido"), despachar, `gerar_pdf_orcamento` e `verificar_frete` (sem itens devolve `frete_a_partir_de_valor`).
+- Teste: `supabase/tests/lote3_laura_dez.sql`. As manobras do dono estão em `docs/agente/manobras-do-dono.md`.

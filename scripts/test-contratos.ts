@@ -270,7 +270,7 @@ const mP3e = readFileSync(join(raiz, 'supabase/migrations/20261231000005_arte_pr
 for (const marca of ['orcamento_arte_primeiro', 'arte_primeiro', "''novo'', ''cotando''", 'trava_de_lucro']) {
   if (!mP3e.includes(marca)) falhas.push(`migration da arte primeiro perdeu "${marca}"`)
 }
-if (!wf2.includes('ARTE PRIMEIRO, PAGAMENTO DEPOIS')) falhas.push('WF2 perdeu a regra ARTE PRIMEIRO, PAGAMENTO DEPOIS')
+if (!wf2.includes('FECHAMENTO HÍBRIDO')) falhas.push('WF2 perdeu a regra FECHAMENTO HÍBRIDO (Lote 3 de dezembro)')
 for (const f of ['GBH-FERRAMENTA-gerar_pdf_orcamento.json', 'GBH-FERRAMENTA-gerar_link_pagamento.json']) {
   if (!readFileSync(join(n8n, f), 'utf8').includes('orcamento_arte_primeiro')) falhas.push(`${f} precisa consultar orcamento_arte_primeiro`)
 }
@@ -305,6 +305,23 @@ for (const arq of ['src/features/orders/ReativarPagamentosPendentes.tsx', 'src/f
 }
 if (!readFileSync(join(raiz, 'src/features/orders/ReativarHoje.tsx'), 'utf8').includes('disabled={enviando || p.laura_hoje}')) falhas.push('Reativar de hoje: quem já recebeu follow-up da Laura hoje não pode ser marcado')
 if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.push('supabase/tests/lote2_antispam_dez.sql não existe')
+// Lote 3 do plano de dezembro: fechamento híbrido, pausa real, fim das rodadas mudas, buscas, saudação, anúncio, lote e frete
+{
+  const mDez3 = readFileSync(join(raiz, 'supabase/migrations/20261231000017_lote3_laura_fechamento_hibrido.sql'), 'utf8')
+  for (const marca of ['fechamento_hibrido', 'lote3_pausa_real', 'lote3_mensagem_nova', 'lote3_ja_enviado_na_rodada', 'lote3_limite_buscas', 'lote3_saudacao_unica',
+    'lote3_padrao_anuncio', 'lote3_troca_de_produto', 'lote3_lote_cordao', 'lote3_frete_cotacao', 'lote3_reprocessar', 'lote3_descartada', 'agente_rodada_reiniciar', 'agente_rodada_reprocessar', 'vigia_150s']) {
+    if (!mDez3.includes(marca)) falhas.push(`migration do Lote 3 de dezembro perdeu "${marca}"`)
+  }
+  for (const m of ['20261231000018_lote3_cordao_quantidade.sql', '20261231000019_lote3_quer_ver_arte.sql', '20261231000020_lote3_ajustes.sql']) {
+    if (!existsSync(join(raiz, 'supabase/migrations', m))) falhas.push(`migration ${m} não existe`)
+  }
+  if (!existsSync(join(raiz, 'supabase/tests/lote3_laura_dez.sql'))) falhas.push('supabase/tests/lote3_laura_dez.sql não existe')
+  if (!wf2.includes('rpc/agente_rodada_reiniciar')) falhas.push('WF2 precisa zerar a rodada por agente_rodada_reiniciar (sem PATCH direto)')
+  if (!wf2.includes('Regra fechamento híbrido')) falhas.push('WF2 perdeu o nó Regra fechamento híbrido')
+  if (!readFileSync(join(n8n, 'GBH-FERRAMENTA-despachar.json'), 'utf8').includes('g.orientacao')) falhas.push('despachar precisa repassar a orientação da guarda (limite_buscas, mensagem_nova)')
+  if (!readFileSync(join(n8n, 'GBH-FERRAMENTA-verificar_frete.json'), 'utf8').includes('frete_a_partir_de_valor')) falhas.push('verificar_frete sem itens precisa devolver só frete_a_partir_de_valor (estimativa)')
+  if (!readFileSync(join(n8n, 'GBH-FERRAMENTA-gerar_pdf_orcamento.json'), 'utf8').includes('FECHAMENTO HIBRIDO')) falhas.push('gerar_pdf_orcamento precisa do texto do fechamento híbrido')
+}
 // Deploy de Edge Functions pelo CI: _shared alterado publica quem importa (direta ou indiretamente)
 {
   const { funcoesParaPublicar } = await import('./funcoes-alteradas.ts')

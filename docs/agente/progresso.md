@@ -1,5 +1,26 @@
 # Progresso do agente de IA
 
+## 02/12/2026: Lote 3 do plano de dezembro (Laura: fechamento híbrido, pausa real, rodadas mudas, buscas, anúncio, lote e frete)
+Plano em `docs/agente/plano-dezembro.md`. As manobras do dono lidas nas conversas (Carlos, Ciro, Leo, Gabe, Filipe, Paula, Guilherme, Rafael Bispo e Wesley) estão em `docs/agente/manobras-do-dono.md`. As migrations `20261231000017` a `20261231000020` foram aplicadas em produção. O teste com rollback em `supabase/tests/lote3_laura_dez.sql` (Carlos, Ciro, Leo, Gabe e Filipe) deu OK. Os advisors não mostraram nada novo exposto.
+- **Fechamento HÍBRIDO (decisão do dono, substitui "arte primeiro"):** quando o cliente confirma, o PDF e o link saem juntos. A arte vem depois, no MESMO checkout. A Arte s/ Pagamento só é usada se o cliente pedir para ver a arte antes de pagar. Isso fica em `orcamento_arte_primeiro`, no `cerebro` e em `arte_sem_pagamento_abrir`, que liga o orçamento recente e não repete o pedido de material. "Vou mostrar aqui" (Ciro) conta como confirmação.
+- **Pausa real:** com pedido em `arte_sem_pagamento` ou com `needs_human`, `agente_bloqueio` coloca a conversa em modo humano.
+- **Sem rodada muda:** a rodada descartada ou bloqueada grava o status com o motivo e reprocessa a última mensagem. O vigia de silêncio reprocessa aos 150 s e só alerta aos 15 min. A nova tentativa do WF2 só acontece por preço ou promessa. Na mesma rodada não sai segundo orçamento, PDF nem link (Gabe). `mensagem_nova` aborta cedo (Carlos).
+- **Buscas e saudação:** no máximo 3 buscas por item (6 no total), com trava real no despachar. A apresentação acontece uma vez só por conversa.
+- **Anúncio e produto:** o anúncio de cartões aponta para SV1200 (`padrao_anuncio`). A troca crachá x credencial devolve `troca_de_produto`. O cordão é arredondado para o lote, com aviso (Filipe).
+- **Frete:** sem itens, a resposta é só "a partir de R$ X" (Leo). A cotação guarda os SKUs e o orçamento grava `frete_cotacao_id`.
+- **n8n publicado (activeVersionId == versionId):**
+  - WF2 `723b9b21`;
+  - despachar `e795820c`;
+  - gerar_pdf_orcamento `118fe97b`;
+  - verificar_frete `142ad11e`.
+
+  Os JSONs foram reexportados em `n8n/`.
+- **Gemini:** nenhum cenário rodado (regra do dono). A validação fica com a leitura de `/laura` e `agent_logs` nas próximas 48 h. A meta é p95 abaixo de 60 s e zero rodadas válidas sem resposta.
+- **Para o Lote 4:**
+  - upsell de acabamento (verniz localizado) e "milheiro mais barato";
+  - modelos a partir de 100 unidades;
+  - consulta ao vivo no fornecedor.
+
 ## 02/12/2026: Lote 2 do plano de dezembro (anti-spam, número do orçamento, segurança e deploy pelo CI)
 Plano em `docs/agente/plano-dezembro.md`. Migration `20261231000016_lote2_antispam_seguranca.sql` (aplicada em produção). Teste com rollback: `supabase/tests/lote2_antispam_dez.sql` (10/10 OK).
 - **Anti-spam global:** `reativacao_reservar` aplica `proativas_hoje` também em modo conversa (sem pedido): follow-up da Laura + reativação manual = no máximo 1 proativa por dia por contato (caso Ficou Nao/Gabe/Rodrigo, PAG_ das 08h + Reativar das 11h34). Uma reativação manual cancela os follow-ups `pendente` do dia daquele contato (`motivo = reativacao_manual_no_dia`), e `followup_reservar` já recusava depois. Opt-out continua imediato (`contato_bloqueado_proativo`). Na tela "Janela aberta", quem já recebeu follow-up da Laura hoje aparece, mas não pode ser marcado (nem por "Marcar todos").
