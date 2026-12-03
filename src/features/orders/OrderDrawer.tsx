@@ -6,7 +6,7 @@ import { SkuBadge } from '@/components/SkuBadge'
 import { StatusPedido } from './StatusPedido'
 import { ExcluirPedido } from './ExcluirPedido'
 import { ArtEtapas } from './ArtEtapas'
-import { ArtePreviaCheckout, ETAPAS_ARTE } from './ArtePreviaCheckout'
+import { ArtePreviaCheckout, podeSubirArte } from './ArtePreviaCheckout'
 import { PrazoCombinado } from './PrazoCombinado'
 import { MetodoPagamentoField, type MetodoEscolhido } from './MetodoPagamentoField'
 import { PixDiretoAcoes } from './PixDireto'
@@ -1005,7 +1005,7 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string; onC
         <>
         <SituacaoOrcamento order={order} />
         <div className="px-4 pt-2 empty:hidden"><NotaFiscalAviso order={order} /></div>
-        {ETAPAS_ARTE.includes(order.stage) && (
+        {podeSubirArte(order) && (
           <div className="mx-4 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border-2 border-brand-magenta/40 bg-brand-magenta/5 p-3">
             <div>
               <p className="text-sm font-black">Arte do cliente no checkout</p>
