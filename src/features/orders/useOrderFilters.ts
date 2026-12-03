@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { contactLabel } from '@/lib/format'
+import { casaBusca } from '@/lib/pedidos-hub'
 import { isStalled, pedidoTravado, TICKET_GRANDE, type KanbanSettings, type OrderCard } from '@/lib/orders'
 
 export interface OrderFilters {
@@ -75,7 +75,6 @@ function periodStart(p: OrderFilters['period'], now = new Date()): number {
 
 export function filterOrders(orders: OrderCard[], f: OrderFilters, now = Date.now()): OrderCard[] {
   const q = f.q.trim().toLowerCase()
-  const digits = q.replace(/\D/g, '')
   const start = periodStart(f.period)
   const min = f.minValue ? Number(f.minValue) : null
   const max = f.maxValue ? Number(f.maxValue) : null
@@ -83,13 +82,8 @@ export function filterOrders(orders: OrderCard[], f: OrderFilters, now = Date.no
   return orders.filter((o) => {
     if (start && new Date(o.created_at).getTime() < start) return false
     if (q) {
-      const hit =
-        contactLabel(o.contact).toLowerCase().includes(q) ||
-        o.title.toLowerCase().includes(q) ||
-        String(o.number) === q.replace('#', '') ||
-        (!!digits && o.contact.wa_id.includes(digits)) ||
-        o.items.some((i) => i.description.toLowerCase().includes(q))
-      if (!hit) return false
+      // Lote 9: mesma busca do Hub e do servidor (SG-0000, nº, cliente, telefone, produto, SKU e nº do pedido no fornecedor)
+      if (!casaBusca(o, q)) return false
     }
     if (f.origin === '__organico' ? !!o.origin_label || !!o.origin_ad_id : f.origin ? o.origin_label !== f.origin : false) return false
     if (product && !o.items.some((i) => i.description.toLowerCase().includes(product)) && !o.title.toLowerCase().includes(product)) return false
@@ -145,4 +139,43 @@ export function useEtapasOcultas() {
       }),
     reexibirTodas: () => setOcultas(new Set()),
   }
+}
+
+// ---------------------------------------------------------------- Lote 9: visão (funil) e ordenação salvas por usuário
+/** Preferência do Kanban guardada por usuário (chave com o id do usuário logado) neste navegador. */
+export function usePreferenciaUsuario<T extends string>(nome: string, userId: string | undefined, padrao: T, validos: readonly T[]) {
+  const chave = `sgbh.kanban.${nome}.${userId ?? 'anon'}`
+  const ler = (): T => {
+    try {
+      const v = localStorage.getItem(chave) as T | null
+      return v && validos.includes(v) ? v : padrao
+    } catch {
+      return padrao
+    }
+  }
+  const [valor, setValor] = useState<T>(ler)
+  // troca de usuário no mesmo navegador: relê a preferência dele
+  useEffect(() => setValor(ler()), [chave])
+  return [
+    valor,
+    (v: T) => {
+      setValor(v)
+      try {
+        localStorage.setItem(chave, v)
+      } catch {
+        /* sem armazenamento */
+      }
+    },
+  ] as const
+}
+
+/** Primeiro instante do período do filtro (para a carga no servidor), ou null para todo o período. */
+export function desdeDoPeriodo(p: OrderFilters['period'], now = new Date()): string | null {
+  const t = periodStart(p, now)
+  return t ? new Date(t).toISOString() : null
+}
+
+/** Filtros que só existem na tela (o servidor não conhece): com eles ativos, os KPIs contam os cards carregados. */
+export function temFiltroLocal(f: OrderFilters): boolean {
+  return !!(f.origin || f.product.trim() || f.minValue || f.maxValue || f.attendant || f.unread || f.stalledHours || f.travadosGrandes)
 }
