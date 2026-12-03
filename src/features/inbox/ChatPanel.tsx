@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/toast'
 import { useOrders } from '@/hooks/orders'
 import { useOrcamentosDoPedido } from '@/hooks/orcamentos'
 import { EnviarPdfDialog } from '@/features/orders/EnviarPdfDialog'
+import { PixDiretoAcoes } from '@/features/orders/PixDireto'
 import { useNotes, useQuickReplies } from '@/hooks/crm'
 import { useMessages } from '@/hooks/queries'
 import { useSetting } from '@/hooks/settings'
@@ -620,6 +621,9 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
                 <Link2 className="h-4 w-4 md:h-3.5 md:w-3.5" aria-hidden /> <span className="md:hidden">Link</span><span className="hidden md:inline">Link de pagamento</span>
               </button>
             </>
+          )}
+          {mode === 'reply' && openOrder && !['perdido', 'entregue', 'recompra'].includes(openOrder.stage) && (
+            <PixDiretoAcoes order={openOrder} total={openOrder.fin.total} />
           )}
         </div>
 

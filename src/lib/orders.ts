@@ -264,7 +264,8 @@ export const METODOS_PAGAMENTO = [
 ] as const
 export type MetodoPagamento = (typeof METODOS_PAGAMENTO)[number]['value']
 export const metodoValido = (m: string | null | undefined): m is MetodoPagamento => METODOS_PAGAMENTO.some((x) => x.value === m)
-export const metodoLabel = (m: string | null | undefined) => METODOS_PAGAMENTO.find((x) => x.value === m)?.label ?? (m === 'cartao' ? 'Cartão' : m || 'Não definido')
+export const metodoLabel = (m: string | null | undefined) =>
+  METODOS_PAGAMENTO.find((x) => x.value === m)?.label ?? (m === 'cartao' ? 'Cartão' : m === 'pix_direto' ? 'Pix direto (chave)' : m || 'Não definido')
 
 /**
  * Regra única de atraso (a mesma de public.pedido_esta_atrasado): só é atrasado o pedido que JÁ está em produção,
