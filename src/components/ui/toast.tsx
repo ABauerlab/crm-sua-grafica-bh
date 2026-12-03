@@ -22,14 +22,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[100] flex flex-col items-center gap-2 px-4" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[100] md:bottom-4 flex flex-col items-center gap-2 px-4" aria-live="polite">
         {items.map((t) => (
           <div
             key={t.id}
             role={t.kind === 'error' ? 'alert' : 'status'}
             className={cn(
               'pointer-events-auto flex max-w-md items-start gap-2 rounded-md px-3 py-2.5 text-sm font-medium shadow-lg',
-              t.kind === 'error' ? 'bg-destructive text-white' : 'bg-ink text-white',
+              t.kind === 'error' ? 'bg-destructive text-destructive-foreground' : 'bg-ink text-white',
             )}
           >
             {t.kind === 'error' ? <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan" aria-hidden />}

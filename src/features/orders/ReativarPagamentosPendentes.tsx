@@ -236,7 +236,7 @@ export function PainelJanelaFechada({ onFechar, excluirConversas }: { onFechar: 
                       {p.stage === 'cotando' && ` · ${formatBRL(p.total)}`}
                       {p.stage === 'perdido' && p.motivo_perda && ` · ${MOTIVO_PERDA[p.motivo_perda as MotivoPerda] ?? p.motivo_perda}`}
                     </p>
-                    {motivo && <p className="text-xs font-semibold text-amber-700">{motivo}</p>}
+                    {motivo && <p className="text-xs font-semibold text-muted-foreground">{motivo}</p>}
                     {!motivo && acao?.tipo === 'template' && <p className="truncate text-xs text-muted-foreground">{acao.rotulo}</p>}
                     {!motivo && acao?.tipo === 'livre' && <p className="truncate text-xs text-muted-foreground">Mensagem livre (janela de 24h aberta)</p>}
                     {r === 'erro' && <p className="text-xs font-semibold text-destructive">{motivos.get(p.order_id)}</p>}

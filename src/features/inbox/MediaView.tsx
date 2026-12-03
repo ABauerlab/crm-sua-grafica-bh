@@ -347,14 +347,14 @@ export function MiniaturaMidia({ message }: { message: Message }) {
         ) : !fonte ? (
           <span className="flex h-full items-center justify-center p-1 text-center text-[10px] text-muted-foreground">{erro ?? 'Indisponível'}</span>
         ) : message.type === 'video' ? (
-          <span className="flex h-full flex-col items-center justify-center gap-1 bg-ink/80 text-white">
+          <span className="flex h-full flex-col items-center justify-center gap-1 bg-black/70 text-white">
             <Play className="h-6 w-6" aria-hidden />
             <span className="text-[10px]">Vídeo</span>
           </span>
         ) : (
           <img src={fonte.url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
         )}
-        <span className="absolute inset-x-0 bottom-0 bg-ink/60 px-1 text-[10px] tabular text-white">{dataCurta(message.created_at)}</span>
+        <span className="absolute inset-x-0 bottom-0 bg-black/60 px-1 text-[10px] tabular text-white">{dataCurta(message.created_at)}</span>
       </button>
       {aberto && fonte && message.type !== 'video' && <Lightbox fonte={fonte} onFechar={() => setAberto(false)} />}
       {aberto && fonte && message.type === 'video' && (

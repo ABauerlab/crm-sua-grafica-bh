@@ -578,7 +578,7 @@ export function ChatPanel({ conversation }: { conversation: ConversationWithCont
         {/* Etiquetas: uma linha só, com rolagem lateral no celular (nada de 3 linhas de botões) */}
         <div className="flex items-center gap-1.5 overflow-x-auto px-3 pb-2 [scrollbar-width:none] md:flex-wrap md:px-4 md:pb-3 [&>*]:shrink-0 md:[&>*]:shrink">
           {openOrder && (
-            <Link to={`/kanban?pedido=${openOrder.id}`} className="order-first inline-flex min-h-9 items-center gap-1 rounded-full border bg-background px-3 text-xs font-semibold text-link underline md:order-last md:ml-auto md:rounded-sm md:px-2">
+            <Link to={`/kanban?pedido=${openOrder.id}`} className="order-first inline-flex min-h-11 items-center gap-1 rounded-full border bg-background md:min-h-9 px-3 text-xs font-semibold text-link underline md:order-last md:ml-auto md:rounded-sm md:px-2">
               Pedido #{openOrder.number}
             </Link>
           )}
@@ -586,7 +586,7 @@ export function ChatPanel({ conversation }: { conversation: ConversationWithCont
             onClick={() => updateConv.mutate({ needs_human: !conversation.needs_human })}
             aria-pressed={!!conversation.needs_human}
             className={cn(
-              'min-h-9 whitespace-nowrap rounded-full border px-3 text-xs font-semibold md:rounded-sm md:px-2',
+              'min-h-11 whitespace-nowrap rounded-full border px-3 text-xs font-semibold md:min-h-9 md:rounded-sm md:px-2',
               conversation.needs_human ? 'border-brand-red bg-brand-red text-white' : 'hidden bg-background text-muted-foreground hover:bg-secondary md:block',
             )}
           >
@@ -599,7 +599,7 @@ export function ChatPanel({ conversation }: { conversation: ConversationWithCont
                 key={l}
                 aria-pressed={!!on}
                 onClick={() => updateConv.mutate({ labels: on ? (conversation.labels ?? []).filter((x) => x !== l) : [...(conversation.labels ?? []), l] })}
-                className={cn('min-h-9 whitespace-nowrap rounded-full border px-3 text-xs font-medium md:rounded-sm md:px-2', on ? 'border-brand-cyan bg-brand-cyan/20 font-bold text-ink' : 'bg-background text-muted-foreground hover:bg-secondary')}
+                className={cn('min-h-11 whitespace-nowrap rounded-full border px-3 text-xs font-medium md:min-h-9 md:rounded-sm md:px-2', on ? 'border-brand-cyan bg-brand-cyan/20 font-bold text-ink' : 'bg-background text-muted-foreground hover:bg-secondary')}
               >
                 {l}
               </button>

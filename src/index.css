@@ -23,30 +23,77 @@
     --brand-red-rgb: 227 6 30;
     --brand-gray-rgb: 167 167 167;
 
-    /* Tokens semânticos (HSL para o Tailwind). Ação principal = ciano com texto preto (contraste 6:1). */
-    --background: 0 0% 100%;
+    /* Tokens semânticos do tema CLARO (Lote 12). HSL para o Tailwind.
+       Fundo do app #F5F6F8, superfícies brancas, borda de 1 px e raio de 14 px nos cards.
+       Ação principal = ciano da marca com texto preto (contraste 6:1). */
+    --background: 220 14% 97%;
     --foreground: 0 0% 9%;
     --card: 0 0% 100%;
     --card-foreground: 0 0% 9%;
+    --elevated: 0 0% 100%;
     --primary: 193 100% 42%;
     --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 96%;
+    --secondary: 220 14% 94%;
     --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 36%;
+    --muted: 220 14% 94%;
+    --muted-foreground: 220 9% 36%;
     --accent: 193 100% 94%;
     --accent-foreground: 233 63% 25%;
     --destructive: 354 95% 45%;
     --destructive-foreground: 0 0% 100%;
     --success: 143 82% 30%;
     --warning: 50 100% 50%;
-    --border: 0 0% 88%;
-    --input: 0 0% 78%;
+    --border: 220 13% 88%;
+    --input: 220 10% 78%;
     --ring: 233 63% 33%;
     --link: 233 63% 33%;
     --sidebar: 0 0% 9%;
     --sidebar-foreground: 0 0% 92%;
-    --radius: 0.375rem;
+    --overlay: 220 30% 4%;
+    --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+    --radius: 0.875rem;
+    --radius-md: 0.625rem;
+    --radius-sm: 0.375rem;
+    --bottom-nav-h: 4rem;
+    color-scheme: light;
+  }
+
+  /* Tema ESCURO: fundo #0B0D12, superfícies #13161F, texto claro e cores da marca
+     em versões de apoio do brandbook (vermelho #FF3B30, verde #00C853) para manter AA. */
+  .dark {
+    --brand-ink-rgb: 232 234 240;
+    --brand-red-rgb: 255 59 48;
+    --brand-green-rgb: 0 200 83;
+    --brand-blue-rgb: 123 138 240;
+    --brand-magenta-rgb: 255 61 158;
+    --brand-cyan-rgb: 0 176 226;
+
+    --background: 225 24% 6%;
+    --foreground: 220 20% 93%;
+    --card: 225 24% 10%;
+    --card-foreground: 220 20% 93%;
+    --elevated: 225 22% 13%;
+    --primary: 193 100% 44%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 225 20% 15%;
+    --secondary-foreground: 220 20% 93%;
+    --muted: 225 20% 15%;
+    --muted-foreground: 220 10% 68%;
+    --accent: 193 60% 16%;
+    --accent-foreground: 193 90% 78%;
+    --destructive: 3 100% 59%;
+    --destructive-foreground: 225 24% 6%;
+    --success: 145 100% 39%;
+    --warning: 50 100% 50%;
+    --border: 225 16% 19%;
+    --input: 225 13% 28%;
+    --ring: 193 100% 55%;
+    --link: 193 90% 62%;
+    --sidebar: 225 26% 4%;
+    --sidebar-foreground: 220 15% 88%;
+    --overlay: 0 0% 0%;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+    color-scheme: dark;
   }
   * { @apply border-border; }
   html { font-optical-sizing: auto; }
@@ -66,4 +113,60 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
+}
+
+@layer components {
+  /* Superfície padrão (card) com borda sutil e sombra leve; no escuro, só borda. */
+  .surface { @apply rounded-lg border bg-card text-card-foreground; box-shadow: var(--shadow-card); }
+
+  /* Tabela larga vira cartões empilhados abaixo de 768 px (Lote 12).
+     Uso: <table className="tabela-cards"> e cada <td data-rotulo="Cliente">. */
+  @media (max-width: 767px) {
+    .tabela-cards, .tabela-cards tbody, .tabela-cards tr, .tabela-cards td { display: block; width: 100%; }
+    .tabela-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .tabela-cards tr {
+      @apply mb-2.5 rounded-lg border bg-card px-3 py-2;
+      box-shadow: var(--shadow-card);
+    }
+    .tabela-cards td { @apply flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-0 px-0 py-1 text-right; max-width: none; }
+    .tabela-cards td[data-rotulo]::before {
+      content: attr(data-rotulo);
+      @apply shrink-0 text-left text-xs font-medium text-muted-foreground;
+    }
+    .tabela-cards td:not([data-rotulo]) { @apply justify-start text-left; }
+    .tabela-cards td:empty { display: none; }
+  }
+}
+
+@layer utilities {
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+  .pt-safe { padding-top: env(safe-area-inset-top); }
+  .h-dvh-full { height: 100vh; height: 100dvh; }
+  .snap-colunas { scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  .snap-coluna { scroll-snap-align: start; scroll-snap-stop: always; }
+}
+
+/* Tema escuro: as cores sólidas da marca ficam mais claras para o texto ler bem no fundo escuro.
+   Onde a cor vira FUNDO sólido com texto branco, o texto passa a escuro (contraste AA). */
+.dark :is(.bg-brand-red, .bg-brand-green, .bg-brand-blue, .bg-brand-magenta, .bg-brand-cyan, .bg-ink, .bg-destructive).text-white { color: hsl(225 24% 6%); }
+.dark .bg-brand-yellow { color: #171717; }
+
+/* Modal/folha (Lote 12): a fileira final de botões fica presa ao rodapé da área rolável. */
+[data-modal-corpo] > .flex.justify-end:last-child,
+[data-modal-corpo] > form > .flex.justify-end:last-child,
+[data-modal-corpo] > div > .flex.justify-end:last-child {
+  position: sticky;
+  bottom: calc(-1.25rem - env(safe-area-inset-bottom));
+  z-index: 1;
+  margin-left: -1.25rem;
+  margin-right: -1.25rem;
+  margin-bottom: calc(-1.25rem - env(safe-area-inset-bottom));
+  padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-top: 1px solid hsl(var(--border));
+  background: hsl(var(--elevated));
+}
+
+/* Links dentro dos cartões das tabelas no celular ganham área de toque de 44 px. */
+@media (max-width: 767px) {
+  .tabela-cards td > a, .tabela-cards td > span > a { display: inline-flex; min-height: 44px; align-items: center; }
 }

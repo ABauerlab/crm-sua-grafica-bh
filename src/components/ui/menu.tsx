@@ -7,7 +7,7 @@ export const MenuTrigger = M.Trigger
 
 export const MenuContent = forwardRef<ElementRef<typeof M.Content>, ComponentPropsWithoutRef<typeof M.Content>>(({ className, sideOffset = 4, ...p }, ref) => (
   <M.Portal>
-    <M.Content ref={ref} sideOffset={sideOffset} className={cn('z-[80] min-w-48 rounded-md border bg-background p-1 shadow-lg', className)} {...p} />
+    <M.Content ref={ref} sideOffset={sideOffset} className={cn('z-[80] min-w-48 rounded-md border bg-elevated p-1 text-foreground shadow-xl', className)} {...p} />
   </M.Portal>
 ))
 MenuContent.displayName = 'MenuContent'

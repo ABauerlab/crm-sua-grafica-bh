@@ -10,8 +10,25 @@
     <meta name="apple-mobile-web-app-title" content="Sua Gráfica" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="format-detection" content="telephone=no" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#171717" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F5F6F8" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Tema (Lote 12): aplicado antes da primeira pintura para não piscar. Mesma chave de src/lib/theme.ts -->
+    <script>
+      (function () {
+        try {
+          var p = localStorage.getItem('sgbh.tema');
+          if (p !== 'claro' && p !== 'escuro') p = 'sistema';
+          var d = p === 'escuro' || (p === 'sistema' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var r = document.documentElement;
+          if (d) r.classList.add('dark');
+          r.style.colorScheme = d ? 'dark' : 'light';
+          r.setAttribute('data-tema', p);
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', d ? '#0B0D12' : '#F5F6F8');
+        } catch (e) {}
+      })();
+    </script>
     <title>Sua Gráfica BH | CRM</title>
     <meta name="description" content="Atendimento, pedidos e vendas da Sua Gráfica BH em um só lugar." />
     <meta property="og:title" content="Sua Gráfica BH | CRM" />

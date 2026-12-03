@@ -257,7 +257,7 @@ function TestNumbersTab() {
           {(audit.data ?? []).map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 p-2.5">
               <span>{new Date(a.em).toLocaleString('pt-BR')} · {a.operador_nome ?? 'operador'} · {a.telefone}</span>
-              <span className={a.resultado === 'ok' ? 'text-emerald-700' : 'text-red-700'}>{a.resultado === 'ok' ? 'apagado' : a.resultado === 'recusado_pedido_pago' ? 'recusado: pedido pago' : 'recusado: não é número de teste'}</span>
+              <span className={a.resultado === 'ok' ? 'text-brand-green' : 'text-brand-red'}>{a.resultado === 'ok' ? 'apagado' : a.resultado === 'recusado_pedido_pago' ? 'recusado: pedido pago' : 'recusado: não é número de teste'}</span>
             </li>
           ))}
           {(audit.data ?? []).length === 0 && <li className="p-3 text-muted-foreground">Nenhum uso registrado.</li>}

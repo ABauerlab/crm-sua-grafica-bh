@@ -49,7 +49,7 @@ export function ConversationList() {
               key={f.value}
               onClick={() => setFilter(f.value)}
               aria-pressed={filter === f.value}
-              className={cn('min-h-9 rounded-sm px-2.5 text-xs font-bold', filter === f.value ? 'bg-ink text-white' : 'bg-secondary text-muted-foreground hover:bg-secondary/70')}
+              className={cn('min-h-11 min-w-11 rounded-md px-3 text-xs font-bold md:min-h-9 md:min-w-0 md:px-2.5', filter === f.value ? 'bg-ink text-white' : 'bg-secondary text-muted-foreground hover:bg-secondary/70')}
             >
               {f.label}
             </button>

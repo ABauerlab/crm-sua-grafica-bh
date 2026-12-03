@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/toast'
 import { useSetting } from '@/hooks/settings'
 import { invokeFunction } from '@/lib/api'
-import { BRAND, SERIES } from '@/lib/brand'
+import { SERIES } from '@/lib/brand'
 import { groupCampaigns, goalState, metrics, type GoalState, type ManualSpend, type Metrics } from '@/lib/campaigns'
 import { formatBRL, formatBRLCompact, formatNumber, formatPct, parseMoney } from '@/lib/money'
 import { supabase } from '@/lib/supabase'
@@ -216,10 +216,10 @@ function CampanhasPainel() {
                 <div role="img" aria-label="Gráfico de barras comparando investimento e faturamento por campanha" className="mt-3 h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chart} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke="#ececec" vertical={false} />
-                      <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#525252' }} tickLine={false} axisLine={{ stroke: '#d4d4d4' }} />
-                      <YAxis tick={{ fontSize: 12, fill: '#525252' }} tickLine={false} axisLine={false} tickFormatter={formatBRLCompact} width={76} />
-                      <Tooltip contentStyle={{ border: '1px solid #e0e0e0', borderRadius: 6, boxShadow: 'none', fontSize: 12, color: BRAND.ink }} cursor={{ fill: '#f5f5f5' }} formatter={(v) => formatBRL(Number(v))} />
+                      <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} tickLine={false} axisLine={{ stroke: 'hsl(var(--input))' }} />
+                      <YAxis tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} tickLine={false} axisLine={false} tickFormatter={formatBRLCompact} width={76} />
+                      <Tooltip contentStyle={{ border: '1px solid hsl(var(--border))', borderRadius: 10, boxShadow: 'none', fontSize: 12, color: 'hsl(var(--foreground))', background: 'hsl(var(--elevated))' }} cursor={{ fill: 'hsl(var(--secondary))' }} formatter={(v) => formatBRL(Number(v))} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
                       <Bar dataKey="Investimento" fill={SERIES[1]} radius={[4, 4, 0, 0]} />
                       <Bar dataKey="Faturamento" fill={SERIES[0]} radius={[4, 4, 0, 0]} />
@@ -232,11 +232,11 @@ function CampanhasPainel() {
                 <div role="img" aria-label="Gráfico de barras com conversas, orçamentos e vendas" className="mt-3 h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={funnel} layout="vertical" margin={{ top: 0, right: 32, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke="#ececec" horizontal={false} />
-                      <XAxis type="number" tick={{ fontSize: 12, fill: '#525252' }} tickLine={false} axisLine={false} allowDecimals={false} />
-                      <YAxis type="category" dataKey="etapa" tick={{ fontSize: 12, fill: '#525252' }} tickLine={false} axisLine={false} width={130} />
-                      <Tooltip contentStyle={{ border: '1px solid #e0e0e0', borderRadius: 6, boxShadow: 'none', fontSize: 12 }} cursor={{ fill: '#f5f5f5' }} />
-                      <Bar dataKey="Total" fill={SERIES[0]} radius={[0, 4, 4, 0]} barSize={18} label={{ position: 'right', fontSize: 12, fill: BRAND.ink }} />
+                      <CartesianGrid stroke="hsl(var(--border))" horizontal={false} />
+                      <XAxis type="number" tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} tickLine={false} axisLine={false} allowDecimals={false} />
+                      <YAxis type="category" dataKey="etapa" tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} tickLine={false} axisLine={false} width={130} />
+                      <Tooltip contentStyle={{ border: '1px solid hsl(var(--border))', borderRadius: 10, boxShadow: 'none', fontSize: 12, color: 'hsl(var(--foreground))', background: 'hsl(var(--elevated))' }} cursor={{ fill: 'hsl(var(--secondary))' }} />
+                      <Bar dataKey="Total" fill={SERIES[0]} radius={[0, 4, 4, 0]} barSize={18} label={{ position: 'right', fontSize: 12, fill: 'hsl(var(--foreground))' }} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

@@ -204,6 +204,7 @@ Checkout de 22/11 a 02/12: **43 pedidos abriram, 15 salvaram os dados, 14 gerara
 - Tokens CSS/Tailwind (escuro `#0B0D12`/`#13161F`, borda 1px; claro `#F5F6F8`, raio 14–16 px), ciano da marca como primária e cores semânticas só em badges. Alternância de tema no rodapé da sidebar, salva por usuário.
 - Aplicado a `/painel` (KPIs `tabular-nums`, barra Anúncio×Direto, área com tooltip, Ctrl+K), `/conversas`, `/pedidos` (stepper e "Próximo passo") e `/kanban`, depois ao checkout e ao PDF.
 - **Depende do Brandkit** (conectar a conta certa do Drive). Nenhuma regra de negócio muda.
+- **Concluído em 03/12/2026** (Brandkit enviado pelo dono na conversa; o Drive conectado não tem a pasta). Detalhes em `docs/agente/progresso.md`. Com ele, os 12 lotes do Plano Dezembro estão concluídos.
 
 ### Transversal (entra no Lote 2): deploy de Edge Functions pelo CI
 - Job em `.github/workflows/gate.yml` no push à `main`: detecta `supabase/functions/<nome>/**` alterado e roda `supabase functions deploy <nome>` (o `config.toml` já fixa `verify_jwt`).

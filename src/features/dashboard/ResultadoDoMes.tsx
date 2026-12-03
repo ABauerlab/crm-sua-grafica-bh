@@ -22,7 +22,7 @@ export function ResultadoDoMes() {
       return data as { pedidos: { lucro: number }; manual: { receitas: number; despesas: number }; resultado: number }
     },
   })
-  if (!admin || !data) return null
+  if (!admin || !data?.pedidos || !data.manual) return null
   return (
     <section aria-label="Resultado do mês" className="rounded-md border bg-card p-4">
       <div className="mb-2 flex items-baseline justify-between gap-2">

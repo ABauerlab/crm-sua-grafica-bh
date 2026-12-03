@@ -569,5 +569,74 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   }
   if (!readFileSync(join(raiz, 'src/features/inbox/MessageBubble.tsx'), 'utf8').includes('<Destacado')) falhas.push('a busca precisa destacar o trecho no balão da mensagem')
 }
+// Lote 12 (dezembro): design system claro/escuro, navegação mobile e preservação dos Lotes 1 a 11
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const css = ler('src/index.css')
+  const tw = ler('tailwind.config.js')
+  const html = ler('index.html')
+  const tema = ler('src/lib/theme.ts')
+  const layout = ler('src/components/Layout.tsx')
+  const toggle = ler('src/components/ThemeToggle.tsx')
+  const sheet = ler('src/components/ui/sheet.tsx')
+  // tokens semânticos nos dois temas
+  if (!/darkMode:\s*'class'/.test(tw)) falhas.push("Lote 12: tailwind precisa de darkMode: 'class'")
+  for (const t of ['elevated', 'overlay']) if (!tw.includes(`${t}:`)) falhas.push(`Lote 12: tailwind perdeu o token ${t}`)
+  const escuro = css.slice(css.indexOf('.dark {'))
+  if (!css.includes('.dark {')) falhas.push('Lote 12: index.css sem o bloco .dark')
+  for (const tk of ['--background', '--foreground', '--card', '--elevated', '--primary', '--secondary', '--muted-foreground', '--border', '--input', '--ring', '--destructive', '--success', '--warning', '--sidebar', '--overlay']) {
+    if (!css.includes(`${tk}:`)) falhas.push(`Lote 12: token ${tk} sumiu do tema claro`)
+    if (!escuro.includes(`${tk}:`)) falhas.push(`Lote 12: token ${tk} sumiu do tema escuro`)
+  }
+  if (!css.includes('--background: 220 14% 97%')) falhas.push('Lote 12: fundo claro deve ser #F5F6F8')
+  if (!escuro.includes('--background: 225 24% 6%') || !escuro.includes('--card: 225 24% 10%')) falhas.push('Lote 12: fundo escuro #0B0D12 e superfície #13161F')
+  for (const cor of ['--brand-cyan: #00a6d6', '--brand-magenta: #e6007e', '--brand-yellow: #ffd500', '--brand-ink: #171717']) if (!css.includes(cor)) falhas.push(`Lote 12: paleta oficial do Brandkit perdeu ${cor}`)
+  if (!css.includes("input:not([type='checkbox']):not([type='radio']), select, textarea { font-size: 16px !important; }")) falhas.push('Lote 12: campos com 16 px no celular (sem zoom no iPhone)')
+  // sem cores fora da paleta (laranja, âmbar etc.) nas telas do CRM
+  const telas: string[] = []
+  const varrer = (d: string) => { for (const e of readdirSync(join(raiz, d), { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) varrer(p); else if (/\.tsx?$/.test(e.name)) telas.push(p) } }
+  varrer('src')
+  for (const f of telas) {
+    const m = ler(f).match(/\b(?:bg|text|border|ring)-(?:amber|orange|emerald|rose|violet|zinc|sky|slate|lime|fuchsia)-\d{2,3}\b/)
+    if (m) falhas.push(`Lote 12: ${f} usa cor fora da paleta (${m[0]}); use os tokens da marca`)
+  }
+  // tema aplicado antes da renderização, salvo no navegador
+  if (!tema.includes("THEME_STORAGE_KEY = 'sgbh.tema'")) falhas.push('Lote 12: a chave do tema é sgbh.tema')
+  for (const p of ["'claro'", "'escuro'", "'sistema'", 'prefers-color-scheme: dark', 'localStorage.setItem(THEME_STORAGE_KEY']) if (!tema.includes(p)) falhas.push(`Lote 12: theme.ts perdeu ${p}`)
+  const scriptTema = html.indexOf("localStorage.getItem('sgbh.tema')")
+  if (scriptTema < 0 || scriptTema > html.indexOf('/src/main.tsx')) falhas.push('Lote 12: o script do tema precisa rodar no <head> antes do app (sem flash)')
+  if (!html.includes('viewport-fit=cover')) falhas.push('Lote 12: viewport-fit=cover para a área segura do iPhone')
+  // alternador no desktop (sidebar), no menu da conta e no celular (menu Mais)
+  if ((layout.match(/<ThemeToggle/g) ?? []).length < 3) falhas.push('Lote 12: alternador de tema na sidebar, no menu da conta e no menu Mais do celular')
+  for (const p of ['role="radiogroup"', 'aria-checked={ativo}', "'Claro'", "'Escuro'", "'Sistema'", 'min-h-11']) if (!toggle.includes(p)) falhas.push(`Lote 12: ThemeToggle perdeu ${p}`)
+  // logo oficial adaptado ao fundo
+  const logo = ler('src/components/brand/Logo.tsx')
+  if (!logo.includes("onDark ? 'text-white' : 'text-ink'") || !logo.includes('®')) falhas.push('Lote 12: logo horizontal do Brandkit (BH® e versão para fundo escuro)')
+  // navegação inferior na zona do polegar
+  for (const rota of ["to: '/inbox'", "to: '/kanban'", "to: '/pedidos'", "to: '/financeiro'"]) if (!layout.includes(rota)) falhas.push(`Lote 12: barra inferior perdeu ${rota}`)
+  for (const p of ['aria-label="Navegação rápida"', 'pb-safe', 'h-16', 'Mais', 'md:hidden', 'aria-label="Fechar menu"']) if (!layout.includes(p)) falhas.push(`Lote 12: navegação mobile perdeu ${p}`)
+  if (!css.includes('.pb-safe { padding-bottom: env(safe-area-inset-bottom); }')) falhas.push('Lote 12: utilitário pb-safe (área segura)')
+  // gavetas e modais em tela cheia/folha no celular, com fechar visível e ação presa ao rodapé
+  for (const p of ['h-dvh-full', 'pt-safe', 'pb-safe', 'aria-label="Fechar"', 'data-modal-corpo', 'rounded-t-2xl', 'overflow-y-auto']) if (!sheet.includes(p)) falhas.push(`Lote 12: Sheet/Modal perdeu ${p}`)
+  if (!css.includes('[data-modal-corpo] > .flex.justify-end:last-child') || !css.includes('position: sticky')) falhas.push('Lote 12: botões finais do modal presos ao rodapé')
+  if (!css.includes('height: 100dvh')) falhas.push('Lote 12: altura 100dvh no celular')
+  // tabelas largas viram cartões abaixo de 768 px
+  if (!css.includes('.tabela-cards') || !css.includes('content: attr(data-rotulo)')) falhas.push('Lote 12: CSS tabela-cards')
+  for (const f of ['src/pages/Orders.tsx', 'src/pages/Payments.tsx']) {
+    const s = ler(f)
+    if (!s.includes('tabela-cards')) falhas.push(`Lote 12: ${f} sem tabela responsiva em cartões`)
+    if (/className="w-full min-w-\[/.test(s)) falhas.push(`Lote 12: ${f} com largura mínima fixa no celular (use md:min-w-...)`)
+    if (!s.includes('data-rotulo="Cliente"')) falhas.push(`Lote 12: ${f} sem rótulos nas células dos cartões`)
+  }
+  // checkout público sempre claro
+  if (!ler('ecommerce/app/globals.css').includes(':root { color-scheme: light; }')) falhas.push('Lote 12: a loja e o /pagar ficam em tema claro')
+  if (!ler('ecommerce/app/pagar/[token]/page.tsx').includes("colorScheme: 'light'")) falhas.push('Lote 12: /pagar/<token> sempre em tema claro')
+  // preservação dos Lotes 6 a 11
+  const card = ler('src/features/orders/OrderCardView.tsx')
+  for (const p of ['Travou: ', 'Toque {order.recuperacao_toque}/3', '<JanelaBadge']) if (!card.includes(p)) falhas.push(`Lote 12 quebrou o card do Kanban: ${p}`)
+  if (!ler('src/hooks/kanban.ts').includes("rpc('kanban_pedidos'")) falhas.push('Lote 12 quebrou a carga server-side do Kanban (Lote 9)')
+  if (!ler('src/pages/Orders.tsx').includes('<JanelaBadge')) falhas.push('Lote 12 quebrou o badge de janela no Hub /pedidos (Lote 8)')
+  if (!ler('src/features/inbox/ChatPanel.tsx').includes('<PixDiretoAcoes')) falhas.push('Lote 12 quebrou o Pix direto (Lote 7)')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

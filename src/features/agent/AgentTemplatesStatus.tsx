@@ -4,12 +4,12 @@ import { AGENT_TEMPLATES } from '@/lib/agent-templates'
 import { cn } from '@/lib/utils'
 
 const STATUS: Record<string, { label: string; className: string }> = {
-  APPROVED: { label: 'Aprovado', className: 'bg-emerald-100 text-emerald-800' },
-  PENDING: { label: 'Em análise', className: 'bg-amber-100 text-amber-800' },
-  IN_APPEAL: { label: 'Em recurso', className: 'bg-amber-100 text-amber-800' },
-  REJECTED: { label: 'Rejeitado', className: 'bg-rose-100 text-rose-800' },
-  PAUSED: { label: 'Pausado', className: 'bg-orange-100 text-orange-800' },
-  DISABLED: { label: 'Desativado', className: 'bg-zinc-200 text-zinc-700' },
+  APPROVED: { label: 'Aprovado', className: 'bg-brand-green/10 text-brand-green' },
+  PENDING: { label: 'Em análise', className: 'bg-brand-yellow/30 text-ink' },
+  IN_APPEAL: { label: 'Em recurso', className: 'bg-brand-yellow/30 text-ink' },
+  REJECTED: { label: 'Rejeitado', className: 'bg-brand-red/10 text-brand-red' },
+  PAUSED: { label: 'Pausado', className: 'bg-brand-magenta/10 text-ink' },
+  DISABLED: { label: 'Desativado', className: 'bg-ink/10 text-ink' },
 }
 
 const CATEGORY: Record<string, string> = { MARKETING: 'Marketing', UTILITY: 'Utilidade' }
@@ -29,7 +29,7 @@ export default function AgentTemplatesStatus() {
       <ul className="divide-y">
         {AGENT_TEMPLATES.map((t) => {
           const cached = byName.get(t.name)
-          const s = cached?.status ? (STATUS[cached.status] ?? { label: cached.status, className: 'bg-zinc-200 text-zinc-700' }) : { label: 'Não sincronizado', className: 'bg-zinc-200 text-zinc-700' }
+          const s = cached?.status ? (STATUS[cached.status] ?? { label: cached.status, className: 'bg-ink/10 text-ink' }) : { label: 'Não sincronizado', className: 'bg-ink/10 text-ink' }
           const reclassified = cached?.category && cached.category !== t.category
           return (
             <li key={t.name} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
@@ -38,8 +38,8 @@ export default function AgentTemplatesStatus() {
                 <p className="text-xs text-muted-foreground">{t.use}</p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge className={cn('bg-zinc-100 text-zinc-700')}>{CATEGORY[cached?.category ?? t.category] ?? t.category}</Badge>
-                {reclassified && <Badge className="bg-rose-100 text-rose-800">Reclassificado pela Meta (pedido: {CATEGORY[t.category]})</Badge>}
+                <Badge className={cn('bg-ink/10 text-ink')}>{CATEGORY[cached?.category ?? t.category] ?? t.category}</Badge>
+                {reclassified && <Badge className="bg-brand-red/10 text-brand-red">Reclassificado pela Meta (pedido: {CATEGORY[t.category]})</Badge>}
                 <Badge className={s.className}>{s.label}</Badge>
               </div>
             </li>

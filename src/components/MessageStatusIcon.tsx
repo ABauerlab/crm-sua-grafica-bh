@@ -11,7 +11,7 @@ export function MessageStatusIcon({ status, error }: { status: MessageStatus | n
     <span title={title} className="inline-flex items-center gap-0.5" role="img" aria-label={title}>
       {status === 'sent' && <Check className="h-3.5 w-3.5 text-muted-foreground" />}
       {status === 'delivered' && <CheckCheck className="h-3.5 w-3.5 text-muted-foreground" />}
-      {status === 'read' && <CheckCheck className="h-3.5 w-3.5 text-sky-600" />}
+      {status === 'read' && <CheckCheck className="h-3.5 w-3.5 text-brand-cyan" />}
       {status === 'failed' && <AlertCircle className="h-3.5 w-3.5 text-destructive" />}
     </span>
   )

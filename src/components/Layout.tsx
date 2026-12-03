@@ -11,6 +11,7 @@ import {
   ChevronsRight,
   FileCheck2,
   Wallet,
+  X,
   KanbanSquare,
   ListChecks,
   LogOut,
@@ -38,6 +39,7 @@ import { setSoundEnabled, soundEnabled } from '@/lib/notify'
 import { useToast } from '@/components/ui/toast'
 import { supabase } from '@/lib/supabase'
 import { NovaVersao } from '@/components/NovaVersao'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { cn } from '@/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 
@@ -174,7 +176,7 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
   }, [unread])
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3">
+    <header className="pt-safe flex min-h-14 shrink-0 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur supports-[backdrop-filter]:bg-card/75">
       <button onClick={onMenu} aria-label="Abrir menu" className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-secondary md:hidden">
         <MenuIcon className="h-5 w-5" />
       </button>
@@ -186,7 +188,7 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscar pedido, cliente ou produto (Ctrl+K)"
           aria-label="Busca global"
-          className="h-10 w-full rounded-md border border-input bg-secondary/60 pl-9 pr-3 text-base placeholder:text-muted-foreground md:text-sm"
+          className="h-11 w-full rounded-md border border-input bg-secondary/60 pl-9 pr-3 text-base placeholder:text-muted-foreground md:h-10 md:text-sm"
         />
       </form>
       <div className="ml-auto flex items-center gap-1">
@@ -227,6 +229,11 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
             >
               {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />} Som de mensagem: {sound ? 'ligado' : 'desligado'}
             </MenuItem>
+            <div className="px-1 py-1">
+              <p className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">Tema</p>
+              <ThemeToggle />
+            </div>
+            <MenuSeparator />
             <MenuItem onSelect={signOut}>
               <LogOut className="h-4 w-4" /> Sair
             </MenuItem>
@@ -237,29 +244,63 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
   )
 }
 
-/** Navegação inferior do celular (até 5 itens, alvo de 44 px+). Some quando uma conversa está aberta, como no WhatsApp. */
-function BottomNav({ onMore }: { onMore: () => void }) {
+/**
+ * Navegação inferior do celular (Lote 12): 4 destinos + "Mais", na zona do polegar, alvo de 56 px,
+ * respeitando a área segura do iPhone. Some quando uma conversa está aberta, como no WhatsApp.
+ */
+export const BOTTOM_NAV: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: '/inbox', label: 'Conversas', icon: MessageSquare },
+  { to: '/kanban', label: 'Kanban', icon: KanbanSquare },
+  { to: '/pedidos', label: 'Pedidos', icon: ClipboardList },
+  { to: '/financeiro', label: 'Financeiro', icon: Wallet },
+]
+
+function BottomNav({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean }) {
   const { data: convs } = useConversations()
+  const location = useLocation()
   const unread = (convs ?? []).reduce((n, c) => n + c.unread_count, 0)
-  const itens: { to: string; label: string; icon: LucideIcon; badge?: number }[] = [
-    { to: '/inbox', label: 'Conversas', icon: MessageSquare, badge: unread },
-    { to: '/kanban', label: 'Kanban', icon: KanbanSquare },
-    { to: '/pedidos', label: 'Pedidos', icon: ClipboardList },
-    { to: '/contatos', label: 'Contatos', icon: Users },
-  ]
+  const emAlgumDestino = BOTTOM_NAV.some((i) => location.pathname.startsWith(i.to))
   return (
-    <nav aria-label="Navegação rápida" className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
-      {itens.map(({ to, label, icon: Icon, badge }) => (
-        <NavLink key={to} to={to} className={({ isActive }) => cn('relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold', isActive ? 'text-brand-magenta' : 'text-muted-foreground')}>
-          <Icon className="h-5 w-5" aria-hidden />
-          {label}
-          {!!badge && <span className="absolute right-[calc(50%-1.5rem)] top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-magenta px-1 text-[10px] font-bold text-white tabular">{badge > 99 ? '99+' : badge}</span>}
-        </NavLink>
-      ))}
-      <button onClick={onMore} className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted-foreground">
-        <Ellipsis className="h-5 w-5" aria-hidden />
-        Mais
-      </button>
+    <nav aria-label="Navegação rápida" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 md:hidden">
+      <div className="mx-auto flex h-16 max-w-lg items-stretch px-1">
+        {BOTTOM_NAV.map(({ to, label, icon: Icon }) => {
+          const badge = to === '/inbox' ? unread : 0
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                cn('group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold', isActive ? 'text-foreground' : 'text-muted-foreground')
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-colors', isActive ? 'bg-brand-cyan/20 text-foreground' : 'group-active:bg-secondary')}>
+                    <Icon className="h-5 w-5" aria-hidden strokeWidth={isActive ? 2.4 : 2} />
+                  </span>
+                  <span className="truncate">{label}</span>
+                  {!!badge && (
+                    <span className="absolute left-1/2 top-1 ml-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-magenta px-1 text-[10px] font-bold text-white tabular ring-2 ring-card">
+                      {badge > 99 ? '99+' : badge}
+                    </span>
+                  )}
+                </>
+              )}
+            </NavLink>
+          )
+        })}
+        <button
+          onClick={onMore}
+          aria-expanded={moreOpen}
+          aria-haspopup="dialog"
+          className={cn('group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold', moreOpen || !emAlgumDestino ? 'text-foreground' : 'text-muted-foreground')}
+        >
+          <span className={cn('flex h-8 w-14 items-center justify-center rounded-full', moreOpen || !emAlgumDestino ? 'bg-brand-cyan/20' : 'group-active:bg-secondary')}>
+            <Ellipsis className="h-5 w-5" aria-hidden />
+          </span>
+          Mais
+        </button>
+      </div>
     </nav>
   )
 }
@@ -316,12 +357,15 @@ export default function Layout() {
   }, [collapsed])
 
   return (
-    <div className="flex h-full">
+    <div className="h-dvh-full flex">
       <aside className={cn('hidden shrink-0 flex-col bg-sidebar py-4 text-sidebar-foreground transition-[width] duration-200 md:flex', collapsed ? 'w-16' : 'w-60')}>
         <div className={cn('mb-5 flex h-8 items-center px-4', collapsed && 'justify-center px-0')}>
           {collapsed ? <LogoMark className="h-7" /> : <Logo onDark />}
         </div>
-        <NavList collapsed={collapsed} />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <NavList collapsed={collapsed} />
+        </div>
+        <ThemeToggle variant="sidebar" compact={collapsed} className="mx-2 mt-2" />
         <button
           onClick={() => setCollapsed((c) => !c)}
           aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
@@ -333,13 +377,22 @@ export default function Layout() {
 
       <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/50 md:hidden" />
-          <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-sidebar py-4 text-sidebar-foreground outline-none md:hidden" aria-describedby={undefined}>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-overlay/60 md:hidden" />
+          <Dialog.Content className="h-dvh-full pt-safe pb-safe fixed inset-y-0 left-0 z-50 flex w-[min(20rem,86vw)] flex-col bg-sidebar py-4 text-sidebar-foreground outline-none md:hidden" aria-describedby={undefined}>
             <Dialog.Title className="sr-only">Menu</Dialog.Title>
-            <div className="mb-5 px-4">
+            <div className="mb-4 flex items-center justify-between gap-2 px-4">
               <Logo onDark />
+              <Dialog.Close aria-label="Fechar menu" className="flex h-11 w-11 items-center justify-center rounded-md text-sidebar-foreground/80 hover:bg-white/10 hover:text-white">
+                <X className="h-5 w-5" />
+              </Dialog.Close>
             </div>
-            <NavList collapsed={false} onNavigate={() => setMobileOpen(false)} />
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <NavList collapsed={false} onNavigate={() => setMobileOpen(false)} />
+            </div>
+            <div className="mt-3 border-t border-white/10 px-3 pt-3">
+              <p className="mb-1.5 px-1 text-xs font-medium text-sidebar-foreground/60">Tema</p>
+              <ThemeToggle variant="sidebar" />
+            </div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -358,12 +411,12 @@ export default function Layout() {
             </p>
           </div>
         ))}
-        <main key={location.pathname.split('/')[1]} className={cn('min-h-0 flex-1', mostrarBarra && 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0')}>
+        <main key={location.pathname.split('/')[1]} className={cn('min-h-0 flex-1', mostrarBarra && 'pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0')}>
           <ErrorBoundary emLinha resetKey={location.pathname}>
             <Outlet />
           </ErrorBoundary>
         </main>
-        {mostrarBarra && <BottomNav onMore={() => setMobileOpen(true)} />}
+        {mostrarBarra && <BottomNav onMore={() => setMobileOpen(true)} moreOpen={mobileOpen} />}
         <NovaVersao />
       </div>
     </div>

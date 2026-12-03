@@ -1,11 +1,11 @@
 import type { ConsentSource, ConversationStatus, MarketingConsent, Stage } from './types'
 
 export const STAGES: { value: Stage; label: string; color: string }[] = [
-  { value: 'novo', label: 'Novo', color: 'bg-sky-100 text-sky-800' },
-  { value: 'orcamento', label: 'Orçamento', color: 'bg-amber-100 text-amber-800' },
-  { value: 'negociando', label: 'Negociando', color: 'bg-violet-100 text-violet-800' },
-  { value: 'fechado', label: 'Fechado', color: 'bg-emerald-100 text-emerald-800' },
-  { value: 'perdido', label: 'Perdido', color: 'bg-rose-100 text-rose-800' },
+  { value: 'novo', label: 'Novo', color: 'bg-brand-cyan/15 text-ink' },
+  { value: 'orcamento', label: 'Orçamento', color: 'bg-brand-yellow/30 text-ink' },
+  { value: 'negociando', label: 'Negociando', color: 'bg-brand-blue/10 text-brand-blue' },
+  { value: 'fechado', label: 'Fechado', color: 'bg-brand-green/10 text-brand-green' },
+  { value: 'perdido', label: 'Perdido', color: 'bg-brand-red/10 text-brand-red' },
 ]
 
 export const STATUSES: { value: ConversationStatus; label: string }[] = [

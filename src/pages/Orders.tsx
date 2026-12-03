@@ -292,7 +292,7 @@ function PedidosLista() {
             type="button"
             onClick={() => setAba(a.v)}
             aria-pressed={aba === a.v}
-            className={cn('flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-semibold', aba === a.v ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+            className={cn('flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-semibold', aba === a.v ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
               a.v === 'atrasados' && contagem.atrasados > 0 && 'text-brand-red')}
           >
             {a.v === 'rodar' && <Rocket className="h-3.5 w-3.5" aria-hidden />}
@@ -341,7 +341,7 @@ function PedidosLista() {
         ) : linhas.length === 0 ? (
           <p className="p-8 text-center text-sm text-muted-foreground">Nenhum pedido nesta visão.</p>
         ) : (
-          <table className="w-full min-w-[1320px] text-sm">
+          <table className="tabela-cards w-full text-sm md:min-w-[1320px]">
             <thead className="sticky top-0 z-10 bg-background text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr className="border-b">
                 <th className="w-8 px-3 py-2"><input type="checkbox" aria-label="Marcar todos" checked={marcados.length === linhas.length} onChange={(e) => setSel(e.target.checked ? new Set(linhas.map((o) => o.id)) : new Set())} /></th>
@@ -356,20 +356,20 @@ function PedidosLista() {
                 return (
                   <tr key={o.id} className={cn('border-b align-top hover:bg-secondary/50', atrasado && 'bg-brand-red/5')}>
                     <td className="px-3 py-2"><input type="checkbox" aria-label={`Marcar ${pedidoNum(o)}`} checked={sel.has(o.id)} onChange={() => alternar(o.id)} /></td>
-                    <td className="whitespace-nowrap px-2 py-2 font-bold"><Link className="underline-offset-2 hover:underline" to={`/kanban?pedido=${o.id}`}>{pedidoNum(o)}</Link></td>
-                    <td className="px-2 py-2">{contactLabel(o.contact)}</td>
-                    <td className="max-w-[220px] px-2 py-2"><span className="line-clamp-2">{resumoItens(o)}</span></td>
-                    <td className="px-2 py-2 text-right font-bold tabular">{formatBRL(o.fin.total)}</td>
-                    <td className="px-2 py-2">{o.urgente && <span className="mr-1 rounded-sm bg-brand-red px-1 text-[10px] font-black text-white" title={o.urgente_motivo ?? 'Cliente com urgência'}>URGENTE</span>}{isPaid(o) ? <span className="text-brand-green">{o.payment_method ?? 'pago'}</span> : <span className="text-muted-foreground">pendente</span>}</td>
-                    {dono && <td className={cn('px-2 py-2 text-right tabular', o.fin.net_profit < 0 && 'font-bold text-brand-red')}>{formatBRL(o.fin.net_profit)}</td>}
-                    <td className="px-2 py-2"><span className={cn('rounded-sm px-1.5 py-0.5 text-[11px] font-bold', stageInfo(o.stage).chip)}>{stageInfo(o.stage).short}</span></td>
-                    <td className="px-2 py-2"><div className="flex flex-col gap-1">{o.subestatus_pedido && <span className="text-xs font-semibold">{SUBESTATUS_LABEL[o.subestatus_pedido]}</span>}<AvisoChip avisos={avisos?.get(o.id)} /></div></td>
-                    <td className={cn('px-2 py-2 tabular', atrasado && 'font-black text-brand-red')}>{fmtData(o.due_date)}{atrasado && ' · atrasado'}</td>
-                    <td className="px-2 py-2">{o.delivery_method === 'uber' ? 'Entrega' : 'Retirada'}</td>
-                    <td className="px-2 py-2"><JanelaBadge conversation={o.conversation} /></td>
-                    <td className="px-2 py-2">{aba === 'rodar' ? <NumeroFornecedor order={o} /> : <span className="font-mono text-xs">{o.supplier_order_no || '-'}</span>}</td>
-                    <td className="max-w-[140px] px-2 py-2"><span className="line-clamp-2 text-xs text-muted-foreground">{origemPedidoLabel(o)}</span></td>
-                    <td className="px-2 py-2"><div className="flex flex-wrap gap-1">{o.items.slice(0, 3).map((i, n) => <SkuBadge key={`${i.code}-${n}`} sku={i.code} />)}</div></td>
+                    <td data-rotulo="Pedido" className="whitespace-nowrap px-2 py-2 font-bold"><Link className="underline-offset-2 hover:underline" to={`/kanban?pedido=${o.id}`}>{pedidoNum(o)}</Link></td>
+                    <td data-rotulo="Cliente" className="px-2 py-2">{contactLabel(o.contact)}</td>
+                    <td data-rotulo="Itens" className="max-w-[220px] px-2 py-2"><span className="line-clamp-2">{resumoItens(o)}</span></td>
+                    <td data-rotulo="Valor" className="px-2 py-2 text-right font-bold tabular">{formatBRL(o.fin.total)}</td>
+                    <td data-rotulo="Pagamento" className="px-2 py-2">{o.urgente && <span className="mr-1 rounded-sm bg-brand-red px-1 text-[10px] font-black text-white" title={o.urgente_motivo ?? 'Cliente com urgência'}>URGENTE</span>}{isPaid(o) ? <span className="text-brand-green">{o.payment_method ?? 'pago'}</span> : <span className="text-muted-foreground">pendente</span>}</td>
+                    {dono && <td data-rotulo="Lucro" className={cn('px-2 py-2 text-right tabular', o.fin.net_profit < 0 && 'font-bold text-brand-red')}>{formatBRL(o.fin.net_profit)}</td>}
+                    <td data-rotulo="Etapa" className="px-2 py-2"><span className={cn('rounded-sm px-1.5 py-0.5 text-[11px] font-bold', stageInfo(o.stage).chip)}>{stageInfo(o.stage).short}</span></td>
+                    <td data-rotulo="Subestatus" className="px-2 py-2"><div className="flex flex-col gap-1">{o.subestatus_pedido && <span className="text-xs font-semibold">{SUBESTATUS_LABEL[o.subestatus_pedido]}</span>}<AvisoChip avisos={avisos?.get(o.id)} /></div></td>
+                    <td data-rotulo="Previsão" className={cn('px-2 py-2 tabular', atrasado && 'font-black text-brand-red')}>{fmtData(o.due_date)}{atrasado && ' · atrasado'}</td>
+                    <td data-rotulo="Entrega" className="px-2 py-2">{o.delivery_method === 'uber' ? 'Entrega' : 'Retirada'}</td>
+                    <td data-rotulo="WhatsApp" className="px-2 py-2"><JanelaBadge conversation={o.conversation} /></td>
+                    <td data-rotulo="Nº fornecedor" className="px-2 py-2">{aba === 'rodar' ? <NumeroFornecedor order={o} /> : <span className="font-mono text-xs">{o.supplier_order_no || '-'}</span>}</td>
+                    <td data-rotulo="Origem" className="max-w-[140px] px-2 py-2"><span className="line-clamp-2 text-xs text-muted-foreground">{origemPedidoLabel(o)}</span></td>
+                    <td data-rotulo="SKUs" className="px-2 py-2"><div className="flex flex-wrap gap-1">{o.items.slice(0, 3).map((i, n) => <SkuBadge key={`${i.code}-${n}`} sku={i.code} />)}</div></td>
                   </tr>
                 )
               })}

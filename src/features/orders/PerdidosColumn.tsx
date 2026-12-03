@@ -25,7 +25,7 @@ export function PerdidosColumn({ mobile = false, onHide }: { mobile?: boolean; o
         <h2 className="text-sm font-black">Orçamento perdido</h2>
         <div className="flex items-center gap-1">
           <span className="rounded-sm bg-background/80 px-1.5 text-xs font-bold tabular">{lista.length}</span>
-          <button type="button" onClick={onHide} aria-label="Ocultar a coluna Perdidos (só no seu navegador)" title="Ocultar esta etapa (só no seu navegador)" className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-background">
+          <button type="button" onClick={onHide} aria-label="Ocultar a coluna Perdidos (só no seu navegador)" title="Ocultar esta etapa (só no seu navegador)" className="flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-background md:h-7 md:w-7">
             <Eye className="h-3.5 w-3.5" />
           </button>
         </div>

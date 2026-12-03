@@ -63,6 +63,8 @@ Parte 2: `conversations` ganhou `needs_human`, `summary`, `collected_data`, `lab
 
 Kanban (Lote 9, 03/12/2026): a tela carrega pelo servidor com `kanban_pedidos` (cards por etapa, canal, busca, período e ordem; Entregue, Recompra e Perdido 20 por vez com "Carregar mais") e `kanban_resumo` (contagem e soma por etapa), ambas SECURITY INVOKER. Visão Comercial / Produção / Todos e ordenação salvas por usuário. Detalhes em `docs/agente/mapa-crm.md`.
 
+Tema e celular (Lote 12, 03/12/2026): tokens semânticos claro/escuro em `src/index.css` (`darkMode: 'class'`), tema Claro/Escuro/Sistema em `src/lib/theme.ts` (chave `sgbh.tema`, aplicado no `<head>` sem flash), barra inferior no celular, `Sheet`/`Modal` em 100dvh e tabelas em cartões (`.tabela-cards`). Use sempre os tokens (`bg-card`, `text-muted-foreground`, `brand-*`), nunca cores fora da paleta do Brandkit. `/pagar` fica sempre claro. Detalhes em `docs/agente/mapa-crm.md`.
+
 Mercado Pago: `pagamentos` (links e tentativas), `eventos_pagamento` (contrato com o agente), `pagamentos_alertas`, `orders.teste`. Um só caminho para marcar pago (`private.confirmar_pagamento`, usado pelo webhook e por `confirmar_pagamento_manual`). Detalhes em `docs/pagamento-mercadopago.md`.
 
 Telemetria e fila (10/11/2026): `webhook_eventos` é a fila de entrada da Meta (evento bruto, `processado_em`, reprocessamento dos pendentes; só service role). `v_funil_vendas_ia` é a view diária da Laura (conversas, mensagens, pedidos pagos, faturamento, conversão, P50/P95 em ms das rodadas de até 10 min, ocupadas e erros). `private.agente_silencio_vigiar` (cron a cada minuto) alerta o dono de lead parado há mais de 150 s. Tela em `/laura` (Performance da Laura / IA).
