@@ -322,6 +322,28 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!readFileSync(join(n8n, 'GBH-FERRAMENTA-verificar_frete.json'), 'utf8').includes('frete_a_partir_de_valor')) falhas.push('verificar_frete sem itens precisa devolver só frete_a_partir_de_valor (estimativa)')
   if (!readFileSync(join(n8n, 'GBH-FERRAMENTA-gerar_pdf_orcamento.json'), 'utf8').includes('FECHAMENTO HIBRIDO')) falhas.push('gerar_pdf_orcamento precisa do texto do fechamento híbrido')
 }
+// Lote 4 do plano de dezembro: opções do fornecedor ao vivo (preço de venda do banco, nunca custo) e manobras do dono
+{
+  const mDez4 = readFileSync(join(raiz, 'supabase/migrations/20261231000021_lote4_opcoes_fornecedor.sql'), 'utf8')
+  for (const marca of ['origem_acabamento_venda', 'origem_acabamentos_precificados', 'public.origem_opcoes', 'origem_consulta_falhou_alertar', 'lote4_acabamento_origem',
+    'acabamento_custo_fornecedor', 'origem_sessao_voltou', "'origem_fornecedor'", 'p_em_unidades']) {
+    if (!mDez4.includes(marca)) falhas.push(`migration do Lote 4 de dezembro perdeu "${marca}"`)
+  }
+  // A resposta pública das opções nunca leva custo
+  const opc = mDez4.slice(mDez4.indexOf('create or replace function public.origem_opcoes'), mDez4.indexOf('revoke all on function public.origem_opcoes'))
+  const chavesJson = [...opc.matchAll(/jsonb_build_object\(([^;]*)/g)].map((m) => m[1]).join(' ')
+  if (!opc || /'(custo|custo_total|valor|subseq|custo_fornecedor)'\s*,/.test(chavesJson)) falhas.push('origem_opcoes não pode devolver custo ao agente')
+  const fn = readFileSync(join(raiz, 'supabase/functions/origem-consultar/index.ts'), 'utf8')
+  for (const marca of ["rpc('origem_opcoes'", "'a_confirmar'", 'origem_consulta_falhou_alertar', 'AbortController']) {
+    if (!fn.includes(marca)) falhas.push(`origem-consultar perdeu "${marca}"`)
+  }
+  const desp = readFileSync(join(n8n, 'GBH-FERRAMENTA-despachar.json'), 'utf8')
+  if (!desp.includes('functions/v1/origem-consultar') || !desp.includes('"timeout": 20000')) falhas.push('despachar precisa chamar origem-consultar com timeout de 20 s')
+  if (!wf2.includes('consultar_opcoes_fornecedor') || !wf2.includes('OPÇÕES DO FORNECEDOR')) falhas.push('WF2 precisa da ferramenta consultar_opcoes_fornecedor e da regra OPÇÕES DO FORNECEDOR')
+  for (const m of ['VERNIZ LOCALIZADO', 'MILHEIRO MAIS VANTAJOSO', 'MODELOS A PARTIR DE 100 UNIDADES']) if (!wf2.includes(m)) falhas.push(`WF2 perdeu a manobra ${m}`)
+  if (!readFileSync(join(raiz, 'src/hooks/settings.ts'), 'utf8').includes('origem_fornecedor')) falhas.push('preferências de aviso precisam do tipo origem_fornecedor')
+  if (!existsSync(join(raiz, 'supabase/tests/lote4_opcoes_dez.sql'))) falhas.push('supabase/tests/lote4_opcoes_dez.sql não existe')
+}
 // Deploy de Edge Functions pelo CI: _shared alterado publica quem importa (direta ou indiretamente)
 {
   const { funcoesParaPublicar } = await import('./funcoes-alteradas.ts')

@@ -69,6 +69,7 @@ Os nós HTTP foram criados sem credencial atribuída (limitação de importaçã
 | `oferecer_condicao_especial(orcamento_id, gatilho)` | `GBH \| FERRAMENTA \| condicao_especial` | `{tipo, texto_curto, valor, valida_ate}` |
 | `pesquisar_preco_mercado` | **desligada (09/11/2026)**: o preço vem da planilha oficial; workflow mantido só como histórico | interno |
 | `enviar_foto_produto(termo_ou_sku, quantidade_fotos, conversation_id)` | `GBH \| FERRAMENTA \| enviar_foto_produto` | `{enviadas, legenda_sugerida}` (sem URL, origem nem SKU) |
+| `consultar_opcoes_fornecedor(sku, quantidade)` | `GBH \| FERRAMENTA \| despachar` → Edge Function `origem-consultar` (timeout 20 s) | `{status, fonte, acabamentos[{nome, dias_adicionais, preco_venda, ja_incluso, sem_acrescimo}], ficha}` ou `a_confirmar` (sem custo) |
 | `aplicar_desconto` | **removida** (função e ferramenta); nada a migrar, nunca existiu dado | - |
 
 ## Regras ao criar workflows

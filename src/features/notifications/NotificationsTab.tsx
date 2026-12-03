@@ -25,6 +25,7 @@ const TIPOS: { id: string; nome: string; ajuda: string }[] = [
   { id: 'pagamento_pendente', nome: 'Pagamento pendente há muito tempo', ajuda: 'Link criado e ainda não pago.' },
   { id: 'pedido_sem_arte', nome: 'Pedido pago sem arte', ajuda: 'Pago, mas o cliente ainda não mandou a arte.' },
   { id: 'politica_desconto', nome: 'Desconto fora do padrão', ajuda: 'Cliente que só compra com condição especial ou acumula ofertas sem comprar.' },
+  { id: 'origem_fornecedor', nome: 'Site do fornecedor (sessão e conferência)', ajuda: 'Sessão do site do fornecedor caiu ou voltou, ou a conferência de custo e prazo achou diferença. Com a sessão caída, a Laura diz que vai confirmar com a produção.' },
   { id: 'resumo', nome: 'Resumo dos avisos de baixa gravidade', ajuda: 'Um aviso só, a cada 2 horas, com tudo que não era urgente.' },
 ]
 
