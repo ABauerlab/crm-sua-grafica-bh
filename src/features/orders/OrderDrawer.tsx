@@ -9,6 +9,7 @@ import { ArtEtapas } from './ArtEtapas'
 import { ArtePreviaCheckout, ETAPAS_ARTE } from './ArtePreviaCheckout'
 import { PrazoCombinado } from './PrazoCombinado'
 import { MetodoPagamentoField, type MetodoEscolhido } from './MetodoPagamentoField'
+import { PixDiretoAcoes } from './PixDireto'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -624,6 +625,15 @@ function PaymentTab({ order }: { order: OrderCard }) {
         <Field label="ID do pagamento"><Input value={order.payment_external_id ?? ''} readOnly placeholder="Preenchido pelo Mercado Pago" /></Field>
         <Field label="Confirmado em"><Input value={dt(order.payment_confirmed_at)} readOnly /></Field>
       </div>
+
+      {order.payment_status !== 'aprovado' && !order.excluido_em && (
+        <fieldset className="space-y-2 rounded-md border p-3">
+          <legend className="px-1 text-xs font-bold uppercase tracking-wide">Pix direto (chave)</legend>
+          <p className="text-xs text-muted-foreground">Cliente prefere pagar pela chave Pix: envie a chave com o valor exato e, quando o Pix cair, confirme aqui (taxa R$ 0,00).</p>
+          <div className="flex flex-wrap gap-2"><PixDiretoAcoes order={order} total={order.fin.total} /></div>
+        </fieldset>
+      )}
+      {order.payment_method === 'pix_direto' && <p className="text-xs font-bold text-brand-green">Pago por Pix direto na chave: sem taxa de gateway.</p>}
 
       <fieldset className="space-y-3 rounded-md border p-3">
         <legend className="px-1 text-xs font-bold uppercase tracking-wide">Mercado Pago</legend>

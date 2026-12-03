@@ -432,5 +432,30 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!filtros.includes('Tickets grandes travados') || !filtros.includes('travadosGrandes')) falhas.push('Kanban perdeu o filtro "Tickets grandes travados"')
   if (!readFileSync(join(raiz, 'src/features/orders/OrderCardView.tsx'), 'utf8').includes('Travou:')) falhas.push('card do pedido perdeu o selo "Travou"')
 }
+// Lote 7 (dezembro): Pix direto pela chave (taxa 0, só o dono confirma, caminho único, conciliação só sugere)
+{
+  const m7 = readFileSync(join(raiz, 'supabase/migrations/20261231000026_lote7_pix_direto.sql'), 'utf8')
+  for (const marca of ["when m = 'pix_direto' then 'pix_direto'", "'pix_direto', jsonb_build_object('pct', 0, 'fixo', 0)", 'pix_direto_eventos_confirmado_pedido',
+    'pix_direto_eventos_confirmado_mp', "private.confirmar_pagamento(p_order, 'manual', 'pix_direto'", 'pix_direto_confirmado', "'ja_pago'",
+    'pagamento@suagraficabh.com.br', 'comprovante', 'janela_aberta']) {
+    if (!m7.includes(marca)) falhas.push(`migration do Lote 7 perdeu "${marca}"`)
+  }
+  // confirmar e sugerir são só do dono; nada do Pix direto aberto ao anon
+  const corpo = (fn: string) => m7.slice(m7.indexOf(`function public.${fn}(`), m7.indexOf('$function$;', m7.indexOf(`function public.${fn}(`)))
+  for (const fn of ['pix_direto_confirmar', 'pix_direto_sugestoes', 'pix_direto_sugestao_descartar']) {
+    if (!corpo(fn).includes('private.is_admin()')) falhas.push(`${fn} precisa exigir private.is_admin()`)
+  }
+  if (/to\s+[^;]*\banon\b/i.test(m7.split('\n').filter((l) => /^\s*grant/i.test(l)).join('\n'))) falhas.push('Lote 7: nenhuma função do Pix direto pode ser liberada ao anon')
+  // conciliação só sugere: a função de sugestões nunca escreve em orders/pagamentos
+  if (/update\s+public\.orders|insert\s+into\s+public\.pagamentos/i.test(corpo('pix_direto_sugestoes'))) falhas.push('pix_direto_sugestoes não pode baixar pedido sozinha')
+  if (/—/.test(corpo('pix_direto_mensagem'))) falhas.push('mensagem do Pix não pode ter travessão')
+  const pix = readFileSync(join(raiz, 'src/features/orders/PixDireto.tsx'), 'utf8')
+  for (const marca of ['pix_direto_mensagem', 'pix_direto_registrar_envio', 'pix_direto_confirmar', 'pix_direto_sugestoes', 'janela_aberta', "profile?.role === 'admin'"]) {
+    if (!pix.includes(marca)) falhas.push(`PixDireto.tsx perdeu "${marca}"`)
+  }
+  if (!readFileSync(join(raiz, 'src/features/inbox/ChatPanel.tsx'), 'utf8').includes('<PixDiretoAcoes')) falhas.push('Inbox perdeu os botões de Pix direto')
+  if (!readFileSync(join(raiz, 'src/features/orders/OrderDrawer.tsx'), 'utf8').includes('<PixDiretoAcoes')) falhas.push('detalhe do pedido perdeu os botões de Pix direto')
+  if (!readFileSync(join(raiz, 'src/pages/Payments.tsx'), 'utf8').includes('<PixConciliacao')) falhas.push('/pagamentos perdeu a conciliação de Pix')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

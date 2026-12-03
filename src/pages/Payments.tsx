@@ -15,6 +15,7 @@ import { downloadCsv } from '@/lib/csv'
 import { formatBRL } from '@/lib/money'
 import { PAYMENT_LABELS, type PaymentStatus } from '@/lib/orders'
 import { cn } from '@/lib/utils'
+import { PixConciliacao } from '@/features/orders/PixDireto'
 
 const TONE: Record<PaymentStatus, string> = {
   pendente: 'bg-brand-yellow/30 text-ink',
@@ -43,6 +44,7 @@ function PedidosTab() {
 
   return (
     <div className="flex h-full flex-col">
+      <PixConciliacao />
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
         <h2 className="text-base font-black">Pagamentos por pedido</h2>
         <div className="flex flex-wrap items-center gap-2">
