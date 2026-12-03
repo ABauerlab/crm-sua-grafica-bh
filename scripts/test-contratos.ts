@@ -344,6 +344,24 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!readFileSync(join(raiz, 'src/hooks/settings.ts'), 'utf8').includes('origem_fornecedor')) falhas.push('preferências de aviso precisam do tipo origem_fornecedor')
   if (!existsSync(join(raiz, 'supabase/tests/lote4_opcoes_dez.sql'))) falhas.push('supabase/tests/lote4_opcoes_dez.sql não existe')
 }
+// Lote Extra 1 (03/12/2026): catálogo enriquecido + cultura "proibido perder venda" + João Victor só quando o cliente chama
+{
+  const mx = readFileSync(join(raiz, 'supabase/migrations/20261231000033_lote_extra1_catalogo_cultura.sql'), 'utf8')
+  for (const marca of ['catalogo_uso', 'termos_categoria', 'pivos_tecnicos', 'kits_comerciais_itens', 'lx1_abaixo_do_minimo', 'lx1_nunca_nao',
+    'lx1_multi_produto', 'lx1_material_rigido', 'cliente_chamou_joao', 'lx1_cordao_fazemos_sim', 'orientacao_sem_margem', 'abaixo_do_pacote']) {
+    if (!mx.includes(marca)) falhas.push(`migration do Lote Extra 1 perdeu "${marca}"`)
+  }
+  if (/fazemos sim as %s unidades/i.test(mx) === false) falhas.push('aviso do cordão precisa dizer "Fazemos sim as X unidades!"')
+  if (!wf2.includes('PROIBIDO PERDER VENDA') || !wf2.includes('Regras Lote Extra 1 (proibido perder venda)')) falhas.push('WF2 precisa do nó Regras Lote Extra 1 (proibido perder venda)')
+  if (!wf2.includes('nunca ofereça nem cite o João Victor por conta própria') || !wf2.includes('Exceção BauerLab')) falhas.push('WF2 precisa da regra do João Victor com a exceção BauerLab')
+  const bp = readFileSync(join(n8n, 'GBH-FERRAMENTA-buscar_produto.json'), 'utf8')
+  for (const campo of ['abaixo_do_minimo', 'pivos', 'kits_sugeridos', 'orientacao_consultiva', 'produtos_na_conversa', 'orientacao_sem_produto']) {
+    if (!bp.includes(campo)) falhas.push(`buscar_produto (n8n) precisa repassar ${campo} ao agente`)
+  }
+  const st = readFileSync(join(raiz, 'src/hooks/settings.ts'), 'utf8')
+  const nt = readFileSync(join(raiz, 'src/features/notifications/NotificationsTab.tsx'), 'utf8')
+  if (!st.includes('cliente_chamou_joao') || !nt.includes('cliente_chamou_joao')) falhas.push('preferências de aviso precisam do tipo cliente_chamou_joao')
+}
 // Deploy de Edge Functions pelo CI: _shared alterado publica quem importa (direta ou indiretamente)
 {
   const { funcoesParaPublicar } = await import('./funcoes-alteradas.ts')
