@@ -5,6 +5,8 @@ import { Link } from 'react-router-dom'
 import { SkuBadge } from '@/components/SkuBadge'
 import { resumoNfFaltando } from '@/lib/nota-fiscal'
 import { StatusPedido } from './StatusPedido'
+import { podeSubirArte } from './ArtePreviaCheckout'
+import { JanelaBadge } from './JanelaBadge'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { formatBRL, formatPct } from '@/lib/money'
 import { ORCAMENTO_STATUS } from '@/lib/orcamentos'
@@ -157,15 +159,16 @@ export function OrderCardView({
 
       {order.stage === 'producao' && draggable && <StatusPedido order={order} compact />}
 
-      {actions.openArte && ['arte_sem_pagamento', 'aguardando_pagamento', 'prova'].includes(order.stage) && (
+      {actions.openArte && podeSubirArte(order) && (
         <button type="button" onClick={() => actions.openArte?.(order)} className="mt-2 flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md border border-brand-magenta/50 bg-brand-magenta/5 px-2 text-xs font-bold hover:bg-brand-magenta/10">
           <FileUp className="h-3.5 w-3.5" aria-hidden /> Subir arte no checkout
         </button>
       )}
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t pt-2 text-[11px] text-muted-foreground">
-        <span className="truncate" title={origemPedidoLabel(order)}>
-          {origemPedidoLabel(order)}
+        <span className="flex min-w-0 items-center gap-1">
+          <JanelaBadge conversation={order.conversation} compact />
+          <span className="truncate" title={origemPedidoLabel(order)}>{origemPedidoLabel(order)}</span>
         </span>
         <span className={cn('flex shrink-0 items-center gap-1 tabular', stalled && 'font-bold text-brand-red')} title={limit > 0 ? `Limite da etapa: ${limit} h` : 'Sem limite'}>
           {stalled ? <AlertTriangle className="h-3 w-3" aria-hidden /> : <Clock className="h-3 w-3" aria-hidden />}

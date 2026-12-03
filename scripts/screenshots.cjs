@@ -188,6 +188,7 @@ async function login(ctx) {
     }
     for (const [file, route, ready] of [
       ['conversa', `/inbox/cv1041`, 'text=Quero um kit com cartões e adesivos'],
+      ['pedidos', '/pedidos', 'text=Kit Lançamento'],
       ['contatos', '/contatos', 'text=Marcos Barbearia'],
       ['catalogo', '/catalogo', 'text=CV-0500'],
       ['campanhas', '/campanhas', 'text=Kit Barbearia'],
