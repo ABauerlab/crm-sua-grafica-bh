@@ -365,9 +365,52 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
     if (r !== esperado.join(',')) falhas.push(`funcoes-alteradas(${alterados.join(' ')}) = "${r}", esperado "${esperado.join(',')}"`)
   }
   const ci = readFileSync(join(raiz, '.github/workflows/gate.yml'), 'utf8')
-  for (const marca of ['deploy-funcoes:', 'needs: gate', 'SUPABASE_ACCESS_TOKEN', 'SUPABASE_PROJECT_REF', 'scripts/funcoes-alteradas.ts', 'supabase functions deploy']) {
+  // --yes: a CLI nova pede confirmação e, sem terminal, não publica nada (falha do deploy do Lote 4)
+  for (const marca of ['deploy-funcoes:', 'needs: gate', 'SUPABASE_ACCESS_TOKEN', 'SUPABASE_PROJECT_REF', 'scripts/funcoes-alteradas.ts', 'supabase functions deploy', '--yes']) {
     if (!ci.includes(marca)) falhas.push(`gate.yml perdeu "${marca}"`)
   }
+}
+// Lote 5 (dezembro): mídias e áudio 100% visíveis
+{
+  const mDez5 = readFileSync(join(raiz, 'supabase/migrations/20261231000022_lote5_midias_e_audio.sql'), 'utf8')
+  for (const marca of ["'chat-midias'", 'public.mensagem_gravar_transcricao', "'transcricao'", "'orcamentos/' || o.pdf_path", 'to service_role']) {
+    if (!mDez5.includes(marca)) falhas.push(`migration do Lote 5 perdeu "${marca}"`)
+  }
+  // a transcrição nova nunca muda o body (as travas leem o body do áudio)
+  const grav = mDez5.slice(mDez5.indexOf('create or replace function public.mensagem_gravar_transcricao'), mDez5.indexOf('revoke all on function public.mensagem_gravar_transcricao'))
+  if (!grav || /set\s+body/i.test(grav)) falhas.push('mensagem_gravar_transcricao não pode mudar messages.body')
+  const midia = await import('../supabase/functions/_shared/midia.ts')
+  const casos: [string, string | null][] = [
+    ['chat-midias/in/c1/m1.ogg', 'chat-midias|in/c1/m1.ogg'],
+    ['orcamentos/abc/SG-0001-v1.pdf', 'orcamentos|abc/SG-0001-v1.pdf'],
+    ['produto-fotos/x.jpg', 'produto-fotos|x.jpg'],
+    ['catalogo-fornecedor/tabela.pdf', null],
+    ['chat-midias/../orcamentos/x.pdf', null],
+    ['chat-midias/', null],
+    ['', null],
+  ]
+  for (const [entrada, esperado] of casos) {
+    const r = midia.separarMediaPath(entrada)
+    const txt = r ? `${r.bucket}|${r.caminho}` : null
+    if (txt !== esperado) falhas.push(`separarMediaPath("${entrada}") = ${txt}, esperado ${esperado}`)
+  }
+  if (midia.extensaoDoMime('audio/ogg; codecs=opus') !== 'ogg') falhas.push('extensaoDoMime precisa ignorar os parâmetros do mime')
+  if (midia.caminhoMidia('in', 'c', 'm', 'application/pdf') !== 'in/c/m.pdf') falhas.push('caminhoMidia mudou o formato in|out/<conversa>/<id>.<ext>')
+  if (midia.limparTranscricao('Transcrição: "Oi, quero 500 cartões"') !== 'Oi, quero 500 cartões') falhas.push('limparTranscricao precisa tirar rótulo e aspas')
+  if (midia.limparTranscricao('[silêncio]') !== '') falhas.push('limparTranscricao precisa tratar silêncio como vazio')
+  const fn = (n: string) => readFileSync(join(raiz, 'supabase/functions', n, 'index.ts'), 'utf8')
+  const webhook = fn('whatsapp-webhook')
+  if (!webhook.includes('copiarMidiaDaMensagem') || !webhook.includes('transcreverMensagem')) falhas.push('whatsapp-webhook precisa copiar a mídia recebida e transcrever todo áudio')
+  if (webhook.indexOf('guardarMidiasRecebidas(db, midias)') < webhook.indexOf('acionarAgente(String(gravada)')) falhas.push('whatsapp-webhook precisa avisar o agente antes de copiar a mídia')
+  if (!fn('whatsapp-send').includes('media_path: mediaPath')) falhas.push('whatsapp-send precisa gravar media_path do anexo')
+  if (!fn('orcamento-pdf').includes('media_path: path ?')) falhas.push('orcamento-pdf precisa gravar media_path do PDF')
+  if (!fn('produto-fotos').includes('media_path: `${BUCKET}/${f.arquivo}`')) falhas.push('produto-fotos precisa gravar media_path da foto')
+  if (!fn('produto-opcoes').includes('media_path: `${BUCKET}/${arquivo}`')) falhas.push('produto-opcoes precisa gravar media_path da foto')
+  const media = fn('whatsapp-media')
+  if (!media.includes("modo') === 'url'") || !media.includes('createSignedUrl')) falhas.push('whatsapp-media precisa do modo url com URL assinada')
+  if (!existsSync(join(raiz, 'supabase/functions/audio-transcrever/index.ts'))) falhas.push('audio-transcrever não existe')
+  const mv = readFileSync(join(raiz, 'src/features/inbox/MediaView.tsx'), 'utf8')
+  for (const marca of ['fetchMediaLink', 'Lightbox', 'transcricao', 'VELOCIDADES', 'application/pdf']) if (!mv.includes(marca)) falhas.push(`MediaView perdeu "${marca}"`)
 }
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

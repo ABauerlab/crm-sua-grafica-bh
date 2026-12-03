@@ -1,5 +1,6 @@
 import { acionarAgente } from '../_shared/agente.ts'
 import { serviceClient } from '../_shared/http.ts'
+import { copiarMidiaDaMensagem, transcreverMensagem } from '../_shared/midia.ts'
 import { confirmOptOut } from '../_shared/optout.ts'
 import { extractEvents, isOptOutMessage, shouldApplyStatus } from '../_shared/parse.ts'
 import { verifySignature } from '../_shared/signature.ts'
@@ -15,6 +16,29 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 const ESPERA_REPROCESSO_MS = 30_000
 const LOTE_REPROCESSO = 20
 const RETENCAO_DIAS = 3
+const TIPOS_COM_ARQUIVO = ['image', 'audio', 'document', 'video', 'sticker']
+
+/**
+ * Lote 5: copia a mídia recebida para o bucket chat-midias (a Meta só guarda por 30 dias) e transcreve TODO áudio,
+ * com a IA ligada ou não. A transcrição vai para messages.meta.transcricao; o body (lido pelas travas) não muda.
+ * Roda depois de avisar o agente, para não atrasar a resposta. Falha aqui nunca marca o evento como pendente.
+ */
+async function guardarMidiasRecebidas(db: SupabaseClient, lista: { id: string; type: string }[]): Promise<void> {
+  const token = Deno.env.get('WHATSAPP_TOKEN')
+  if (!token || !lista.length) return
+  for (const m of lista) {
+    try {
+      const copia = await copiarMidiaDaMensagem(db, m.id, token)
+      if ('erro' in copia) console.error('Mídia recebida não copiada:', copia.erro)
+      if (m.type === 'audio') {
+        const t = await transcreverMensagem(db, m.id, token)
+        if (!t.ok) console.error('Áudio não transcrito:', t.motivo)
+      }
+    } catch (err) {
+      console.error('Falha ao guardar mídia recebida:', err instanceof Error ? err.message : 'erro desconhecido')
+    }
+  }
+}
 
 async function sha256(texto: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto))
@@ -25,6 +49,7 @@ async function sha256(texto: string): Promise<string> {
 // deno-lint-ignore no-explicit-any
 async function processarEvento(db: SupabaseClient, payload: any): Promise<boolean> {
   const { messages, statuses } = extractEvents(payload)
+  const midias: { id: string; type: string }[] = []
   try {
     for (const m of messages) {
       const { data: gravada, error } = await db.rpc('ingest_inbound_message', {
@@ -76,7 +101,10 @@ async function processarEvento(db: SupabaseClient, payload: any): Promise<boolea
       if (gravada && m.type !== 'reaction' && !(m.type === 'text' && isOptOutMessage(m.body))) {
         await acionarAgente(String(gravada), { url: Deno.env.get('N8N_WF1_URL'), token: Deno.env.get('N8N_WF1_TOKEN') })
       }
+      if (gravada && TIPOS_COM_ARQUIVO.includes(m.type) && m.mediaId) midias.push({ id: String(gravada), type: m.type })
     }
+    // mensagens já gravadas: um reprocessamento não as devolve de novo, então a cópia sai agora (nunca lança)
+    await guardarMidiasRecebidas(db, midias)
 
     for (const s of statuses) {
       const { data: current } = await db.from('messages').select('status').eq('wa_message_id', s.waMessageId).maybeSingle()

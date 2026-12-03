@@ -129,3 +129,6 @@ verify_jwt = false
 # Fase 2: worker da fila de prévia de arte (agendamento com x-cron-secret, ou dono/service role)
 [functions.previa-arte-processar]
 verify_jwt = false
+
+[functions.audio-transcrever]
+verify_jwt = false

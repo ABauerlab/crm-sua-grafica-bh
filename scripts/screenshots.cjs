@@ -49,6 +49,10 @@ const conv = { id: 'cv1041', contact_id: 'c1', status: 'open', stage: 'novo', as
 const messages = [
   { id: 'm1', conversation_id: 'cv1041', wa_message_id: 'w1', direction: 'in', type: 'text', body: 'Oi! Vi o anúncio do kit para barbearia', template_name: null, media_id: null, media_path: null, status: null, error: null, created_at: ago(1.2) },
   { id: 'm2', conversation_id: 'cv1041', wa_message_id: 'w2', direction: 'out', type: 'text', body: 'Olá, Marcos! O Kit Barbearia tem cartões, adesivos e panfletos. Quantos você precisa?', template_name: null, media_id: null, media_path: null, status: 'read', error: null, created_at: ago(1.1) },
+  // Lote 5: mídia guardada no CRM (imagem com zoom, áudio com velocidade e transcrição, PDF do orçamento)
+  { id: 'm4', conversation_id: 'cv1041', wa_message_id: 'w4', direction: 'in', type: 'image', body: 'Essa é a logo da barbearia', template_name: null, media_id: 'mid4', media_path: 'chat-midias/in/cv1041/m4.png', meta: { mime_type: 'image/png' }, status: null, error: null, created_at: ago(1.0) },
+  { id: 'm5', conversation_id: 'cv1041', wa_message_id: 'w5', direction: 'in', type: 'audio', body: '[áudio] Oi, queria saber se dá pra fazer os cartões com verniz e entregar até sexta', template_name: null, media_id: 'mid5', media_path: 'chat-midias/in/cv1041/m5.ogg', meta: { voice: true, mime_type: 'audio/wav', transcricao: 'Oi, queria saber se dá pra fazer os cartões com verniz e entregar até sexta', transcricao_modelo: 'whisper-large-v3-turbo' }, status: null, error: null, created_at: ago(0.9) },
+  { id: 'm6', conversation_id: 'cv1041', wa_message_id: 'w6', direction: 'out', type: 'document', body: '[Orçamento SG-0732 em PDF] Orçamento SG-0732 em PDF.', template_name: null, media_id: null, media_path: 'orcamentos/o1/SG-0732-v1.pdf', meta: { mime_type: 'application/pdf', filename: 'Orcamento-SG-0732.pdf', tamanho: 48211 }, status: 'read', error: null, created_at: ago(0.8) },
   { id: 'm3', conversation_id: 'cv1041', wa_message_id: 'w3', direction: 'in', type: 'text', body: 'Quero um kit com cartões e adesivos', template_name: null, media_id: null, media_path: null, status: null, error: null, created_at: ago(0.2) },
 ]
 const notes = [{ id: 'n1', conversation_id: 'cv1041', body: 'Cliente indicado pelo Hugo. Oferecer 5% no primeiro pedido.', created_at: ago(0.5) }]
@@ -84,6 +88,19 @@ const settings = [
 ]
 
 async function mock(ctx) {
+  // Lote 5: whatsapp-media devolve URL assinada; os arquivos são servidos por um domínio de teste
+  await ctx.route('**/functions/v1/whatsapp-media**', (r) => {
+    const id = new URL(r.request().url()).searchParams.get('message_id')
+    const tipos = { m4: ['image/png', 'logo.png'], m5: ['audio/wav', 'audio.wav'], m6: ['application/pdf', 'Orcamento-SG-0732.pdf'] }
+    const [mime, nome] = tipos[id] ?? ['application/octet-stream', 'arquivo']
+    return r.fulfill({ json: { url: `https://midia.test/${id}`, download_url: `https://midia.test/${id}?download`, mime, nome, origem: 'chat-midias' } })
+  })
+  await ctx.route('https://midia.test/**', (r) => {
+    const id = new URL(r.request().url()).pathname.slice(1)
+    if (id === 'm4') return r.fulfill({ contentType: 'image/png', body: require('node:fs').readFileSync(path.join(__dirname, '..', 'public', 'icons', 'icon-512.png')) })
+    if (id === 'm5') return r.fulfill({ contentType: 'audio/wav', body: wavSilencio(3) })
+    return r.fulfill({ contentType: 'application/pdf', body: pdfExemplo() })
+  })
   await ctx.route('**/auth/v1/**', (r) => r.fulfill({ json: { id: userId, email: 'dono@suagraficabh.com.br' } }))
   await ctx.route('**/rest/v1/**', (r) => {
     const url = new URL(r.request().url())
@@ -95,6 +112,24 @@ async function mock(ctx) {
     const head = r.request().method() === 'HEAD'
     return r.fulfill({ status: 200, headers: { 'content-range': `0-0/${Array.isArray(table) ? table.length : 1}` }, json: head ? undefined : body })
   })
+}
+
+function wavSilencio(seg) {
+  const rate = 8000, n = rate * seg, b = Buffer.alloc(44 + n)
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22)
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40); b.fill(128, 44)
+  return b
+}
+function pdfExemplo() {
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>', null, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+  const txt = 'BT /F1 24 Tf 60 760 Td (Orcamento SG-0732 - exemplo) Tj ET'
+  objs[3] = `<< /Length ${txt.length} >>\nstream\n${txt}\nendstream`
+  let out = '%PDF-1.4\n'
+  const offs = []
+  objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n` })
+  const x = out.length
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`
+  return Buffer.from(out, 'latin1')
 }
 
 async function login(ctx) {
@@ -135,6 +170,21 @@ async function login(ctx) {
       await page.waitForTimeout(2200)
       await page.screenshot({ path: path.join(OUT, `painel-${name}.png`), fullPage: name === 'celular' })
 
+    }
+    if (want('midias')) {
+      await page.goto(`${BASE}/inbox/cv1041`)
+      await page.locator('text=Transcrição').locator('visible=true').first().waitFor()
+      await page.waitForTimeout(500)
+      await page.screenshot({ path: path.join(OUT, `midias-${name}.png`) })
+      await page.getByRole('button', { name: 'Ampliar imagem' }).locator('visible=true').first().click()
+      await page.getByRole('button', { name: 'Aumentar zoom' }).click()
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: path.join(OUT, `midias-zoom-${name}.png`) })
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Visualizar PDF' }).locator('visible=true').first().click()
+      await page.waitForTimeout(1200)
+      await page.screenshot({ path: path.join(OUT, `midias-pdf-${name}.png`) })
+      await page.keyboard.press('Escape')
     }
     for (const [file, route, ready] of [
       ['conversa', `/inbox/cv1041`, 'text=Quero um kit com cartões e adesivos'],
