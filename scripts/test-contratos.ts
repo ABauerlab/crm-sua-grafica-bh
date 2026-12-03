@@ -487,5 +487,25 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!readFileSync(join(raiz, 'src/features/orders/OrderCardView.tsx'), 'utf8').includes('<JanelaBadge')) falhas.push('card do pedido perdeu o badge da janela de 24 h')
   if (!readFileSync(join(raiz, 'src/hooks/orders.ts'), 'utf8').includes('last_inbound_at,ad_window_until')) falhas.push('ORDER_SELECT precisa trazer a janela (last_inbound_at e ad_window_until)')
 }
+// Lote 9 (dezembro): Kanban para alto volume (carga server-side, funil, ordenação, busca e card rico)
+{
+  const m9 = readFileSync(join(raiz, 'supabase/migrations/20261231000029_lote9_kanban_volume.sql'), 'utf8')
+  for (const marca of ['public.kanban_pedidos(', 'public.kanban_resumo(', 'security invoker', 'supplier_order_no', 'i.code', 'c.wa_id', "'sg-'", 'lock_timeout', 'orders_kanban_etapa_criado_idx']) {
+    if (!m9.includes(marca)) falhas.push(`migration do Lote 9 perdeu "${marca}"`)
+  }
+  if (/security definer/i.test(m9)) falhas.push('Lote 9: as funções do Kanban precisam ser SECURITY INVOKER (o RLS de pedidos continua valendo)')
+  if (/grant[^;]*kanban_(pedidos|resumo)[^;]*\banon\b/i.test(m9)) falhas.push('Lote 9: kanban_pedidos/kanban_resumo não podem ir para anon')
+  const kb = readFileSync(join(raiz, 'src/pages/Kanban.tsx'), 'utf8')
+  for (const marca of ['useKanbanPedidos', 'useKanbanResumo', 'FUNIS.map', 'ORDENS.map', 'ordenarPedidos(lista, ordem)', 'carregarMais', 'ETAPAS_FINAIS', "usePreferenciaUsuario<Funil>('funil'", 'Tickets grandes travados', 'nº do fornecedor']) {
+    if (!kb.includes(marca)) falhas.push(`Kanban perdeu "${marca}"`)
+  }
+  if (/useOrders\(\)/.test(kb)) falhas.push('Kanban voltou a baixar todos os pedidos (useOrders); use kanban_pedidos')
+  const card = readFileSync(join(raiz, 'src/features/orders/OrderCardView.tsx'), 'utf8')
+  for (const marca of ['<JanelaBadge', 'Travou:', 'Toque {order.recuperacao_toque}/3', 'formatBRL(order.fin.total)', 'origemCurta(order)', 'slaNivel(order, settings)', 'pedidoNumero(order)', '<SkuBadge', '/inbox/${order.conversation.id}']) {
+    if (!card.includes(marca)) falhas.push(`card do Kanban perdeu "${marca}"`)
+  }
+  if (!readFileSync(join(raiz, 'src/features/orders/useOrderFilters.ts'), 'utf8').includes('casaBusca(o, q)')) falhas.push('busca do Kanban precisa usar casaBusca (SG, telefone, SKU e nº do fornecedor)')
+  if (!readFileSync(join(raiz, 'src/hooks/orders.ts'), 'utf8').includes("setQueriesData<unknown>({ queryKey: ['orders'] }")) falhas.push('mover card precisa atualizar todas as consultas de pedidos (Kanban paginado)')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

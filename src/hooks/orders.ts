@@ -161,13 +161,16 @@ export function useMoveOrder() {
     },
     onMutate: async ({ order, to }) => {
       await qc.cancelQueries({ queryKey: ['orders'] })
-      const prev = qc.getQueryData<OrderCard[]>(['orders'])
-      qc.setQueryData<OrderCard[]>(['orders'], (old) =>
-        old?.map((o) => (o.id === order.id ? { ...o, stage: to, stage_entered_at: new Date().toISOString() } : o)),
+      // Lote 9: o Kanban guarda os cards em várias consultas (['orders', 'kanban', ...]); atualiza todas as listas de pedidos.
+      const prev = qc.getQueriesData<unknown>({ queryKey: ['orders'] })
+      qc.setQueriesData<unknown>({ queryKey: ['orders'] }, (old: unknown) =>
+        Array.isArray(old) && (old.length === 0 || (old[0] as Partial<OrderCard>).stage_entered_at !== undefined)
+          ? (old as OrderCard[]).map((o) => (o.id === order.id ? { ...o, stage: to, stage_entered_at: new Date().toISOString() } : o))
+          : old,
       )
       return { prev }
     },
-    onError: (_e, _v, ctx) => qc.setQueryData(['orders'], ctx?.prev),
+    onError: (_e, _v, ctx) => ctx?.prev.forEach(([key, data]) => qc.setQueryData(key, data)),
     onSettled: (_d, _e, v) => {
       qc.invalidateQueries({ queryKey: ['orders'] })
       qc.invalidateQueries({ queryKey: ['order-events', v.order.id] })

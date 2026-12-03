@@ -394,3 +394,44 @@ console.log('OK: regras de preço, transições do kanban, pedidos parados, logi
   assert.ok(!casaBusca(p, 'SG-0043') && !casaBusca(p, 'joão'), 'busca sem falso positivo')
   console.log('OK: Hub de Pedidos (pronto para rodar e busca por SG, telefone, SKU e nº do fornecedor)')
 }
+
+// Lote 9 (dezembro): Kanban para alto volume (funil, ordenação, SLA, origem e resumo do servidor)
+{
+  const k = await import('../src/lib/kanban.ts')
+  const { DEFAULT_KANBAN: KB } = await import('../src/lib/orders.ts')
+  assert.deepEqual(k.etapasDoFunil('comercial'), ['novo', 'cotando', 'arte_sem_pagamento', 'aguardando_pagamento', 'perdido'], 'Comercial = etapas antes do pagamento + Perdido')
+  assert.deepEqual(k.etapasDoFunil('producao'), ['pago', 'arte', 'prova', 'producao', 'pronto', 'entregue', 'recompra'], 'Produção = pago até recompra')
+  assert.equal(k.etapasDoFunil('todos').length, 12, 'Todos = as 12 etapas')
+  assert.ok(!k.funilMostraPerdidos('producao') && k.funilMostraPerdidos('comercial'), 'coluna de orçamentos perdidos só no comercial e em todos')
+  assert.deepEqual(k.ETAPAS_FINAIS, ['entregue', 'recompra', 'perdido'], 'colunas finais paginadas no servidor')
+  assert.ok(k.ETAPAS_ABERTAS.every((s) => !k.ETAPAS_FINAIS.includes(s)) && k.ETAPAS_ABERTAS.length === 9, 'etapas em andamento carregam inteiras')
+  const base = { urgente: false, created_at: '2026-12-01T10:00:00Z', stage_entered_at: '2026-12-02T10:00:00Z', fin: { total: 100 } }
+  const a = { ...base, id: 'a', fin: { total: 500 } }
+  const b = { ...base, id: 'b', created_at: '2026-12-03T10:00:00Z', stage_entered_at: '2026-12-01T10:00:00Z' }
+  const c = { ...base, id: 'c', urgente: true, created_at: '2026-11-01T10:00:00Z' }
+  const ids = (l: { id: string }[]) => l.map((x) => x.id).join('')
+  assert.equal(ids(k.ordenarPedidos([a, b, c] as never[], 'valor')), 'cab', 'maior valor (urgente sempre na frente)')
+  assert.equal(ids(k.ordenarPedidos([a, b, c] as never[], 'recente')), 'cba', 'mais recente')
+  assert.equal(ids(k.ordenarPedidos([a, b, c] as never[], 'parado')), 'cba', 'mais tempo parado primeiro')
+  const agora = new Date('2026-12-03T12:00:00Z').getTime()
+  const h = (n: number) => new Date(agora - n * 3_600_000).toISOString()
+  assert.equal(k.slaNivel({ stage: 'novo', stage_entered_at: h(1) }, KB, agora), 'ok', 'SLA verde até metade do limite (Novo = 4 h)')
+  assert.equal(k.slaNivel({ stage: 'novo', stage_entered_at: h(3) }, KB, agora), 'atencao', 'SLA amarelo da metade ao limite')
+  assert.equal(k.slaNivel({ stage: 'novo', stage_entered_at: h(5) }, KB, agora), 'estourado', 'SLA vermelho acima do limite')
+  assert.equal(k.slaNivel({ stage: 'entregue', stage_entered_at: h(500) }, KB, agora), 'sem_limite', 'etapa sem limite')
+  assert.equal(k.origemCurta({ origin_label: 'Cartões dez', origin_ad_id: null, canal: null }), 'Anúncio')
+  assert.equal(k.origemCurta({ origin_label: null, origin_ad_id: '123', canal: null }), 'Anúncio')
+  assert.equal(k.origemCurta({ origin_label: null, origin_ad_id: null, canal: 'whatsapp' }), 'Direto')
+  assert.equal(k.origemCurta({ origin_label: 'site', origin_ad_id: null, canal: null }), 'Site')
+  const res = [
+    { stage: 'entregue', ecommerce: false, qtd: 130, total: 26000, pagos_qtd: 130, pagos_total: 26000, pagos_lucro: 9000 },
+    { stage: 'entregue', ecommerce: true, qtd: 4, total: 800, pagos_qtd: 4, pagos_total: 800, pagos_lucro: 200 },
+    { stage: 'novo', ecommerce: false, qtd: 10, total: 1500, pagos_qtd: 0, pagos_total: 0, pagos_lucro: 0 },
+  ] as never[]
+  assert.deepEqual(k.resumoPorEtapa(res, 'todos').get('entregue'), { qtd: 134, total: 26800 }, 'cabeçalho da coluna final soma o servidor')
+  assert.deepEqual(k.resumoPorEtapa(res, 'ecommerce').get('entregue'), { qtd: 4, total: 800 })
+  assert.deepEqual(k.contagemCanais(res, k.etapasDoFunil('comercial')), { todos: 10, whatsapp: 10, ecommerce: 0 }, 'abas de origem contam só o funil')
+  assert.deepEqual(k.kpisDoResumo(res, 'todos', k.etapasDoFunil('todos')), { pedidos: 144, pagos: 134, faturamento: 26800, lucro: 9200 }, 'KPIs do servidor')
+  // a busca do Kanban (filterOrders) usa casaBusca do Hub, já testada acima; o contrato confere a ligação
+  console.log('OK: Kanban para alto volume (funil, ordenação, SLA, origem, resumo do servidor)')
+}
