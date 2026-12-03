@@ -34,6 +34,8 @@ export interface Contact {
   perdido_em?: string | null
   origem_declarada?: string | null
   origem_detalhe?: string | null
+  /** Lote 11: foto/logo enviada pela equipe (bucket privado contato-avatares) */
+  avatar_path?: string | null
   created_at: string
 }
 

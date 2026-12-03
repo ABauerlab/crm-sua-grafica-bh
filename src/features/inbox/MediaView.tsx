@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Download, ExternalLink, FileText, Loader2, MapPin, RefreshCw, User, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Download, ExternalLink, FileText, Loader2, MapPin, Mic, Play, RefreshCw, User, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -7,6 +7,7 @@ import { fetchMedia, fetchMediaLink, transcreverAudio } from '@/lib/api'
 import { tamanhoLegivel } from '@/lib/messages'
 import type { Message } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { Destacado } from './destaque'
 
 const TIPOS_COM_ARQUIVO = ['image', 'audio', 'document', 'video', 'sticker']
 export const VELOCIDADES = [1, 1.5, 2] as const
@@ -212,7 +213,7 @@ export function Transcricao({ message }: { message: Message }) {
     return (
       <div className="mt-1.5 rounded-md border-l-4 border-brand-blue/60 bg-background/70 px-2 py-1">
         <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Transcrição</p>
-        <p className="whitespace-pre-wrap break-words text-sm">{texto}</p>
+        <p className="whitespace-pre-wrap break-words text-sm"><Destacado texto={texto} /></p>
       </div>
     )
   }
@@ -314,5 +315,111 @@ export function ContactsView({ message }: { message: Message }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lote 11: galeria da gaveta do perfil (Mídias, Documentos e Áudios). Reaproveita a mesma fonte
+// (URL assinada do bucket chat-midias ou cópia da Meta), o Lightbox com zoom, o visualizador de
+// PDF e o player com velocidade e transcrição. Documentos e áudios só pedem o arquivo ao abrir.
+// ---------------------------------------------------------------------------------------------
+
+function dataCurta(iso: string): string {
+  return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })
+}
+
+/** Quadradinho da aba Mídias: foto (abre com zoom), vídeo ou figurinha. */
+export function MiniaturaMidia({ message }: { message: Message }) {
+  const { fonte, carregando, erro } = useFonte(message, true)
+  const [aberto, setAberto] = useState(false)
+  const rotulo = message.type === 'video' ? 'Vídeo' : message.type === 'sticker' ? 'Figurinha' : 'Foto'
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => fonte && setAberto(true)}
+        disabled={!fonte}
+        aria-label={`${rotulo} de ${dataCurta(message.created_at)}${message.direction === 'out' ? ' (enviada)' : ' (recebida)'}`}
+        className="group relative aspect-square w-full overflow-hidden rounded-md border bg-secondary"
+      >
+        {carregando ? (
+          <Skeleton className="h-full w-full" />
+        ) : !fonte ? (
+          <span className="flex h-full items-center justify-center p-1 text-center text-[10px] text-muted-foreground">{erro ?? 'Indisponível'}</span>
+        ) : message.type === 'video' ? (
+          <span className="flex h-full flex-col items-center justify-center gap-1 bg-ink/80 text-white">
+            <Play className="h-6 w-6" aria-hidden />
+            <span className="text-[10px]">Vídeo</span>
+          </span>
+        ) : (
+          <img src={fonte.url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+        )}
+        <span className="absolute inset-x-0 bottom-0 bg-ink/60 px-1 text-[10px] tabular text-white">{dataCurta(message.created_at)}</span>
+      </button>
+      {aberto && fonte && message.type !== 'video' && <Lightbox fonte={fonte} onFechar={() => setAberto(false)} />}
+      {aberto && fonte && message.type === 'video' && (
+        <Sobreposicao titulo={fonte.nome === 'arquivo' ? 'Vídeo da conversa' : fonte.nome} onFechar={() => setAberto(false)} barra={<Acoes fonte={fonte} className="text-foreground" />}>
+          <div className="flex h-full items-center justify-center p-4">
+            <video src={fonte.url} controls autoPlay className="max-h-full max-w-full" />
+          </div>
+        </Sobreposicao>
+      )}
+    </>
+  )
+}
+
+/** Linha da aba Documentos: nome, data e tamanho; ao abrir, visualiza o PDF dentro do CRM (ou abre em nova aba). */
+export function LinhaDocumento({ message }: { message: Message }) {
+  const [pedido, setPedido] = useState(false)
+  const [aberto, setAberto] = useState(false)
+  const { fonte, carregando, erro } = useFonte(message, pedido)
+  const nomeMeta = typeof message.meta?.filename === 'string' ? message.meta.filename : null
+  const nome = nomeMeta ?? (message.body?.match(/^\[(Orçamento [^\]]+)\]/)?.[1] ?? 'Documento')
+  const tam = tamanhoLegivel(message.meta?.tamanho)
+  useEffect(() => {
+    if (!pedido || !fonte) return
+    if (ehPdf(message, fonte)) setAberto(true)
+    else window.open(fonte.url, '_blank', 'noopener')
+    setPedido(false)
+  }, [pedido, fonte, message])
+  return (
+    <li className="flex items-center gap-2 rounded-md border bg-background px-3 py-2">
+      <FileText className="h-5 w-5 shrink-0 text-brand-blue" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold" title={nome}>{nome}</p>
+        <p className="text-[11px] text-muted-foreground tabular">
+          {dataCurta(message.created_at)} · {message.direction === 'out' ? 'enviado' : 'recebido'}{tam ? ` · ${tam}` : ''}
+        </p>
+        {erro && !fonte && <p className="text-[11px] text-destructive">{erro}</p>}
+      </div>
+      <button type="button" onClick={() => (!fonte ? setPedido(true) : ehPdf(message, fonte) ? setAberto(true) : window.open(fonte.url, '_blank', 'noopener'))} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md border px-2.5 text-xs font-semibold hover:bg-secondary">
+        {carregando ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <ExternalLink className="h-3.5 w-3.5" aria-hidden />} Abrir
+      </button>
+      {aberto && fonte && <VisualizadorPdf fonte={fonte} onFechar={() => setAberto(false)} />}
+    </li>
+  )
+}
+
+/** Linha da aba Áudios: data e transcrição; "Ouvir" carrega o player com velocidade (Lote 5). */
+export function LinhaAudio({ message }: { message: Message }) {
+  const [ouvir, setOuvir] = useState(false)
+  const { fonte, carregando, erro } = useFonte(message, ouvir)
+  const transcricao = typeof message.meta?.transcricao === 'string' ? message.meta.transcricao : ''
+  return (
+    <li className="space-y-1.5 rounded-md border bg-background px-3 py-2">
+      <div className="flex items-center gap-2">
+        <Mic className="h-4 w-4 shrink-0 text-brand-blue" aria-hidden />
+        <p className="min-w-0 flex-1 text-xs text-muted-foreground tabular">
+          {dataCurta(message.created_at)} {new Date(message.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · {message.direction === 'out' ? 'enviado' : 'recebido'}
+        </p>
+        {!ouvir && (
+          <button type="button" onClick={() => setOuvir(true)} className="inline-flex min-h-9 items-center gap-1 rounded-md border px-2.5 text-xs font-semibold hover:bg-secondary">
+            <Play className="h-3.5 w-3.5" aria-hidden /> Ouvir
+          </button>
+        )}
+      </div>
+      {ouvir && (carregando ? <Skeleton className="h-10 w-full" /> : fonte ? <PlayerAudio message={message} fonte={fonte} /> : <p className="text-xs text-destructive">{erro ?? 'Arquivo indisponível.'}</p>)}
+      {!ouvir && (transcricao ? <p className="line-clamp-3 text-sm"><Destacado texto={transcricao} /></p> : <p className="text-xs italic text-muted-foreground">Sem transcrição.</p>)}
+    </li>
   )
 }

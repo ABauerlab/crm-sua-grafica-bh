@@ -535,5 +535,39 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!readFileSync(join(raiz, 'ecommerce/components/pagar/Confirmado.tsx'), 'utf8').includes('<DadosNota')) falhas.push('tela de sucesso precisa pedir os dados da nota fiscal')
   if (!readFileSync(join(raiz, 'ecommerce/components/pagar/PreviaArte.tsx'), 'utf8').includes("marca d&apos;água")) falhas.push('prévia da arte precisa avisar da marca d\'água')
 }
+// Lote 11 (dezembro): Inbox estilo WhatsApp Web (gaveta do perfil, galeria, busca e respostas rápidas)
+{
+  const m11 = readFileSync(join(raiz, 'supabase/migrations/20261231000032_lote11_inbox_whatsapp_web.sql'), 'utf8')
+  for (const marca of ['public.conversa_buscar(', 'security invoker', 'extensions.unaccent', "meta ->> 'transcricao'", 'add column if not exists avatar_path', "'contato-avatares', 'contato-avatares', false", 'private.is_staff()', 'on conflict (shortcut) do nothing', 'lock_timeout', "('retirada',", "('garantia-arte',", "('logo',", "('pix',", 'pagamento@suagraficabh.com.br', '58.481.181/0001-03', 'Rua Rio de Janeiro, 462, 22º andar, Sala 2217, Edifício Helena Passig, Praça Sete, Centro, Belo Horizonte', 'comprovante']) {
+    if (!m11.includes(marca)) falhas.push(`migration do Lote 11 perdeu "${marca}"`)
+  }
+  if (/security definer/i.test(m11)) falhas.push('Lote 11: conversa_buscar precisa ser SECURITY INVOKER (o RLS de messages vale)')
+  if (/grant[^;]*conversa_buscar[^;]*\banon\b/i.test(m11)) falhas.push('Lote 11: conversa_buscar não pode ir para anon')
+  if (/\bloja\b/i.test(m11.slice(m11.indexOf('insert into public.quick_replies')))) falhas.push('Lote 11: o balcão é ponto de retirada, nunca "loja" (respostas rápidas)')
+  const chat = readFileSync(join(raiz, 'src/features/inbox/ChatPanel.tsx'), 'utf8')
+  for (const marca of [
+    // Lote 11
+    '<PerfilDrawer', '<AvatarContato', "abrirPerfil('perfil')", 'useBuscaConversa', 'navegarOcorrencia', 'data-msg-id={m.id}', '<DestaqueContext.Provider', 'aria-label="Respostas rápidas"', '<PainelRespostas', 'inserirResposta(atual, r.body)', 'aria-label="Buscar na conversa"',
+    // preservados (Lotes 5, 7 e anteriores): Pix direto, envio otimista, janela 24h/72h, IA/Humano, "/" e template
+    '<PixDiretoAcoes', 'tmp-${Date.now()}', 'Janela de {win.kind} aberta', 'win.kind === \'72h\'', 'Assumir conversa', 'Devolver para a IA', 'takeOver', 'giveBack', "text.startsWith('/')", '<ReabrirJanela', '<TemplatePicker', 'aria-label="Anexar arquivo"',
+  ]) {
+    if (!chat.includes(marca)) falhas.push(`ChatPanel perdeu "${marca}"`)
+  }
+  // o botão de respostas rápidas fica logo depois do anexo
+  if (chat.indexOf('aria-label="Respostas rápidas" aria-expanded') < chat.indexOf('aria-label="Anexar arquivo"')) falhas.push('o botão ⚡ Respostas rápidas fica ao lado (depois) do anexo')
+  const mv = readFileSync(join(raiz, 'src/features/inbox/MediaView.tsx'), 'utf8')
+  for (const marca of ['export function Lightbox', 'export function VisualizadorPdf', 'export function PlayerAudio', 'export function Transcricao', 'VELOCIDADES', 'Visualizar PDF', 'Aumentar zoom', 'Baixar', 'Abrir', 'export function MiniaturaMidia', 'export function LinhaDocumento', 'export function LinhaAudio', '<Destacado texto={texto} />']) {
+    if (!mv.includes(marca)) falhas.push(`MediaView perdeu "${marca}"`)
+  }
+  const pd = readFileSync(join(raiz, 'src/features/inbox/PerfilDrawer.tsx'), 'utf8')
+  for (const marca of ['value="perfil"', 'value="midias"', 'value="documentos"', 'value="audios"', '<MiniaturaMidia', '<LinhaDocumento', '<LinhaAudio', 'useTrocarAvatar', 'linkWaMe(contact.wa_id)', 'useOrcamentosDoContato', '/kanban?pedido=', '<ContactPanel', 'contact.document', 'contact.email', 'Origem']) {
+    if (!pd.includes(marca)) falhas.push(`gaveta do perfil perdeu "${marca}"`)
+  }
+  const hk = readFileSync(join(raiz, 'src/hooks/inbox.ts'), 'utf8')
+  for (const marca of ["rpc('conversa_buscar'", "from(BUCKET_AVATAR).createSignedUrl", "'contato-avatares'", "from('quick_replies').update(", "from('quick_replies').insert(", "from('quick_replies').delete()"]) {
+    if (!hk.includes(marca)) falhas.push(`hooks da Inbox perderam "${marca}"`)
+  }
+  if (!readFileSync(join(raiz, 'src/features/inbox/MessageBubble.tsx'), 'utf8').includes('<Destacado')) falhas.push('a busca precisa destacar o trecho no balão da mensagem')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
