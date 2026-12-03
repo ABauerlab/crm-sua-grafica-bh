@@ -414,5 +414,23 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   const mv = readFileSync(join(raiz, 'src/features/inbox/MediaView.tsx'), 'utf8')
   for (const marca of ['fetchMediaLink', 'Lightbox', 'transcricao', 'VELOCIDADES', 'application/pdf']) if (!mv.includes(marca)) falhas.push(`MediaView perdeu "${marca}"`)
 }
+// Lote 6 (dezembro): recuperação com no máximo 3 toques, motivo da trava e limpeza sem_resposta_ciclo
+{
+  const m6 = ['20261231000023_lote6_recuperacao_3_toques.sql', '20261231000024_lote6_ajustes_sequencia.sql', '20261231000025_lote6_trava_palavras_inteiras.sql']
+    .map((f) => readFileSync(join(raiz, 'supabase/migrations', f), 'utf8')).join('\n')
+  for (const marca of ['lote6_conversa_ativa', 'lote6_q_depois_do_preco', 'lote6_ancora_recente', 'lote6_sequencia', 'limite_3_toques', 't1_fora_de_1a2h',
+    'sem_resposta_ciclo', 'messages_rec_trava', 'followup_fila_rec_toque', 'recuperacao-limpar-ciclo', 'proativas_hoje', 'marketing_pausado', 'UTILITY']) {
+    if (!m6.includes(marca)) falhas.push(`migrations do Lote 6 perderam "${marca}"`)
+  }
+  // o balcão é ponto de retirada, nunca "loja"; e nenhum texto de toque cita SKU, custo ou piso
+  const textos = [...m6.matchAll(/'([^'\n]{30,})'/g)].map((x) => x[1]).filter((t) => /Praça Sete|Rua Rio de Janeiro/.test(t))
+  if (!textos.length) falhas.push('Lote 6: os toques precisam citar o balcão da Praça Sete')
+  for (const t of textos) if (/\bloja\b/i.test(t)) falhas.push(`Lote 6: o balcão não é loja ("${t.slice(0, 60)}...")`)
+  const ord = readFileSync(join(raiz, 'src/lib/orders.ts'), 'utf8')
+  if (!ord.includes('TICKET_GRANDE') || !ord.includes('motivo_trava') || !ord.includes('recuperacao_toque')) falhas.push('orders.ts perdeu o tipo do Lote 6 (motivo_trava, recuperacao_toque, TICKET_GRANDE)')
+  const filtros = readFileSync(join(raiz, 'src/features/orders/useOrderFilters.ts'), 'utf8')
+  if (!filtros.includes('Tickets grandes travados') || !filtros.includes('travadosGrandes')) falhas.push('Kanban perdeu o filtro "Tickets grandes travados"')
+  if (!readFileSync(join(raiz, 'src/features/orders/OrderCardView.tsx'), 'utf8').includes('Travou:')) falhas.push('card do pedido perdeu o selo "Travou"')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

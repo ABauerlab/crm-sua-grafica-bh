@@ -25,6 +25,7 @@ const MOTIVOS_PERDA: Record<string, string> = {
   sumiu: 'sumiu e não respondeu mais',
   decidiu_depois: 'decidiu deixar para depois',
   abandonou_checkout: 'abandonou o checkout',
+  sem_resposta_ciclo: 'não respondeu aos 3 toques de recuperação',
   outro: 'outro motivo',
   sem_motivo: 'não informou o motivo',
 }

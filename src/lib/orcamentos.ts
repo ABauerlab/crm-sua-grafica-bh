@@ -31,7 +31,7 @@ export interface Orcamento {
   motivo_perda_obs: string | null
 }
 
-export type MotivoPerda = 'preco' | 'prazo' | 'sumiu' | 'decidiu_depois' | 'abandonou_checkout' | 'outro'
+export type MotivoPerda = 'preco' | 'prazo' | 'sumiu' | 'decidiu_depois' | 'abandonou_checkout' | 'sem_resposta_ciclo' | 'outro'
 
 export const MOTIVO_PERDA: Record<MotivoPerda, string> = {
   preco: 'Preço',
@@ -39,6 +39,7 @@ export const MOTIVO_PERDA: Record<MotivoPerda, string> = {
   sumiu: 'Sumiu, não respondeu',
   decidiu_depois: 'Vai decidir depois',
   abandonou_checkout: 'Abandonou o pagamento',
+  sem_resposta_ciclo: 'Sem resposta aos 3 toques',
   outro: 'Outro',
 }
 

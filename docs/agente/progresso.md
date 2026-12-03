@@ -1,5 +1,27 @@
 # Progresso do agente de IA
 
+## 03/12/2026: Lote 6 do plano de dezembro (recuperação de vendas com no máximo 3 toques)
+Plano em `docs/agente/plano-dezembro.md`. Migrations `20261231000023_lote6_recuperacao_3_toques.sql`, `20261231000024_lote6_ajustes_sequencia.sql` e `20261231000025_lote6_trava_palavras_inteiras.sql`, aplicadas em produção. Os 79 áudios antigos do Lote 5 não foram transcritos (ficam no botão da tela, como pedido).
+- **Aguardando pagamento (`REC_PAG_T1..T3`):** o ciclo nasce quando o link do pedido é criado.
+  - T1 sai de 1 h a 2 h depois, só como texto livre com a janela aberta, em até 40 palavras e com o produto exato ("1000 cartões de visita couche brilho 300g"). Ele faz o diagnóstico (arte, prazo ou pagamento?) e lembra a aprovação da arte antes de imprimir e a retirada grátis no balcão da Praça Sete (ponto de retirada, nunca "loja").
+  - T2 sai com 24 h: Pix ou 2x sem juros, a prévia da arte e uma frase escolhida pelo `motivo_trava`. Se o motivo for desconfiança, cita o endereço do balcão.
+  - T3 sai com 48 h: última chamada educada e o ciclo para.
+- **Cotando/novos (`REC_COT_T1..T3`):** o ciclo nasce quando a Laura diz o preço (orçamento rascunho ou enviado com valor e sem link) e o cliente não responde.
+  - T1 faz o diagnóstico e oferece uma opção de entrada com tiragem menor ou uma revisão rápida.
+  - T2 e T3 seguem o mesmo ritmo.
+  - 24 h depois do T3 sem resposta, `private.rec_limpar_ciclo` (cron `recuperacao-limpar-ciclo`) passa o orçamento, o pedido novo/cotando e o contato para perdido com `sem_resposta_ciclo`.
+- **Anti-spam:**
+  - Tudo passa por `proativas_hoje` (1 proativa por dia por contato; a outra fica para as 8h do dia seguinte), opt-out na hora, recusa (cancela os 3 toques) e `limite_3_toques` (até 3 toques em 7 dias, contando as regras antigas).
+  - Conversa ativa nos últimos 45 min adia o toque.
+  - Fora da janela de 24 h só sai template UTILITY aprovado (`pagamento_pendente`, `orcamento_lembrete_pedido`); com `marketing_pausado` nada de MARKETING.
+  - Q1/Q2 não nascem mais depois do preço.
+  - F1-F4, PAG_20M, PAG_6H, PAG_24H, PAG_CHK e F2_AD3H foram desligadas para não disputar o mesmo lead (os pendentes delas foram cancelados com `lote6_cadencia_3_toques`).
+- **`orders.recuperacao_toque` e `orders.motivo_trava`:** o motivo é classificado no banco pela última resposta do cliente (prazo, preço, arte, frete ou desconfiança; palavra inteira para não confundir "aceito" com CEP ou "logo mais" com logo). No CRM aparecem os selos "Travou: …" e "Toque N/3" no card, e o filtro e a visão "Tickets grandes travados" (antes do pagamento, travado ou com toque, a partir de R$ 280, que é o P75 do ticket em 60 dias).
+- **Correção em produção:** na primeira versão, o WF6 criou às 07:24 (Brasília) 45 toques para leads antigos (âncoras de 30/11 a 02/12), e alguns sairiam como "última chamada" logo no primeiro contato. Eles foram cancelados antes das 8h com o motivo `lote6_retroativo`, e **nada foi enviado**. A migration 24 corrigiu a causa: o ciclo só nasce com âncora de até 2 h, o T3 exige o T2 enviado e um toque atrasado mais de 24 h é descartado.
+- **Teste com rollback em produção:** segundo bloco de `supabase/tests/followup_etapa7.sql`, com **47 testes OK**. Ele cobre o ciclo PAG completo, opt-out, recusa, o ciclo COT com limpeza para perdido, a ausência de ciclo retroativo, a sequência, o toque atrasado, `marketing_pausado` com UTILITY, o limite de 3 e a classificação. Também cobre a regressão do Lote 2: o toque de hoje bloqueia a reativação manual (`trava_diaria`). O primeiro bloco (motor antigo) agora religa as regras F/PAG dentro da transação. Ele não foi rodado de novo neste lote.
+- **n8n:** nada alterado (o WF6 e o `enviar_proativo` já usam as funções do banco).
+- **Gemini/cenários:** nenhum cenário `e5`/`mvp` rodado (regra do dono).
+
 ## 03/12/2026: Lote 5 do plano de dezembro (mídias e áudio 100% visíveis no CRM)
 Plano em `docs/agente/plano-dezembro.md`. Migration `20261231000022_lote5_midias_e_audio.sql` (aplicada em produção). Advisors de segurança sem ERROR e sem nada novo exposto.
 - **Bucket privado `chat-midias`** (50 MB por arquivo, sem política para anon/authenticated). `messages.media_path` passa a guardar `<bucket>/<caminho>` (`chat-midias`, `orcamentos` ou `produto-fotos`); `_shared/midia.ts` concentra cópia, leitura, caminho e transcrição.

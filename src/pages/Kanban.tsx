@@ -36,7 +36,7 @@ import { useContacts } from '@/hooks/queries'
 import { contactLabel } from '@/lib/format'
 import { ORIGENS, origemObrigatoria } from '@/lib/origem'
 import { formatBRL, formatPct } from '@/lib/money'
-import { DEFAULT_KANBAN, isStalled, metodoValido, ORDER_STAGES, pedidoEcommerce, pedidoWhatsApp, type OrderCard, type OrderStage } from '@/lib/orders'
+import { DEFAULT_KANBAN, isStalled, metodoValido, ORDER_STAGES, pedidoEcommerce, pedidoWhatsApp, TICKET_GRANDE, type OrderCard, type OrderStage } from '@/lib/orders'
 import { cn } from '@/lib/utils'
 
 const OrderDrawer = lazy(() => import('@/features/orders/OrderDrawer'))
@@ -338,13 +338,17 @@ export default function Kanban() {
                 <input type="checkbox" className="h-5 w-5 accent-[var(--brand-blue)] md:h-4 md:w-4" checked={filters.unread} onChange={(e) => set('unread', e.target.checked)} />
                 Só com mensagem não lida
               </label>
+              <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-0" title={`Antes do pagamento, travou (motivo ou toque de recuperação) e vale ${formatBRL(TICKET_GRANDE)} ou mais`}>
+                <input type="checkbox" className="h-5 w-5 accent-[var(--brand-blue)] md:h-4 md:w-4" checked={!!filters.travadosGrandes} onChange={(e) => set('travadosGrandes', e.target.checked)} />
+                Tickets grandes travados
+              </label>
               <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>Limpar filtros</Button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t pt-3">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Visões</span>
               {[...PRESET_VIEWS, ...saved.views].map((v) => (
                 <span key={v.name} className="inline-flex items-center">
-                  <button onClick={() => setFilters(v.filters)} className="min-h-9 rounded-md border bg-background px-2.5 text-xs font-semibold hover:bg-secondary">
+                  <button onClick={() => setFilters({ ...EMPTY_FILTERS, ...v.filters })} className="min-h-9 rounded-md border bg-background px-2.5 text-xs font-semibold hover:bg-secondary">
                     {v.name}
                   </button>
                   {saved.views.some((s) => s.name === v.name) && (
