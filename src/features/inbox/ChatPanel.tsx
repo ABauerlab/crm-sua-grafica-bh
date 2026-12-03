@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Bot, FileText, Info, Link2, Loader2, Lock, Mic, MoreVertical, Paperclip, Printer, Send, Sparkles, Square, StickyNote, User, X } from 'lucide-react'
+import { ArrowLeft, Bot, ChevronDown, ChevronUp, FileText, Info, Link2, Loader2, Lock, Mic, MoreVertical, Paperclip, Printer, Search, Send, Sparkles, Square, StickyNote, User, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { Link, useNavigate } from 'react-router-dom'
@@ -30,10 +30,16 @@ import { TemplatePicker } from './TemplatePicker'
 import { PerderContato } from '@/features/inbox/PerderContato'
 import { mensagemProdutoNaMaquina } from '@/lib/nota-fiscal'
 import { mensagemAprovacaoArte } from '@/lib/arte-aprovacao'
+import { useBuscaConversa } from '@/hooks/inbox'
+import { inserirResposta, navegarOcorrencia } from '@/lib/inbox'
+import { AvatarContato } from './AvatarContato'
+import { DestaqueContext } from './destaque'
+import { PerfilDrawer, type AbaPerfil } from './PerfilDrawer'
+import { IconeRaio, PainelRespostas } from './RespostasRapidas'
 
 const PAGE = 60
 
-export function ChatPanel({ conversation, onDetails }: { conversation: ConversationWithContact; onDetails?: () => void }) {
+export function ChatPanel({ conversation }: { conversation: ConversationWithContact }) {
   const qc = useQueryClient()
   const toast = useToast()
   const [limit, setLimit] = useState(PAGE)
@@ -66,6 +72,15 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
   const [info, setInfo] = useState<Message | null>(null)
   const [gravando, setGravando] = useState<{ rec: MediaRecorder; inicio: number } | null>(null)
   const [segundos, setSegundos] = useState(0)
+  // Lote 11: gaveta do perfil, busca na conversa e respostas rápidas
+  const [perfilAberto, setPerfilAberto] = useState(false)
+  const [abaPerfil, setAbaPerfil] = useState<AbaPerfil>('perfil')
+  const abrirPerfil = (aba: AbaPerfil = 'perfil') => { setAbaPerfil(aba); setPerfilAberto(true) }
+  const [buscaAberta, setBuscaAberta] = useState(false)
+  const [termoDigitado, setTermoDigitado] = useState('')
+  const [termo, setTermo] = useState('')
+  const [atual, setAtual] = useState(-1)
+  const [respostasAbertas, setRespostasAbertas] = useState(false)
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30_000)
@@ -378,6 +393,29 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
 
   const reacoes = useMemo(() => reacoesPorMensagem(messages ?? []), [messages])
   const irPara = (waId: string) => document.getElementById(`msg-${waId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+
+  // Lote 11: busca na conversa (no banco, inclui transcrição de áudio e mensagens antigas ainda não carregadas)
+  useEffect(() => {
+    const id = setTimeout(() => setTermo(termoDigitado.trim()), 300)
+    return () => clearTimeout(id)
+  }, [termoDigitado])
+  const busca = useBuscaConversa(conversation.id, buscaAberta ? termo : '')
+  const ocorrencias = useMemo(() => (buscaAberta && termo.length >= 2 ? busca.data ?? [] : []), [buscaAberta, termo, busca.data])
+  // como no WhatsApp Web, começa pela ocorrência mais recente
+  useEffect(() => setAtual(ocorrencias.length ? ocorrencias.length - 1 : -1), [ocorrencias])
+  const ocorrenciaAtual = atual >= 0 ? ocorrencias[atual] : undefined
+  useEffect(() => {
+    if (!ocorrenciaAtual) return
+    // a mensagem ainda não foi carregada: carrega até ela (e um pouco antes)
+    if (ocorrenciaAtual.posicao > limit) return void setLimit(ocorrenciaAtual.posicao + 10)
+    const el = scroller.current?.querySelector(`[data-msg-id="${ocorrenciaAtual.id}"]`)
+    el?.scrollIntoView({ block: 'center' })
+  }, [ocorrenciaAtual, limit, messages])
+  function fecharBusca() {
+    setBuscaAberta(false)
+    setTermoDigitado('')
+    setTermo('')
+  }
   let lastDay = ''
   const canReply = !ai && win.open && !forceTemplate
 
@@ -405,6 +443,7 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
         </div>
       )}
       <MessageInfo m={info} onClose={() => setInfo(null)} />
+      <PerfilDrawer open={perfilAberto} onOpenChange={setPerfilAberto} conversation={conversation} pedidos={linked} aba={abaPerfil} onAba={setAbaPerfil} />
       <EnviarPdfDialog
         open={pdfDialog}
         onOpenChange={setPdfDialog}
@@ -416,10 +455,20 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
           <Link to="/inbox" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-secondary md:hidden" aria-label="Voltar para a lista">
             <ArrowLeft className="h-5 w-5" />
           </Link>
-          <div className="min-w-0 flex-1 md:min-w-fit md:flex-none">
-            <p className={cn('text-base font-black leading-tight md:text-sm', conversation.contact.name?.trim() ? 'truncate' : 'whitespace-nowrap')}>{contactLabel(conversation.contact)}</p>
-            {conversation.contact.name?.trim() && <p className="whitespace-nowrap text-xs text-muted-foreground">{formatPhone(conversation.contact.wa_id)}</p>}
-          </div>
+          {/* Lote 11: cabeçalho clicável abre a gaveta do perfil (como no WhatsApp Web) */}
+          <button
+            type="button"
+            onClick={() => abrirPerfil('perfil')}
+            aria-label={`Abrir perfil de ${contactLabel(conversation.contact)}`}
+            title="Dados do contato, pedidos, mídias e documentos"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-1 text-left hover:bg-secondary md:min-w-fit md:flex-none md:pr-3"
+          >
+            <AvatarContato contact={conversation.contact} className="h-9 w-9 text-xs md:h-10 md:w-10" />
+            <span className="min-w-0">
+              <span className={cn('block text-base font-black leading-tight md:text-sm', conversation.contact.name?.trim() ? 'truncate' : 'whitespace-nowrap')}>{contactLabel(conversation.contact)}</span>
+              {conversation.contact.name?.trim() ? <span className="block whitespace-nowrap text-xs text-muted-foreground">{formatPhone(conversation.contact.wa_id)}</span> : <span className="block text-xs text-muted-foreground">Toque para ver o perfil</span>}
+            </span>
+          </button>
           {/* Desktop: todas as ações à vista */}
           <div className="ml-auto hidden min-w-0 flex-wrap items-center justify-end gap-2 md:flex">
             <span className={cn('flex items-center gap-1 rounded-sm px-2 py-1 text-xs font-bold', ai ? 'bg-brand-blue text-white' : 'bg-ink/10 text-ink')}>
@@ -431,11 +480,12 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
             ) : (
               <Button size="sm" variant="outline" onClick={giveBack} disabled={updateConv.isPending}>Devolver para a IA</Button>
             )}
-            {onDetails && (
-              <Button variant="outline" size="sm" className="xl:hidden" onClick={onDetails}>
-                Detalhes
-              </Button>
-            )}
+            <Button variant="outline" size="icon" aria-label="Buscar na conversa" title="Buscar na conversa" aria-pressed={buscaAberta} onClick={() => (buscaAberta ? fecharBusca() : setBuscaAberta(true))}>
+              <Search className="h-4 w-4" />
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => abrirPerfil('perfil')}>
+              Perfil
+            </Button>
           </div>
           {/* Celular: só o essencial; o resto vai no menu (divulgação progressiva) */}
           <div className="flex shrink-0 items-center md:hidden">
@@ -446,16 +496,21 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
               {ai ? <Bot className="h-3.5 w-3.5" aria-hidden /> : <User className="h-3.5 w-3.5" aria-hidden />}
               {ai ? 'IA' : 'Você'}
             </span>
-            {onDetails && (
-              <button onClick={onDetails} aria-label="Detalhes do cliente" className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-secondary">
-                <Info className="h-5 w-5" />
-              </button>
-            )}
+            <button onClick={() => (buscaAberta ? fecharBusca() : setBuscaAberta(true))} aria-label="Buscar na conversa" aria-pressed={buscaAberta} className="flex h-11 w-10 items-center justify-center rounded-md hover:bg-secondary">
+              <Search className="h-5 w-5" />
+            </button>
             <Menu>
               <MenuTrigger aria-label="Mais ações" className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-secondary">
                 <MoreVertical className="h-5 w-5" />
               </MenuTrigger>
               <MenuContent align="end">
+                <MenuItem onSelect={() => abrirPerfil('perfil')}>
+                  <Info className="h-4 w-4" /> Perfil do contato
+                </MenuItem>
+                <MenuItem onSelect={() => abrirPerfil('midias')}>
+                  <FileText className="h-4 w-4" /> Mídias e documentos
+                </MenuItem>
+                <MenuSeparator />
                 <MenuItem onSelect={ai ? takeOver : giveBack} disabled={updateConv.isPending}>
                   {ai ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />} {ai ? 'Assumir conversa' : 'Devolver para a IA'}
                 </MenuItem>
@@ -490,6 +545,35 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
             </Menu>
           </div>
         </div>
+        {buscaAberta && (
+          <div className="flex items-center gap-1 border-t px-2 py-1.5 md:px-4" role="search" aria-label="Buscar na conversa">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            <input
+              autoFocus
+              value={termoDigitado}
+              onChange={(e) => setTermoDigitado(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') fecharBusca()
+                if (e.key === 'Enter') { e.preventDefault(); setAtual((a) => navegarOcorrencia(a, ocorrencias.length, e.shiftKey ? 1 : -1)) }
+              }}
+              placeholder="Buscar mensagens e áudios"
+              aria-label="Termo da busca"
+              className="min-h-10 min-w-0 flex-1 bg-transparent text-sm outline-none"
+            />
+            <span className="shrink-0 text-xs tabular text-muted-foreground" aria-live="polite">
+              {termo.length < 2 ? '' : busca.isFetching ? 'Buscando…' : ocorrencias.length ? `${atual + 1} de ${ocorrencias.length}` : 'Nada encontrado'}
+            </span>
+            <button type="button" aria-label="Ocorrência anterior" disabled={!ocorrencias.length} onClick={() => setAtual((a) => navegarOcorrencia(a, ocorrencias.length, -1))} className="flex h-10 w-9 items-center justify-center rounded-md hover:bg-secondary disabled:opacity-40">
+              <ChevronUp className="h-4 w-4" />
+            </button>
+            <button type="button" aria-label="Próxima ocorrência" disabled={!ocorrencias.length} onClick={() => setAtual((a) => navegarOcorrencia(a, ocorrencias.length, 1))} className="flex h-10 w-9 items-center justify-center rounded-md hover:bg-secondary disabled:opacity-40">
+              <ChevronDown className="h-4 w-4" />
+            </button>
+            <button type="button" aria-label="Fechar busca" onClick={fecharBusca} className="flex h-10 w-9 items-center justify-center rounded-md hover:bg-secondary">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
         <PerderContato open={perdidoAberto} onOpenChange={setPerdidoAberto} contactId={conversation.contact_id} nome={conversation.contact.name || 'Cliente'} />
         {/* Etiquetas: uma linha só, com rolagem lateral no celular (nada de 3 linhas de botões) */}
         <div className="flex items-center gap-1.5 overflow-x-auto px-3 pb-2 [scrollbar-width:none] md:flex-wrap md:px-4 md:pb-3 [&>*]:shrink-0 md:[&>*]:shrink">
@@ -524,6 +608,7 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
         </div>
       </header>
 
+      <DestaqueContext.Provider value={buscaAberta ? termo : ''}>
       <div ref={scroller} className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4 py-4">
         {(messages?.length ?? 0) >= limit && (
           <div className="text-center">
@@ -565,7 +650,7 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
           }
           const m = item.m
           return (
-            <div key={m.id}>
+            <div key={m.id} data-msg-id={m.id} className={cn('rounded-lg transition-shadow', ocorrenciaAtual?.id === m.id && 'ring-2 ring-brand-yellow ring-offset-2 ring-offset-secondary')}>
               {dayEl}
               <MessageBubble
                 m={m}
@@ -587,6 +672,7 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
         {!isLoading && timeline.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma mensagem ainda.</p>}
         <div ref={bottomRef} />
       </div>
+      </DestaqueContext.Provider>
 
       <footer className="border-t bg-card px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-3">
         {error && (
@@ -629,6 +715,17 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
 
         {mode === 'note' || canReply ? (
           <div>
+            {mode === 'reply' && respostasAbertas && (
+              <PainelRespostas
+                respostas={quick ?? []}
+                onFechar={() => setRespostasAbertas(false)}
+                onEscolher={(r) => {
+                  setText((atual) => inserirResposta(atual, r.body))
+                  setRespostasAbertas(false)
+                  taRef.current?.focus()
+                }}
+              />
+            )}
             {suggestions.length > 0 && (
               <ul className="mb-2 overflow-hidden rounded-md border bg-background" role="listbox" aria-label="Respostas rápidas">
                 {suggestions.map((s) => (
@@ -677,6 +774,9 @@ export function ChatPanel({ conversation, onDetails }: { conversation: Conversat
                   />
                   <Button type="button" variant="outline" size="icon" aria-label="Anexar arquivo" title="Anexar foto, vídeo, áudio ou documento (até 16 MB). Também dá para arrastar e soltar ou colar uma imagem." disabled={sendFile.isPending || !win.open} onClick={() => fileInput.current?.click()}>
                     <Paperclip className="h-4 w-4" />
+                  </Button>
+                  <Button type="button" variant={respostasAbertas ? 'default' : 'outline'} size="icon" aria-label="Respostas rápidas" aria-expanded={respostasAbertas} title="Respostas rápidas (ou digite / no campo)" onClick={() => setRespostasAbertas((v) => !v)}>
+                    <IconeRaio className="h-4 w-4" />
                   </Button>
                   <Button type="button" variant="outline" size="icon" aria-label="Responder com IA" title="A IA lê a conversa e escreve uma sugestão de resposta no campo. Nada é enviado: revise e envie." disabled={!win.open || send.isPending || rascunhoIA.isPending} onClick={() => rascunhoIA.mutate()}>
                     {rascunhoIA.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}

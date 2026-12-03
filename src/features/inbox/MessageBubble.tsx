@@ -8,6 +8,7 @@ import { ehNaoSuportada, metadadosNaoSuportada, REACOES, resumo, textoVisivel } 
 import type { Message } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { ContactsView, LocationLink, MediaView } from './MediaView'
+import { Destacado } from './destaque'
 
 interface Props {
   m: Message
@@ -109,7 +110,7 @@ export function MessageBubble({ m, todas, reacoes, podeReagir, onResponder, onRe
                 {metadadosNaoSuportada(m).map((l) => <p key={l} className="font-mono text-[11px] text-muted-foreground">{l}</p>)}
               </div>
             ) : (
-              texto && <p className={cn('whitespace-pre-wrap break-words', !['text', 'template', 'image', 'video', 'audio', 'sticker', 'document'].includes(m.type) && m.type !== 'location' && 'italic text-muted-foreground')}>{m.type === 'location' ? texto.replace(/https?:\/\/\S+/, '').trim() : texto}</p>
+              texto && <p className={cn('whitespace-pre-wrap break-words', !['text', 'template', 'image', 'video', 'audio', 'sticker', 'document'].includes(m.type) && m.type !== 'location' && 'italic text-muted-foreground')}><Destacado texto={m.type === 'location' ? texto.replace(/https?:\/\/\S+/, '').trim() : texto} /></p>
             )}
           </>
         )}
