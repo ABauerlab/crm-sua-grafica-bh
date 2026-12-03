@@ -173,7 +173,9 @@ async function login(ctx) {
   await ctx.addInitScript((s) => localStorage.setItem('sb-localhost-auth-token', JSON.stringify(s)), session)
 }
 
-;(async () => {
+module.exports = { mock, login, BASE }
+
+if (require.main === module) (async () => {
   const browser = await chromium.launch()
   const sizes = { desktop: { width: 1440, height: 900 }, celular: { width: 390, height: 844 } }
   for (const [name, viewport] of Object.entries(sizes)) {
