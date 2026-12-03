@@ -86,10 +86,10 @@
         },
         "parameters": ""
       },
-      "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 2000
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
     },
     {
       "id": "b516bc80-b525-4fb1-8677-fdf5b2ef7962",
@@ -994,10 +994,10 @@
           "timeout": 30000
         }
       },
-      "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 4,
-      "waitBetweenTries": 1500
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput"
     },
     {
       "id": "d3949ae7-48b3-4249-bd9a-9511959dd87f",
@@ -1021,10 +1021,10 @@
           "timeout": 15000
         }
       },
-      "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 800
+      "waitBetweenTries": 800,
+      "onError": "continueRegularOutput"
     },
     {
       "id": "df391f21-df82-4f4d-be7c-daf2b426e080",
@@ -1119,10 +1119,10 @@
           "timeout": 15000
         }
       },
-      "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 1500
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput"
     },
     {
       "id": "6d91f268-dfe4-40d1-857d-1113ba35b38b",
@@ -1187,10 +1187,10 @@
           "timeout": 15000
         }
       },
-      "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 1500
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput"
     },
     {
       "id": "554e5fff-2105-4aba-bb4f-e484af7cbd1d",
@@ -1442,7 +1442,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "await new Promise((resolve) => setTimeout(resolve, 3500));\nconst j = $('Montar prompt').first().json;\nconst aviso = '\\n\\nATENÇÃO (repetição): a sua resposta anterior não pôde ser enviada porque veio vazia, citou um valor que nenhuma ferramenta confirmou nesta rodada, prometeu desconto, brinde ou benefício que só a ferramenta pode dar, ou repetiu uma pergunta que o cliente já respondeu (veja a ficha do que o cliente já respondeu). Chame buscar_produto ou montar_orcamento agora e escreva SOMENTE os valores que elas devolverem, sem somar, arredondar nem usar valor de memória, e sem prometer desconto ou brinde. Use a quantidade e as respostas que o cliente já deu e vá direto para o que falta: valor, opção ou orçamento. Se não der para confirmar um valor, mostre o que já foi confirmado e faça a próxima pergunta de avanço, sem citar valor.';\nreturn [{ json: { ...j, system: String(j.system || '') + aviso } }];"
+        "jsCode": "await new Promise((resolve) => setTimeout(resolve, 3500));\n// Lote 3: parte do prompt já com as regras (fechamento híbrido etc.), não só do Montar prompt\nconst j = $('Regra fechamento híbrido').first().json;\nconst aviso = '\\n\\nATENÇÃO (repetição): a sua resposta anterior não pôde ser enviada porque veio vazia, citou um valor que nenhuma ferramenta confirmou nesta rodada, prometeu desconto, brinde ou benefício que só a ferramenta pode dar, ou repetiu uma pergunta que o cliente já respondeu (veja a ficha do que o cliente já respondeu). Chame buscar_produto ou montar_orcamento agora e escreva SOMENTE os valores que elas devolverem, sem somar, arredondar nem usar valor de memória, e sem prometer desconto ou brinde. Use a quantidade e as respostas que o cliente já deu e vá direto para o que falta: valor, opção ou orçamento. Se não der para confirmar um valor, mostre o que já foi confirmado e faça a próxima pergunta de avanço, sem citar valor. NÃO refaça orçamento, PDF nem link que já foram enviados nesta rodada: se o sistema devolver ja_enviado_na_rodada, só confirme o que foi enviado em uma frase.';\nreturn [{ json: { ...j, system: String(j.system || '') + aviso } }];"
       }
     },
     {
@@ -1455,8 +1455,8 @@
         736
       ],
       "parameters": {
-        "method": "PATCH",
-        "url": "={{ 'https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/agente_execucoes?id=eq.' + $('Montar prompt').first().json.execucao_id }}",
+        "method": "POST",
+        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/rpc/agente_rodada_reiniciar",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendHeaders": true,
@@ -1471,7 +1471,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ { ferramentas: {} } }}",
+        "jsonBody": "={{ { p_execucao: $('Montar prompt').first().json.execucao_id } }}",
         "options": {
           "timeout": 15000,
           "response": {
@@ -1509,7 +1509,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ (($(\"Trava de saída (estilo, vazamento, valor)\").first().json || {}).soft_only === true) && $runIndex < 1 }}",
+              "leftValue": "={{ (() => { const t = $(\"Trava de saída (estilo, vazamento, valor)\").first().json || {}; const m = Array.isArray(t.motivos) ? t.motivos : []; return t.soft_only === true && $runIndex < 1 && m.some((x) => x === 'preco_nao_verificado' || String(x).startsWith('promessa:')); })() }}",
               "operator": {
                 "operation": "true",
                 "singleValue": true,
@@ -1778,43 +1778,43 @@
       }
     },
     {
-      "parameters": {
-        "jsCode": "// Prompt 3 (01/12/2026): prévia automática não existe mais, abertura com campanha + envio nacional + entrega grátis no centro,\n// regra de convite, cliente que vai conferir não gera novo orçamento e arte enviada pelo cliente (o alerta ao dono é feito pelo banco).\nconst it = $input.first().json || {};\nlet s = String(it.system || '');\ns = s.replace('a prévia da arte é aprovada por ele no WhatsApp antes de qualquer impressão', 'a arte é conferida e aprovada por ele antes de qualquer impressão');\ns = s.replace('a prévia personalizada da arte antes de imprimir', 'a conferência e a aprovação da arte antes de imprimir');\ns += `\n\nPRÉVIA DE ARTE (regra nova): a prévia automática com link /previa/ NÃO existe mais. Nunca envie link desse tipo, nunca diga que gerou uma prévia e nunca mande o cliente abrir página de prévia. Quando o cliente mandar a arte dele ou pedir para ver como vai ficar antes de pagar, o sistema JÁ avisou o responsável agora mesmo. Responda que recebeu (se ele enviou arquivo) e que o responsável vai montar a arte no formato certo e mostrar aqui mesmo na conversa, sem prometer prazo e sem pedir a arte de novo; se ainda não existir orçamento combinado, siga normalmente com produto, quantidade e orçamento. Fora desses dois casos, nunca diga que avisou o suporte ou passou para o designer. Depois que o responsável subir a arte, o link de pagamento do pedido passa a mostrar a arte para o cliente conferir e aprovar: se ele tiver dúvida sobre a arte, peça para abrir de novo o mesmo link de pagamento, nunca crie link novo para isso.\n\nPRIMEIRA RESPOSTA DA CONVERSA (regra nova): depois de cumprimentar e citar a campanha vigente, inclua em UMA frase curta que a Sua Gráfica BH envia para todo o Brasil e que a entrega é grátis na região central de BH (a retirada na Praça Sete também é grátis). Exemplo: \"Enviamos para todo o Brasil e a entrega é grátis na região central de BH.\" Só na primeira resposta da conversa, sem repetir depois, e sem passar de 3 mensagens curtas.\n\nCONVITE (regra nova): cliente que pede convite (chá de bebê, aniversário, casamento, evento): chame buscar_produto com o termo convite (e o tamanho só se ele disse) e mostre de 2 a 3 opções reais com valor. Se o tamanho pedido não existir, ofereça o mais próximo do catálogo e explique em uma frase. Nunca ofereça cardápio, menu ou outro produto no lugar de convite. Faça no máximo 3 buscas por item: se não achar, ofereça o mais próximo e siga a conversa, sem repetir a mesma busca com variações do termo.\n\nCLIENTE VAI CONFERIR (regra nova): se o cliente disser que vai consultar alguém, pensar ou aprovar depois (ex.: \"vou passar pra minha esposa\"), NÃO chame montar_orcamento, gerar_pdf_orcamento nem gerar_link_pagamento de novo: confirme em uma frase curta que o orçamento e o link enviados valem e aguarde. Novo orçamento só se o cliente pedir mudança de produto, tamanho ou quantidade.\n`;\nit.system = s;\nreturn [{ json: it }];"
-      },
-      "id": "prompt3-regras",
+      "id": "57363861-cfc0-403b-96f6-8543e36b4be7",
       "name": "Regras Prompt 3 (arte, abertura, convite)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         560,
         192
-      ]
+      ],
+      "parameters": {
+        "jsCode": "// Prompt 3 (01/12/2026): prévia automática não existe mais, abertura com campanha + envio nacional + entrega grátis no centro,\n// regra de convite, cliente que vai conferir não gera novo orçamento e arte enviada pelo cliente (o alerta ao dono é feito pelo banco).\nconst it = $input.first().json || {};\nlet s = String(it.system || '');\ns = s.replace('a prévia da arte é aprovada por ele no WhatsApp antes de qualquer impressão', 'a arte é conferida e aprovada por ele antes de qualquer impressão');\ns = s.replace('a prévia personalizada da arte antes de imprimir', 'a conferência e a aprovação da arte antes de imprimir');\ns += `\n\nPRÉVIA DE ARTE (regra nova): a prévia automática com link /previa/ NÃO existe mais. Nunca envie link desse tipo, nunca diga que gerou uma prévia e nunca mande o cliente abrir página de prévia. Quando o cliente mandar a arte dele ou pedir para ver como vai ficar antes de pagar, o sistema JÁ avisou o responsável agora mesmo. Responda que recebeu (se ele enviou arquivo) e que o responsável vai montar a arte no formato certo e mostrar aqui mesmo na conversa, sem prometer prazo e sem pedir a arte de novo; se ainda não existir orçamento combinado, siga normalmente com produto, quantidade e orçamento. Fora desses dois casos, nunca diga que avisou o suporte ou passou para o designer. Depois que o responsável subir a arte, o link de pagamento do pedido passa a mostrar a arte para o cliente conferir e aprovar: se ele tiver dúvida sobre a arte, peça para abrir de novo o mesmo link de pagamento, nunca crie link novo para isso.\n\nPRIMEIRA RESPOSTA DA CONVERSA (regra nova): depois de cumprimentar e citar a campanha vigente, inclua em UMA frase curta que a Sua Gráfica BH envia para todo o Brasil e que a entrega é grátis na região central de BH (a retirada na Praça Sete também é grátis). Exemplo: \"Enviamos para todo o Brasil e a entrega é grátis na região central de BH.\" Só na primeira resposta da conversa, sem repetir depois, e sem passar de 3 mensagens curtas.\n\nCONVITE (regra nova): cliente que pede convite (chá de bebê, aniversário, casamento, evento): chame buscar_produto com o termo convite (e o tamanho só se ele disse) e mostre de 2 a 3 opções reais com valor. Se o tamanho pedido não existir, ofereça o mais próximo do catálogo e explique em uma frase. Nunca ofereça cardápio, menu ou outro produto no lugar de convite. Faça no máximo 3 buscas por item: se não achar, ofereça o mais próximo e siga a conversa, sem repetir a mesma busca com variações do termo.\n\nCLIENTE VAI CONFERIR (regra nova): se o cliente disser que vai consultar alguém, pensar ou aprovar depois (ex.: \"vou passar pra minha esposa\"), NÃO chame montar_orcamento, gerar_pdf_orcamento nem gerar_link_pagamento de novo: confirme em uma frase curta que o orçamento e o link enviados valem e aguarde. Novo orçamento só se o cliente pedir mudança de produto, tamanho ou quantidade.\n`;\nit.system = s;\nreturn [{ json: it }];"
+      }
     },
     {
-      "parameters": {
-        "jsCode": "// Prompt 3b (01/12/2026): caso Aldair. Cliente que encerrou ou avisou que vai voltar não é cobrado nem reativado.\nconst it = $input.first().json || {};\nit.system = String(it.system || '') + `\n\nCLIENTE ENCERROU OU VAI VOLTAR (regra nova, vale mais que a regra de terminar com pergunta): se o cliente avisou que vai alinhar com alguém, reunir, consultar, pensar, ver depois ou que ele mesmo chama depois (ex.: \"vou marcar reunião com a diretoria\", \"à tarde vemos a data\", \"vou passar pra minha esposa\"), ou só agradeceu, confirmou ou se despediu: responda UMA única mensagem curta (no máximo 12 palavras), cordial, SEM pergunta, SEM cobrar retorno e SEM retomar produto, pedido, quantidade ou prazo. Nunca pergunte \"conseguiu alinhar?\", \"e aí, decidiu?\" nem nada parecido, e não chame agendar_followup. Se depois disso o cliente só cumprimentar (\"bom dia\", \"tudo bem\") ou avisar mais um detalhe sem pedir nada, responda só o cumprimento de volta ou um \"combinado\" curto, sem puxar o assunto do pedido. Só volte a vender quando o cliente fizer uma pergunta ou um pedido novo.\n`;\nreturn [{ json: it }];"
-      },
-      "id": "prompt3b-encerrou",
+      "id": "4a74c7ae-9ca4-4085-b86d-6d79ae1857e9",
       "name": "Regra cliente encerrou ou vai voltar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         560,
         300
-      ]
+      ],
+      "parameters": {
+        "jsCode": "// Prompt 3b (01/12/2026): caso Aldair. Cliente que encerrou ou avisou que vai voltar não é cobrado nem reativado.\nconst it = $input.first().json || {};\nit.system = String(it.system || '') + `\n\nCLIENTE ENCERROU OU VAI VOLTAR (regra nova, vale mais que a regra de terminar com pergunta): se o cliente avisou que vai alinhar com alguém, reunir, consultar, pensar, ver depois ou que ele mesmo chama depois (ex.: \"vou marcar reunião com a diretoria\", \"à tarde vemos a data\", \"vou passar pra minha esposa\"), ou só agradeceu, confirmou ou se despediu: responda UMA única mensagem curta (no máximo 12 palavras), cordial, SEM pergunta, SEM cobrar retorno e SEM retomar produto, pedido, quantidade ou prazo. Nunca pergunte \"conseguiu alinhar?\", \"e aí, decidiu?\" nem nada parecido, e não chame agendar_followup. Se depois disso o cliente só cumprimentar (\"bom dia\", \"tudo bem\") ou avisar mais um detalhe sem pedir nada, responda só o cumprimento de volta ou um \"combinado\" curto, sem puxar o assunto do pedido. Só volte a vender quando o cliente fizer uma pergunta ou um pedido novo.\n`;\nreturn [{ json: it }];"
+      }
     },
     {
-      "parameters": {
-        "jsCode": "// Prompt 3d (01/12/2026): ARTE PRIMEIRO, PAGAMENTO DEPOIS (decisão do dono). Foto de modelo conta como material e o pedido de dados não se repete.\nconst it = $input.first().json || {};\nit.system = String(it.system || '') + `\n\nARTE PRIMEIRO, PAGAMENTO DEPOIS (decisão do dono, vale mais que as regras FECHAMENTO, ARTE E AMOSTRA e ARTE SEM PAGAMENTO acima): pedir pagamento antes da arte faz perder venda. A arte vem ANTES do pagamento.\n1) Com produto, quantidade e impressão definidos, chame montar_orcamento uma vez e informe, em mensagens curtas, o valor total, o prazo e a retirada ou frete (valores da ferramenta). NÃO chame gerar_pdf_orcamento nem gerar_link_pagamento, NÃO peça pagamento e NUNCA diga que a equipe monta a arte \\\"depois do pagamento\\\" ou \\\"assim que o pagamento for confirmado\\\".\n2) Explique de forma natural que a equipe monta a arte e mostra aqui na conversa para o cliente conferir ANTES de pagar (cite a campanha de arte grátis se estiver ativa) e peça o material UMA ÚNICA VEZ: logo em boa qualidade, textos, nomes e cargos, fotos, telefone e cores de preferência, conforme o produto. Nunca repita o mesmo pedido de dados nas mensagens seguintes.\n3) Conta como MATERIAL RECEBIDO (chame abrir_arte_sem_pagamento com o orcamento_id e material_recebido \\\"sim\\\" na hora): foto ou imagem de modelo ou referência (\\\"quero desse modelo\\\", \\\"igual a esse\\\"), logo, arquivo de arte, textos ou dados das pessoas, ou o cliente dizer como quer a arte. Se o cliente mandar um modelo, NÃO peça nomes, cargos, fotos ou matrículas de novo: a equipe pede o que faltar quando montar a arte. Use \\\"nao\\\" só se o cliente ainda não mandou nada nem indicou um modelo, e nesse caso pergunte uma única vez. O sistema pausa a IA e avisa o responsável, que monta a arte e envia o link do pedido já com a arte para o cliente aprovar e pagar. Depois disso não fale mais de pagamento.\n4) Cliente que já mandou arte própria segue o mesmo caminho: a equipe confere e mostra o arquivo no formato certo antes de ele pagar.\n5) Só envie PDF ou link antes da arte se o cliente PEDIR o link, o PDF ou disser que quer pagar; nesse caso as ferramentas liberam. Se uma ferramenta devolver arte_primeiro, siga a orientação dela sem dizer ao cliente que houve bloqueio.\n6) Ao abrir a arte, avise em uma frase curta que a equipe já recebeu e que um responsável continua por aqui em instantes, e termine com uma pergunta objetiva que ainda não foi respondida (por exemplo uma preferência de cor), sem pedir de novo o que o cliente já mandou.\n`;\nreturn [{ json: it }];"
-      },
-      "id": "prompt3c-arte-primeiro",
-      "name": "Regra arte primeiro",
+      "id": "ef1c7365-c809-4578-9ed2-59e101ba22f0",
+      "name": "Regra fechamento híbrido",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         560,
         400
-      ]
+      ],
+      "parameters": {
+        "jsCode": "// Lote 3 (02/12/2026): FECHAMENTO HÍBRIDO (decisão do dono, substitui \"arte primeiro, pagamento depois\").\n// O PDF e o link saem na hora em que o cliente confirma; a arte vem depois, no MESMO checkout. A Arte s/ Pagamento só existe\n// se o cliente pedir para ver a arte antes de pagar. Corta as regras antigas de fechamento do prompt em tempo de execução.\nconst it = $input.first().json || {};\nlet s = String(it.system || '');\n// Regras antigas que contradizem o fechamento híbrido\ns = s.replace(/\\n?FECHAMENTO: com produto, tamanho, quantidade e impressão claros[^\\n]*/, '');\ns = s.replace(/7\\) FECHAMENTO EM 2 ETAPAS:[^\\n]*/, '7) FECHAMENTO: siga a regra FECHAMENTO HÍBRIDO no fim deste prompt.');\ns += `\n\nFECHAMENTO HÍBRIDO (decisão do dono, vale mais que qualquer regra de fechamento, ARTE PRIMEIRO ou ARTE SEM PAGAMENTO acima):\n1) Com produto, tamanho, quantidade e opção definidos, chame montar_orcamento UMA vez e diga em texto o total, o prazo e a retirada ou frete (valores da ferramenta). Pergunte de forma objetiva se pode fechar assim.\n2) Assim que o cliente confirmar (fechou, pode ser, quero esse, ok, manda o link ou o PDF, quer pagar, ou vai mostrar o orçamento a alguém), chame gerar_pdf_orcamento UMA vez: o PDF e o link de pagamento saem juntos, sozinhos. Não anuncie nem gere outro link.\n3) Na mesma resposta, peça o material da arte UMA ÚNICA VEZ (logo em boa qualidade, textos, telefone/WhatsApp, cores de preferência) e explique que a equipe monta a arte e ela aparece no MESMO link para ele conferir e aprovar antes da impressão; ele pode pagar já ou depois de ver a arte. Em seguida chame abrir_arte_sem_pagamento com o orcamento_id (material_recebido \"sim\" se ele já mandou logo, arquivo, modelo ou os dados; senão \"nao\").\n4) EXCEÇÃO: se o cliente pedir para VER a arte antes de pagar (prévia, \"me mostra como fica\", \"quero ver a arte antes\"), NÃO envie PDF nem link: diga o valor em texto, peça o material uma vez e chame abrir_arte_sem_pagamento.\n5) Nunca chame abrir_arte_sem_pagamento duas vezes. Se ela devolver ja_pedido ou ja_na_fila, não repita o pedido de material: responda só o que o cliente perguntou.\n6) Nunca diga que a arte só é feita \"depois do pagamento\" nem que a prévia sai \"assim que o pagamento for confirmado\".\n7) Se uma ferramenta devolver aguardando_confirmacao, enviar_orcamento_primeiro, quer_ver_arte_antes ou ja_enviado_na_rodada, siga a orientação dela sem dizer ao cliente que houve bloqueio. Orçamento, PDF e link já enviados nunca são refeitos: confirme o que foi enviado em uma frase.\n\nREGRAS DO LOTE 3:\n- Saudação única: se você já se apresentou nesta conversa (há mensagem sua no histórico), nunca repita \"Oi, tudo bem? Aqui é a Laura\". Vá direto ao assunto.\n- Anúncio: se buscar_produto devolver padrao_anuncio, a PRIMEIRA opção é exatamente o produto e o preço do anúncio (cartão no tamanho padrão 9,1 x 5,1 cm). Cote essa primeiro; formato maior só se o cliente pedir, dizendo o tamanho e o preço dele.\n- Troca de produto: se buscar_produto devolver troca_de_produto, diga com clareza que o item pedido é diferente do anúncio (ex.: credencial não é o crachá do anúncio) e confirme qual ele quer antes de orçar.\n- Lote: se montar_orcamento devolver aviso_lote ou quantidade_ajustada, diga ao cliente a quantidade que saiu e por quê (ex.: cordão vendido em lotes de 12) e confirme. Se o número de cordões for diferente do de crachás ou credenciais, avise.\n- Buscas: no máximo 3 buscas por item. Se buscar_produto devolver limite_buscas, não busque de novo: use a melhor opção que já apareceu.\n- Frete: valor de envio pelos Correios só com verificar_frete chamado COM os itens do orçamento. Sem itens, o valor é só uma estimativa: diga \"a partir de R$ X\" e nunca trate como valor fechado. O valor que vale é o do orçamento e do checkout.\n- Mensagem nova: se uma ferramenta devolver mensagem_nova, responda só \"ok\" e pare; a próxima rodada responde tudo junto.\n`;\nit.system = s;\nreturn [{ json: it }];\n"
+      }
     }
   ],
   "connections": {
@@ -2205,17 +2205,6 @@
         ]
       ]
     },
-    "Regra preço anúncio 131,99": {
-      "main": [
-        [
-          {
-            "node": "Regras Prompt 3 (arte, abertura, convite)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "abrir_arte_sem_pagamento": {
       "ai_tool": [
         [
@@ -2249,6 +2238,17 @@
         ]
       ]
     },
+    "Regra preço anúncio 131,99": {
+      "main": [
+        [
+          {
+            "node": "Regras Prompt 3 (arte, abertura, convite)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Regras Prompt 3 (arte, abertura, convite)": {
       "main": [
         [
@@ -2264,14 +2264,14 @@
       "main": [
         [
           {
-            "node": "Regra arte primeiro",
+            "node": "Regra fechamento híbrido",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Regra arte primeiro": {
+    "Regra fechamento híbrido": {
       "main": [
         [
           {

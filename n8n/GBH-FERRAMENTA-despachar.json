@@ -1270,7 +1270,7 @@
             {
               "id": "r1",
               "name": "resultado",
-              "value": "={{ { erro: \"limite_ferramenta\", orientacao: \"Esta ferramenta já foi usada demais nesta rodada. Encerre: responda ao cliente com o que já tem, sem inventar nada. Se faltar informação, diga que vai confirmar.\" } }}",
+              "value": "={{ (() => { const g = $json.guarda || {}; const m = String(g.motivo || 'limite_ferramenta'); return { erro: m, motivo: m, orientacao: String(g.orientacao || 'Esta ferramenta já foi usada demais nesta rodada. Encerre: responda ao cliente com o que já tem, sem inventar nada. Se faltar informação, diga que vai confirmar.') }; })() }}",
               "type": "object"
             }
           ]
