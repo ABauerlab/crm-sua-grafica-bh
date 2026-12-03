@@ -99,6 +99,15 @@ Deno.serve(async (req) => {
       if (!documentoValido(b.documento)) return json({ ok: false, erro: 'documento_invalido', mensagem: 'CPF ou CNPJ inválido. Confira os números.' }, 400)
       return rpc('checkout_salvar_dados', { p_token: token, p_nome: String(b.nome), p_email: String(b.email), p_documento: String(b.documento) })
     }
+    case 'nota': {
+      // Lote 10: dados da nota fiscal opcionais, antes ou DEPOIS do pagamento (nunca travam o Pix). Só valida o que veio.
+      const nome = String(b.nome ?? '').trim(), email = String(b.email ?? '').trim(), documento = String(b.documento ?? '').replace(/\D/g, '')
+      if (!nome && !email && !documento) return json({ ok: false, erro: 'nada_para_salvar', mensagem: 'Preencha pelo menos um campo.' }, 400)
+      if (nome && nome.length < 3) return json({ ok: false, erro: 'nome_invalido', mensagem: 'Informe seu nome completo.' }, 400)
+      if (email && !emailValido(email)) return json({ ok: false, erro: 'email_invalido', mensagem: 'Confira o e-mail.' }, 400)
+      if (documento && !documentoValido(documento)) return json({ ok: false, erro: 'documento_invalido', mensagem: 'CPF ou CNPJ inválido. Confira os números.' }, 400)
+      return rpc('checkout_salvar_nota', { p_token: token, p_nome: nome, p_email: email, p_documento: documento })
+    }
     case 'cupom':
       return rpc('checkout_aplicar_cupom', { p_token: token, p_codigo: String(b.codigo ?? '').slice(0, 30) }, true)
     case 'cupom_remover':

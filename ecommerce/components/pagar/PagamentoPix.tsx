@@ -28,13 +28,14 @@ export function PagamentoPix({ token, total, onErro }: { token: string; total: n
     setCopiado(true); setTimeout(() => setCopiado(false), 2500)
   }
 
+  // Lote 10: o Pix sai sem pedir e-mail nem CPF antes (os dados da nota vêm depois do pagamento)
   if (!pix) {
     return (
       <div className="text-center">
-        <p className="mb-1 text-sm text-black/70">Aprovação na hora, todos os dias.</p>
-        <button type="button" onClick={gerar} disabled={gerando} className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#0E8A3E] px-6 text-lg font-black text-white shadow-md hover:brightness-110 disabled:opacity-70">
-          {gerando ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden />Gerando o Pix...</> : <><QrCode className="h-5 w-5" aria-hidden />Pagar {brl(total)} no Pix</>}
+        <button type="button" onClick={gerar} disabled={gerando} className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#0E8A3E] px-4 text-lg font-black text-white shadow-md hover:brightness-110 disabled:opacity-70">
+          {gerando ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden />Gerando o Pix...</> : <><QrCode className="h-5 w-5 shrink-0" aria-hidden />Gerar Pix agora: {brl(total)}</>}
         </button>
+        <p className="mt-2 text-xs text-black/60">Aprovação na hora, todos os dias. Sem cadastro: o QR Code sai em 1 toque.</p>
       </div>
     )
   }
@@ -43,17 +44,17 @@ export function PagamentoPix({ token, total, onErro }: { token: string; total: n
       <p className="text-sm font-bold">Pague {brl(total)} no Pix</p>
       {pix.qr_base64 && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={`data:image/png;base64,${pix.qr_base64}`} alt="QR Code do Pix" className="mx-auto my-3 h-52 w-52 rounded-lg border border-black/10 bg-white p-2" />
+        <img src={`data:image/png;base64,${pix.qr_base64}`} alt="QR Code do Pix" className="mx-auto my-3 aspect-square w-full max-w-[16rem] rounded-lg border border-black/10 bg-white p-2" />
       )}
       <ol className="mx-auto mb-3 max-w-sm space-y-1 text-left text-sm text-black/75">
         <li><b>1.</b> Abra o app do seu banco e escolha pagar com Pix.</li>
         <li><b>2.</b> Leia o QR Code ou use o código copia e cola abaixo.</li>
         <li><b>3.</b> Confirme. Esta tela atualiza sozinha quando o pagamento cair.</li>
       </ol>
-      <textarea id="pix-codigo" readOnly value={pix.copia_e_cola} rows={3} onFocus={(e) => e.currentTarget.select()} className="w-full resize-none rounded-lg border border-black/20 bg-papel p-2 font-mono text-xs" aria-label="Código Pix copia e cola" />
-      <button type="button" onClick={copiar} className="mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-tinta px-5 font-bold text-white hover:bg-magenta">
+      <button type="button" onClick={copiar} className="inline-flex h-14 w-full text-base items-center justify-center gap-2 rounded-xl bg-tinta px-5 font-bold text-white hover:bg-magenta">
         {copiado ? <><Check className="h-5 w-5" aria-hidden />Código copiado!</> : <><Copy className="h-5 w-5" aria-hidden />Copiar código Pix</>}
       </button>
+      <textarea id="pix-codigo" readOnly value={pix.copia_e_cola} rows={2} onFocus={(e) => e.currentTarget.select()} className="mt-2 w-full resize-none rounded-lg border border-black/20 bg-papel p-2 font-mono text-xs" aria-label="Código Pix copia e cola" />
       <p className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-black/70"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Aguardando o pagamento{pix.expira_em ? ` (vale até ${dataHora(pix.expira_em)})` : ''}</p>
     </div>
   )

@@ -235,7 +235,7 @@ if (/original_path|order-files/.test(mP2.split('checkout_carregar(p_token text)'
 const cd2 = readFileSync(join(raiz, 'supabase/functions/checkout-dados/index.ts'), 'utf8')
 if (!cd2.includes("from('arte-previas')") || cd2.includes("from('order-files')")) falhas.push('checkout-dados só pode assinar o bucket arte-previas (nunca order-files)')
 const pv2 = readFileSync(join(raiz, 'ecommerce/components/pagar/PreviaArte.tsx'), 'utf8')
-for (const marca of ['onContextMenu', 'draggable={false}', 'select-none', 'Aprovar arte e finalizar pedido', 'Pedir ajuste no WhatsApp']) {
+for (const marca of ['onContextMenu', 'draggable={false}', 'select-none', 'Aprovar e ir para o pagamento', 'Pedir ajuste no WhatsApp']) {
   if (!pv2.includes(marca)) falhas.push(`PreviaArte perdeu "${marca}"`)
 }
 if (/download=|<a [^>]*download/.test(pv2)) falhas.push('PreviaArte não pode ter botão de download')
@@ -506,6 +506,34 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   }
   if (!readFileSync(join(raiz, 'src/features/orders/useOrderFilters.ts'), 'utf8').includes('casaBusca(o, q)')) falhas.push('busca do Kanban precisa usar casaBusca (SG, telefone, SKU e nº do fornecedor)')
   if (!readFileSync(join(raiz, 'src/hooks/orders.ts'), 'utf8').includes("setQueriesData<unknown>({ queryKey: ['orders'] }")) falhas.push('mover card precisa atualizar todas as consultas de pedidos (Kanban paginado)')
+}
+// Lote 10 (dezembro): checkout /pagar mobile-first, Pix sem e-mail/CPF antes, confiança colada ao botão
+{
+  const m10 = readFileSync(join(raiz, 'supabase/migrations/20261231000031_lote10_checkout_nf_depois.sql'), 'utf8')
+  for (const marca of ['public.checkout_salvar_nota(', 'private.checkout_pedido(p_token)', "'nf_dados_salvos'", 'from public, anon, authenticated', 'to service_role']) {
+    if (!m10.includes(marca)) falhas.push(`migration do Lote 10 perdeu "${marca}"`)
+  }
+  const proc = readFileSync(join(raiz, 'supabase/functions/checkout-mp-processar/index.ts'), 'utf8')
+  if (proc.includes('Faltam seus dados (nome, e-mail e CPF/CNPJ)')) falhas.push('Lote 10: o Pix não pode exigir e-mail e CPF antes de gerar')
+  for (const marca of ['resolverPagador(entrada.tipo', "'X-meli-session-id': device", 'validar_antes_de_cobrar', 'registrarObjeto(db, p, cfg.modo)']) {
+    if (!proc.includes(marca)) falhas.push(`checkout-mp-processar perdeu "${marca}"`)
+  }
+  const cd10 = readFileSync(join(raiz, 'supabase/functions/checkout-dados/index.ts'), 'utf8')
+  if (!cd10.includes("case 'nota':") || !cd10.includes("rpc('checkout_salvar_nota'")) falhas.push('checkout-dados precisa da ação nota (NF opcional, também depois de pago)')
+  const chk = readFileSync(join(raiz, 'ecommerce/components/pagar/CheckoutCliente.tsx'), 'utf8')
+  for (const marca of ["useState<'pix' | 'cartao'>('pix')", '<Confianca />', '<DadosNota', 'id="pagamento"', '<PreviaArte', 'overflow-x-hidden']) {
+    if (!chk.includes(marca)) falhas.push(`checkout /pagar perdeu "${marca}"`)
+  }
+  if (/dadosOk|Preencha e salve os seus dados/.test(chk)) falhas.push('Lote 10: o pagamento não pode ficar travado esperando os dados do cliente')
+  const conf = readFileSync(join(raiz, 'ecommerce/components/pagar/Confianca.tsx'), 'utf8')
+  for (const marca of ['SITE.cnpj', 'Ponto de retirada', 'Arte aprovada por você antes de imprimir', 'Mercado Pago']) {
+    if (!conf.includes(marca)) falhas.push(`bloco de confiança perdeu "${marca}"`)
+  }
+  if (/\bloja\b/i.test(conf)) falhas.push('o balcão é ponto de retirada, nunca "loja"')
+  const cartao = readFileSync(join(raiz, 'ecommerce/components/pagar/PagamentoCartao.tsx'), 'utf8')
+  if (!cartao.includes('security.js') || !cartao.includes('device_id: lerDeviceId()')) falhas.push('cartão precisa manter o security.js e o device_id (X-meli-session-id)')
+  if (!readFileSync(join(raiz, 'ecommerce/components/pagar/Confirmado.tsx'), 'utf8').includes('<DadosNota')) falhas.push('tela de sucesso precisa pedir os dados da nota fiscal')
+  if (!readFileSync(join(raiz, 'ecommerce/components/pagar/PreviaArte.tsx'), 'utf8').includes("marca d&apos;água")) falhas.push('prévia da arte precisa avisar da marca d\'água')
 }
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

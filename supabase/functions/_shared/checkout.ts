@@ -62,16 +62,50 @@ export function lerEntrada(form: FormBrick | null | undefined, maxParcelas: numb
   return { ok: true, tipo: 'cartao', cardToken, metodo, issuer, parcelas }
 }
 
-export interface Pagador { email: string; nome: string; documento: string }
+export interface Pagador { email: string; nome: string; documento: string | null }
+
+/** Domínio do e-mail técnico usado no Pix quando o cliente ainda não informou o e-mail (Lote 10, aprovado pelo dono em 02/12). */
+export const DOMINIO_EMAIL_TECNICO = 'suagraficabh.com.br'
+
+/** E-mail técnico por pedido (ex.: pedido.sg0123@suagraficabh.com.br). Só entra no payer do Mercado Pago, nunca no cadastro do cliente. */
+export const emailTecnico = (referencia: string): string =>
+  `pedido.${referencia.toLowerCase().replace(/[^a-z0-9]/g, '') || 'checkout'}@${DOMINIO_EMAIL_TECNICO}`
+
+export interface ContatoPagador { name: string | null; email: string | null; document: string | null }
+export interface PayerBrick { email?: unknown; identification?: { type?: unknown; number?: unknown } | null }
+
+export type PagadorResolvido = { ok: true; pagador: Pagador; tecnico: boolean } | { ok: false; mensagem: string }
+
+/**
+ * Lote 10: quem paga. Pix NUNCA exige e-mail nem CPF (usa o que já houver no cadastro; sem e-mail, o técnico do pedido).
+ * Cartão usa o cadastro e, no que faltar, o e-mail e o documento que o próprio formulário do Mercado Pago coletou;
+ * sem documento válido em nenhum dos dois, o cartão é recusado com mensagem clara (o antifraude precisa do CPF do titular).
+ */
+export function resolverPagador(tipo: 'pix' | 'cartao', contato: ContatoPagador | null, referencia: string, payer?: PayerBrick | null): PagadorResolvido {
+  const nomeCad = String(contato?.name ?? '').trim()
+  const nome = nomeCad.length >= 3 ? nomeCad : 'Cliente Sua Gráfica BH'
+  const emailCad = emailValido(contato?.email) ? String(contato!.email) : null
+  const docCad = documentoValido(contato?.document) ? String(contato!.document).replace(/\D/g, '') : null
+  if (tipo === 'pix') {
+    return { ok: true, pagador: { nome, email: emailCad ?? emailTecnico(referencia), documento: docCad }, tecnico: !emailCad }
+  }
+  const emailForm = emailValido(payer?.email as string) ? String(payer!.email) : null
+  const docFormBruto = String(payer?.identification?.number ?? '').replace(/\D/g, '')
+  const docForm = documentoValido(docFormBruto) ? docFormBruto : null
+  const documento = docCad ?? docForm
+  if (!documento) return { ok: false, mensagem: 'Informe o CPF do titular do cartão para continuar.' }
+  const email = emailCad ?? emailForm
+  return { ok: true, pagador: { nome, email: email ?? emailTecnico(referencia), documento }, tecnico: !email }
+}
 
 export function pagadorMp(p: Pagador) {
   const partes = p.nome.trim().split(/\s+/)
-  const doc = p.documento.replace(/\D/g, '')
+  const doc = String(p.documento ?? '').replace(/\D/g, '')
   return {
     email: p.email.trim().toLowerCase(),
     first_name: partes[0],
     last_name: partes.slice(1).join(' ') || partes[0],
-    identification: { type: doc.length === 14 ? 'CNPJ' : 'CPF', number: doc },
+    ...(doc.length === 11 || doc.length === 14 ? { identification: { type: doc.length === 14 ? 'CNPJ' : 'CPF', number: doc } } : {}),
   }
 }
 
@@ -94,7 +128,7 @@ export function corpoPagamento(d: DadosCobranca): Record<string, unknown> {
     external_reference: d.referencia,
     notification_url: d.notificationUrl,
     statement_descriptor: 'SUAGRAFICABH',
-    payer: { email: pag.email, first_name: pag.first_name, last_name: pag.last_name, identification: pag.identification },
+    payer: { email: pag.email, first_name: pag.first_name, last_name: pag.last_name, ...(pag.identification ? { identification: pag.identification } : {}) },
     additional_info: {
       items: buildItems(d.itens, d.valorCents).map((i) => ({ id: i.id, title: i.title, description: i.description, category_id: i.category_id, quantity: i.quantity, unit_price: i.unit_price })),
       payer: { first_name: pag.first_name, last_name: pag.last_name },
