@@ -86,10 +86,10 @@
         },
         "parameters": ""
       },
+      "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 2000,
-      "onError": "continueRegularOutput"
+      "waitBetweenTries": 2000
     },
     {
       "id": "b516bc80-b525-4fb1-8677-fdf5b2ef7962",
@@ -1398,7 +1398,8 @@
         "mode": "runOnceForAllItems",
         "language": "javaScript",
         "jsCode": "const e = $input.first().json || {};\nconst c = e.contexto || {};\nconst S = (v) => (v === undefined || v === null ? '' : String(v));\nconst ROTULO = { image: '[imagem recebida]', audio: '[áudio recebido]', document: '[documento recebido]', video: '[vídeo recebido]' };\nlet hist = (Array.isArray(c.historico) ? c.historico : []).filter((m) => m && (S(m.texto).trim() || ROTULO[m.tipo]));\nwhile (hist.length && hist[hist.length - 1].direcao === 'in') hist = hist.slice(0, -1);\nconst ultimas = hist.slice(-20).map((m) => ({ quem: m.direcao === 'in' ? 'cliente' : 'voce', texto: (m.responde_a ? '[respondendo a: \"' + S(m.responde_a.texto).slice(0, 300) + '\"] ' : '') + (S(m.texto).trim() ? ((m.tipo && m.tipo !== 'text' && !/^\\[/.test(S(m.texto).trim()) ? '[' + m.tipo + '] ' : '') + S(m.texto).slice(0, 600)) : ROTULO[m.tipo]) }));\nconst o = c.orcamento_atual;\nconst aberto = !!(o && ['rascunho', 'enviado', 'aceito'].includes(S(o.status)) && (!o.validade_ate || new Date(o.validade_ate) > new Date()));\nconst orcamento_aberto = aberto ? { numero: S(o.numero), orcamento_id: o.id, status: S(o.status), total: o.total, data_prevista: o.data_prevista, validade: o.validade_ate, pdf_enviado: !!o.pdf_enviado, link_pagamento_valido: false } : null;\nconst itens = aberto && Array.isArray(o.itens) ? o.itens.map((i) => S(i.quantidade) + ' un. ' + S(i.descricao || i.especificacao || i.sku) + ' (R$ ' + S(i.preco_unitario) + ' cada)') : [];\nconst p = c.pedido_atual;\nconst pedido_ativo = p && p.id ? { pedido_id: p.id, numero: S(p.numero), etapa: S(p.etapa), arte_status: S(p.arte_status), data_prevista: p.previsao_entrega, metodo_entrega: S(p.entrega), em_producao: S(p.etapa) === 'producao' } : null;\nconst agora = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });\nconst { cerebro, ...resto } = c;\nreturn [{ json: { ...e, contexto: { ...resto, ultimas_mensagens: ultimas, resumo: S(c.conversa && c.conversa.resumo_anterior), agora: agora, etapa: { conversa: ultimas.length ? 'em andamento' : 'nova', pedido: pedido_ativo ? pedido_ativo.numero + ' (' + pedido_ativo.etapa + ')' : null }, dados_coletados: itens.length ? { itens_do_orcamento_aberto: itens } : {}, orcamento_aberto: orcamento_aberto, pedido_ativo: pedido_ativo } } }];"
-      }
+      },
+      "notes": "O RPC agente_contexto devolve historico/orcamento_atual/pedido_atual; o Montar prompt le ultimas_mensagens/orcamento_aberto/pedido_ativo. Este no traduz um formato no outro (sem ele a Laura nao via a conversa)."
     },
     {
       "id": "3c6ad7ff-d078-457c-ab3a-f90fa7d34c3b",
@@ -1428,7 +1429,8 @@
           ],
           "combinator": "and"
         }
-      }
+      },
+      "notes": "O Gemini as vezes termina com o texto Calling tools: ... em vez de responder. Na 1a vez, refaz a chamada ao agente; na 2a segue para a trava de saida."
     },
     {
       "id": "d24117b3-c795-43fc-9a65-2b3854330279",
@@ -1480,7 +1482,8 @@
             }
           }
         }
-      }
+      },
+      "notes": "Ao repetir o agente, os limites de chamadas por rodada (agente_execucoes.ferramentas) precisam voltar a zero; senao a 2a tentativa nasce bloqueada."
     },
     {
       "id": "419f8ab2-825f-4c0e-901b-2caf289149a3",
@@ -1898,6 +1901,19 @@
         "jsCode": "// Lote 4 (03/12/2026): consulta ao vivo de acabamentos/opções no fornecedor e as manobras comerciais do dono\n// (Guilherme: verniz localizado; Wesley: milheiro mais vantajoso; Rafael Bispo: modelos a partir de 100 unidades).\nconst it = $input.first().json || {};\nit.system = String(it.system || '') + `\n\nOPÇÕES DO FORNECEDOR (Lote 4, vale mais que qualquer regra anterior sobre acabamento ou medida):\n1) NUNCA diga que um acabamento, corte especial (faca), furo, picote, vinco, numeração, verniz, bastão, ilhós, medida ou formato não existe sem antes chamar consultar_opcoes_fornecedor com o SKU exato de buscar_produto e a quantidade do cliente em unidades.\n2) Use só o que a ferramenta devolver: preco_venda é o acréscimo no total (diga o valor e os dias úteis a mais); ja_incluso já vem no produto; sem_acrescimo é opção sem acréscimo (ex.: bastão do banner). Nunca calcule nem arredonde valor.\n3) Se o cliente escolher um acabamento, chame montar_orcamento com o campo acabamento igual ao nome da lista. O total e o prazo oficiais vêm de lá.\n4) Se a ferramenta devolver status a_confirmar ou falhar: responda de forma natural que vai confirmar com a produção e já retorna. Não diga que não tem, não cite valor nem prazo desse acabamento.\n5) Medida que não aparece em buscar_produto: consulte antes de negar; ofereça a medida mais próxima que existe e diga que confirma a medida exata com a produção.\n\nMANOBRAS DO DONO (ofereça UMA vez cada, sem insistir, sempre com valores das ferramentas):\n- VERNIZ LOCALIZADO (cartão de visita): depois de passar o valor do cartão, ofereça a versão com verniz localizado, que destaca o logo e deixa o cartão premium, se buscar_produto (filtro acabamento \"verniz localizado\") ou consultar_opcoes_fornecedor trouxer essa opção. Diga o valor que a ferramenta der.\n- MILHEIRO MAIS VANTAJOSO (cartão, panfleto, flyer): quando o cliente pedir uma quantidade pequena, mostre também o lote maior seguinte que a ferramenta trouxer e diga que o milheiro sai mais em conta por unidade. Cite só totais e valores por unidade que vierem de buscar_produto ou montar_orcamento (o aviso lote_maior_mais_barato também vale).\n- MODELOS A PARTIR DE 100 UNIDADES: se o cliente travar na tiragem (acha muito, quer menos, só quer testar), chame buscar_produto com quantidade 100 e ofereça os modelos que existem a partir de 100 unidades, com o valor da ferramenta. Se não houver, ofereça a menor quantidade que a busca trouxer.\n`;\nreturn [{ json: it }];",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "f9a6a8c9-0b74-46e1-bb0a-e291a2f9933d",
+      "name": "Regras Lote Extra 1 (proibido perder venda)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Lote Extra 1 (03/12/2026): cultura \"proibido perder venda\" + Laura consultiva. Os valores vêm sempre das ferramentas.\nconst it = $input.first().json || {};\nlet ctx = {};\ntry { ctx = ($('Adaptar contexto').first().json || {}).contexto || {}; } catch (e) { ctx = {}; }\nlet extra = `\n\nPROIBIDO PERDER VENDA (Lote Extra 1, vale mais que regras anteriores sobre quantidade, mínimo e \"não fazemos\"):\n1) Nunca diga \"não fazemos\", \"não trabalhamos\" ou \"só a partir de\". Se buscar_produto trouxer abaixo_do_minimo, use a orientacao_quantidade dela (\"Fazemos sim as X unidades!\", valor do lote, comente de leve que pode levar o lote todo). Se trouxer pivos, ofereça primeiro a alternativa do pivô com o nome do rotulo. Sem nenhuma opção: chame consultar_opcoes_fornecedor; se não houver, diga \"Vou confirmar com a produção se conseguimos fazer sob medida e já te retorno\" e chame chamar_dono (alta).\n2) Siga a orientacao_consultiva da busca: restrição de uso (vai molhar: só BOPP, vinil, PVC ou lona; vai escrever: só apergaminhado, offset ou supremo), pressa (opções de até 2 dias primeiro), tiragem_vizinha em 1 linha e kits_sugeridos antes de itens avulsos.\n3) Acima de 5 unidades, diga o total e o valor por unidade entre parênteses (preco_unitario da ferramenta).\n4) Lead vago: ofereça 2 ou 3 opções-âncora da busca e pergunte qual combina. Lead de anúncio: vá direto ao produto do anúncio.\n5) Conversa com mais de um produto (produtos_na_conversa) e mensagem curta ou ambígua: confirme em 1 frase a qual item o cliente se refere antes de orçar ou fechar.\n6) Desconto: só por oferecer_condicao_especial. Sem condição, siga orientacao_sem_margem (valorize Pix, 2x sem juros, frete e arte; ofereça alternativa mais econômica). Nunca invente desconto.\n7) JOÃO VICTOR: nunca ofereça nem cite o João Victor por conta própria em assunto de gráfica. Exceção BauerLab: se o cliente perguntar de site, tráfego, automação ou marca, apresente uma vez e encaminhe.`;\nif (ctx.cliente_chamou_joao && ctx.orientacao_joao) {\n  extra += `\\n\\nAGORA: ${String(ctx.orientacao_joao)}`;\n}\nit.system = String(it.system || '') + extra + '\\n';\nreturn [{ json: it }];"
       }
     }
   ],
@@ -2355,6 +2371,17 @@
         ]
       ]
     },
+    "consultar_opcoes_fornecedor": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente de atendimento",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Regra fechamento híbrido": {
       "main": [
         [
@@ -2370,19 +2397,19 @@
       "main": [
         [
           {
-            "node": "Ficha do que o cliente já respondeu",
+            "node": "Regras Lote Extra 1 (proibido perder venda)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "consultar_opcoes_fornecedor": {
-      "ai_tool": [
+    "Regras Lote Extra 1 (proibido perder venda)": {
+      "main": [
         [
           {
-            "node": "Agente de atendimento",
-            "type": "ai_tool",
+            "node": "Ficha do que o cliente já respondeu",
+            "type": "main",
             "index": 0
           }
         ]
@@ -2398,6 +2425,9 @@
     "errorWorkflow": "vmaMVnZydmHpkW57"
   },
   "tags": [
-    "gbh"
+    {
+      "id": "3v3X7fxvimbtoign",
+      "name": "gbh"
+    }
   ]
 }

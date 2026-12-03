@@ -19,6 +19,7 @@ const TIPOS: { id: string; nome: string; ajuda: string }[] = [
   { id: 'cliente_enviou_arte', nome: 'Cliente enviou arte ou imagem', ajuda: 'Cliente mandou imagem ou arquivo antes de pagar. Suba a arte pronta no checkout do pedido. Um aviso por hora em cada conversa.' },
   { id: 'cliente_quer_ver_arte', nome: 'Cliente quer ver a arte', ajuda: 'Cliente pediu para ver como a arte vai ficar antes de pagar. Um aviso a cada 30 minutos por conversa.' },
   { id: 'cliente_quer_ligar', nome: 'Cliente quer ligar', ajuda: 'Cliente pediu para ligar ou falar por telefone. Um aviso a cada 15 minutos por conversa.' },
+  { id: 'cliente_chamou_joao', nome: 'Cliente chamou o João Victor', ajuda: 'Cliente chamou o João Victor pelo nome. A Laura responde uma frase curta e pausa a IA nesta conversa.' },
   { id: 'atencao_agente', nome: 'Atenção do agente', ajuda: 'O agente chamou você: reclamação, fora do catálogo, cliente pediu uma pessoa, erro.' },
   { id: 'pagamento_problema', nome: 'Problema no pagamento', ajuda: 'Estorno, contestação ou pagamento fora das regras. O pedido não é alterado.' },
   { id: 'nova_mensagem_humano', nome: 'Nova mensagem em atendimento humano', ajuda: 'Cliente escreveu e ninguém da IA vai responder. Só uma vez a cada 30 minutos por conversa.' },

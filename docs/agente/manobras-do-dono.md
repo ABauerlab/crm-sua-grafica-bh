@@ -33,3 +33,15 @@ Leitura das conversas da semana em que o dono entrou no atendimento (Carlos, Cir
 - Upsell de acabamento (verniz localizado) e "milheiro mais vantajoso" como ancoragem por quantidade: regra no WF2, nó "Regra opções do fornecedor e manobras (Lote 4)", sempre com valores das ferramentas.
 - Modelos a partir de 100 unidades quando o cliente trava na tiragem (`buscar_produto` com quantidade 100).
 - Consulta ao vivo de acabamentos e opções no fornecedor (`consultar_opcoes_fornecedor`, preço de venda do banco). Sem resposta, a Laura diz que vai confirmar com a produção e o dono é avisado.
+
+## Lote Extra 1 (03/12/2026): cultura "proibido perder venda"
+
+| Situação | Manobra | Onde virou regra |
+|---|---|---|
+| Quantidade abaixo do mínimo (cordão, credencial, folder...) | Nunca recusar: "Fazemos sim as X unidades!", cobrar o valor do lote mínimo e comentar de leve que dá pra levar o lote cheio como reserva | `buscar_produto` (`abaixo_do_minimo`, `orientacao_quantidade`); cordão pelo lote real do fornecedor (`montar_orcamento`, regra do Filipe); outros produtos com `unidades` no orçamento (`abaixo_do_pacote`, PDF mostra as unidades do cliente) |
+| Pequena tiragem cara | Antes do lote, oferecer a alternativa técnica (credencial micro, folder de pequena tiragem, tag de mala, cartão de agradecimento, totem de papelão) | `pivos_tecnicos` → `buscar_produto.pivos` |
+| Tiragem vizinha bem mais barata por unidade | Mostrar a tiragem seguinte quando sai 25% mais barata por unidade | `buscar_produto.tiragem_vizinha` |
+| Cliente pede várias peças | Sugerir kit pronto com preço do banco | `kits_comerciais` (trava de R$ 65 recalculada) → `kits_sugeridos` |
+| Produto não encontrado | Nunca dizer "não fazemos": oferecer o mais próximo ou confirmar com a produção | `orientacao_sem_produto` |
+| Sem margem para condição especial | Valorizar o que já está incluso, sem prometer desconto; acima de R$ 500 o dono é avisado | `oferecer_condicao_especial.orientacao_sem_margem` |
+| Cliente chama o João Victor | A Laura nunca oferece o João em assunto de gráfica. Só quando o cliente chama "João"/"João Victor": responde uma frase curta, o dono recebe alerta alto e a IA pausa depois da resposta. BauerLab (site, tráfego, automação, marca) continua: apresentar uma vez e passar o contato | `private.cliente_chamou_joao`, alerta `cliente_chamou_joao`, `orientacao_joao`, gatilho `lx1_joao_pausar`, regra 7 do nó "Regras Lote Extra 1" no WF2 |
