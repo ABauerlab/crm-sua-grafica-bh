@@ -75,6 +75,7 @@ const tasksData = [
   { id: 't1', title: 'Cobrar pagamento de Júlia Confeitaria', due_at: ago(26), priority: 'alta', contact_id: 'c3', order_id: 'o3', kind: 'cobrar_pagamento', done_at: null, created_at: ago(30), contact: contacts[2], order: { id: 'o3', number: 1043, title: '500 cartões' } },
   { id: 't2', title: 'Ligar para Studio Fit BH sobre a arte', due_at: ago(-2), priority: 'media', contact_id: 'c4', order_id: null, kind: null, done_at: null, created_at: ago(5), contact: contacts[3], order: null },
 ]
+const KB_SKUS = { o1: ['KB-01'], o2: ['PF-A5-1000'], o3: ['CV-0500'], o4: ['BN-80120'], o5: ['AD-R5-200'], o6: ['KL-01'], o7: ['KD-01'] }
 const userId = '00000000-0000-0000-0000-000000000001'
 const profile = { id: userId, name: 'Admin', role: 'admin', created_at: ago(500) }
 const settings = [
@@ -106,6 +107,26 @@ async function mock(ctx) {
     const url = new URL(r.request().url())
     const t = url.pathname.split('/').pop()
     const single = (r.request().headers()['accept'] ?? '').includes('pgrst.object')
+    // Lote 9: Kanban carregado por RPC (kanban_pedidos / kanban_resumo)
+    if (t === 'kanban_pedidos' || t === 'kanban_resumo') {
+      const q = JSON.parse(r.request().postData() || '{}')
+      const cards = orders.map((o) => ({
+        ...o,
+        items: o.items.map((i, n) => ({ ...i, code: KB_SKUS[o.id]?.[n] ?? null })).concat(o.id === 'o6' ? [{ description: 'Adesivo lacre', qty: 1, code: 'AD-R5-200' }] : []),
+        conversation: { ...o.conversation, ad_window_until: o.origin_label ? ago(-40) : null, last_inbound_at: o.id === 'o3' ? ago(30) : ago(2) },
+        motivo_trava: o.id === 'o3' ? 'preco' : null,
+        recuperacao_toque: o.id === 'o3' ? 2 : 0,
+        supplier_order_no: o.id === 'o6' ? 'F-55821' : null,
+        orcamento_status: ['o2', 'o3'].includes(o.id) ? 'enviado' : null,
+        fin: fins.find((f) => f.order_id === o.id),
+      }))
+      if (t === 'kanban_resumo') {
+        const rows = cards.map((o) => ({ stage: o.stage, ecommerce: false, qtd: 1, total: o.fin.total, pagos_qtd: o.payment_status === 'aprovado' ? 1 : 0, pagos_total: o.payment_status === 'aprovado' ? o.fin.total : 0, pagos_lucro: o.payment_status === 'aprovado' ? o.fin.net_profit : 0 }))
+        rows.push({ stage: 'entregue', ecommerce: false, qtd: 133, total: 41230, pagos_qtd: 133, pagos_total: 41230, pagos_lucro: 15100 })
+        return r.fulfill({ status: 200, json: rows })
+      }
+      return r.fulfill({ status: 200, json: cards.filter((o) => !q.p_etapas || q.p_etapas.includes(o.stage)) })
+    }
     let table = { orders, order_financials: fins, order_items: items, order_events: events, order_files: [], app_settings: settings, contacts: contacts.map((c) => ({ ...c, notes: null, tags: [], marketing_consent: 'none', marketing_consent_at: null, marketing_consent_source: null, created_at: ago(40) })), conversations: [conv], messages, conversation_notes: notes, quick_replies: quick, contact_stats: stats, products_priced: products, products, kits, kit_items: kitItems, ad_performance: adPerf, ad_entities: [{ updated_at: ago(2) }], ad_manual_spend: [{ id: 'ms1', day: new Date().toISOString().slice(0, 10), campaign_name: 'Panfleto de rua', amount: 80, note: 'Distribuição no Centro' }], tasks: tasksData, agent_logs: [{ id: 'l1', conversation_id: null, actor: 'humano', action: 'pausou_ia', detail: {}, result: 'ok', created_at: ago(3) }], templates_cache: [], profiles: [profile] }[t] ?? []
     if (t === 'app_settings') { const k = (url.searchParams.get('key') ?? '').replace('eq.', ''); if (k) table = settings.filter((x) => x.key === k) }
     const body = single ? (Array.isArray(table) ? table[0] ?? null : table) : table
@@ -156,6 +177,12 @@ async function login(ctx) {
       await page.goto(`${BASE}/kanban`)
       await page.locator('text=Marcos Barbearia').locator('visible=true').first().waitFor()
       await page.screenshot({ path: path.join(OUT, `kanban-${name}.png`) })
+      // Lote 9: visão Produção (pago até entregue) com "Carregar mais" na coluna final
+      await page.getByRole('button', { name: 'Produção', exact: true }).click()
+      await page.locator('text=Studio Fit BH').locator('visible=true').first().waitFor()
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: path.join(OUT, `kanban-producao-${name}.png`) })
+      await page.getByRole('button', { name: 'Todos', exact: true }).click()
 
       await page.goto(`${BASE}/kanban?pedido=o1`)
       await page.waitForSelector('text=Pedido #1041')
@@ -163,12 +190,17 @@ async function login(ctx) {
       await page.waitForTimeout(400)
       await page.screenshot({ path: path.join(OUT, `pedido-${name}.png`) })
 
-      await page.goto(`${BASE}/painel`)
-      await page.getByRole('heading', { name: 'Painel' }).waitFor()
-      await page.getByRole('switch', { name: 'Modo demonstração' }).click()
-      await page.waitForSelector('text=Funil de pedidos')
-      await page.waitForTimeout(2200)
-      await page.screenshot({ path: path.join(OUT, `painel-${name}.png`), fullPage: name === 'celular' })
+      // o Painel mudou de layout depois desta captura; uma falha aqui não derruba as outras telas
+      try {
+        await page.goto(`${BASE}/painel`)
+        await page.getByRole('heading', { name: 'Painel' }).waitFor({ timeout: 8000 })
+        await page.getByRole('switch', { name: 'Modo demonstração' }).click({ timeout: 8000 })
+        await page.waitForSelector('text=Funil de pedidos', { timeout: 8000 })
+        await page.waitForTimeout(2200)
+        await page.screenshot({ path: path.join(OUT, `painel-${name}.png`), fullPage: name === 'celular' })
+      } catch (e) {
+        console.log('painel não capturado:', name, e.message.split('\n')[0])
+      }
 
     }
     if (want('midias')) {
