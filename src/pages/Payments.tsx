@@ -77,17 +77,17 @@ function PedidosTab() {
               Os pagamentos aparecem aqui por pedido. O Mercado Pago confirma sozinho quando o cliente paga; você também pode confirmar manualmente no pedido.
             </EmptyState>
           ) : (
-            <table className="w-full min-w-[720px] text-sm">
+            <table className="tabela-cards w-full text-sm md:min-w-[720px]">
               <thead><tr className="border-b text-left text-[11px] uppercase tracking-wide text-muted-foreground"><th className="py-2 font-medium">Pedido</th><th className="py-2 font-medium">Cliente</th><th className="py-2 font-medium">Status</th><th className="py-2 font-medium">Método</th><th className="py-2 text-right font-medium">Valor</th><th className="py-2 pl-4 font-medium">Confirmado em</th></tr></thead>
               <tbody>
                 {rows.map((o) => (
                   <tr key={o.id} className="border-b hover:bg-secondary/50">
-                    <td className="py-2"><Link to={`/kanban?pedido=${o.id}`} className="font-bold text-link underline">#{o.number}</Link></td>
-                    <td className="py-2">{contactLabel(o.contact)}</td>
-                    <td className="py-2"><Badge className={cn(TONE[o.payment_status])}>{PAYMENT_LABELS[o.payment_status]}{o.payment_manual ? ' (manual)' : ''}</Badge></td>
-                    <td className="py-2 capitalize">{o.payment_method ?? '—'}</td>
-                    <td className="py-2 text-right font-bold tabular">{formatBRL(o.fin.total)}</td>
-                    <td className="py-2 pl-4 tabular text-muted-foreground">{dt(o.payment_confirmed_at)}</td>
+                    <td data-rotulo="Pedido" className="py-2"><Link to={`/kanban?pedido=${o.id}`} className="font-bold text-link underline">#{o.number}</Link></td>
+                    <td data-rotulo="Cliente" className="py-2">{contactLabel(o.contact)}</td>
+                    <td data-rotulo="Status" className="py-2"><Badge className={cn(TONE[o.payment_status])}>{PAYMENT_LABELS[o.payment_status]}{o.payment_manual ? ' (manual)' : ''}</Badge></td>
+                    <td data-rotulo="Método" className="py-2 capitalize">{o.payment_method ?? '—'}</td>
+                    <td data-rotulo="Valor" className="py-2 text-right font-bold tabular">{formatBRL(o.fin.total)}</td>
+                    <td data-rotulo="Confirmado em" className="py-2 pl-4 tabular text-muted-foreground">{dt(o.payment_confirmed_at)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -131,7 +131,7 @@ function CobrancasTab() {
           <RefreshCw className="h-4 w-4" /> {conferir.isPending ? 'Conferindo…' : 'Conferir agora'}
         </Button>
       </div>
-      <table className="w-full min-w-[820px] text-sm">
+      <table className="tabela-cards w-full text-sm md:min-w-[820px]">
         <thead><tr className="border-b text-left text-[11px] uppercase tracking-wide text-muted-foreground"><th className="py-2 font-medium">Pedido</th><th className="py-2 font-medium">Cliente</th><th className="py-2 text-right font-medium">Valor</th><th className="py-2 pl-4 font-medium">Status</th><th className="py-2 font-medium">Método</th><th className="py-2 font-medium">Data</th><th className="py-2 font-medium">Modo</th><th className="py-2 text-right font-medium">Ações</th></tr></thead>
         <tbody>
           {data.map((c) => {
@@ -140,20 +140,20 @@ function CobrancasTab() {
             const usable = c.eh_link && c.link_ativo && c.link && st === 'pendente' && !stale
             return (
               <tr key={c.id} className="border-b align-top hover:bg-secondary/50">
-                <td className="py-2">{c.order ? <Link to={`/kanban?pedido=${c.order_id}`} className="font-bold text-link underline">#{c.order.number}</Link> : '—'}{c.order?.teste && <Badge className="ml-1 bg-brand-yellow text-ink">teste</Badge>}</td>
-                <td className="py-2">{c.order?.contact ? contactLabel(c.order.contact) : '—'}</td>
-                <td className="py-2 text-right font-bold tabular">{formatBRL(c.valor)}</td>
-                <td className="py-2 pl-4">
+                <td data-rotulo="Pedido" className="py-2">{c.order ? <Link to={`/kanban?pedido=${c.order_id}`} className="font-bold text-link underline">#{c.order.number}</Link> : '—'}{c.order?.teste && <Badge className="ml-1 bg-brand-yellow text-ink">teste</Badge>}</td>
+                <td data-rotulo="Cliente" className="py-2">{c.order?.contact ? contactLabel(c.order.contact) : '—'}</td>
+                <td data-rotulo="Valor" className="py-2 text-right font-bold tabular">{formatBRL(c.valor)}</td>
+                <td data-rotulo="Status" className="py-2 pl-4">
                   <Badge className={cn(COBRANCA_TONE[st])}>{STATUS_LABEL[st]}</Badge>
                   {c.divergencia && <p className="mt-1 text-xs text-brand-red">{ALERTA_LABEL[c.divergencia] ?? c.divergencia}</p>}
                   {stale && <p className="mt-1 text-xs text-brand-red">O valor do pedido mudou. Gere um novo link.</p>}
                 </td>
-                <td className="py-2 capitalize">{c.metodo ?? '—'}</td>
-                <td className="py-2 tabular text-muted-foreground">{dt(c.aprovado_em ?? c.criado_em)}{c.eh_link && c.expira_em && st === 'pendente' ? <span className="block text-xs">vence {dt(c.expira_em)}</span> : null}</td>
-                <td className="py-2"><Badge className={MODO_TONE[c.modo]}>{MODO_LABEL[c.modo]}</Badge></td>
+                <td data-rotulo="Método" className="py-2 capitalize">{c.metodo ?? '—'}</td>
+                <td data-rotulo="Data" className="py-2 tabular text-muted-foreground">{dt(c.aprovado_em ?? c.criado_em)}{c.eh_link && c.expira_em && st === 'pendente' ? <span className="block text-xs">vence {dt(c.expira_em)}</span> : null}</td>
+                <td data-rotulo="Modo" className="py-2"><Badge className={MODO_TONE[c.modo]}>{MODO_LABEL[c.modo]}</Badge></td>
                 <td className="py-2 text-right">
                   {c.eh_link && (
-                    <span className="flex justify-end gap-1">
+                    <span className="flex flex-wrap justify-end gap-1 max-md:w-full max-md:justify-stretch max-md:[&>*]:flex-1">
                       <Button variant="outline" size="sm" disabled={!usable} onClick={async () => { await navigator.clipboard.writeText(c.link!); toast('ok', 'Link copiado.') }}><Copy className="h-4 w-4" /> Copiar link</Button>
                       {c.order_id && st !== 'aprovado' && (
                         <Button variant="outline" size="sm" disabled={criar.isPending} onClick={() => criar.mutate({ pedidoId: c.order_id, novo: true }, { onSuccess: (r) => (r.aviso ? toast('error', r.aviso) : toast('ok', 'Novo link gerado. O anterior foi invalidado.')), onError: (e) => toast('error', e.message) })}><RefreshCw className="h-4 w-4" /> Gerar novo link</Button>
