@@ -97,7 +97,7 @@ Extras além do pedido original: `conversations.last_message_preview` (prévia n
 | `mp-extrato` | não (dono, service role ou `x-cron-secret`) | Financeiro ao vivo: lê os pagamentos do Mercado Pago (bruto, taxa real, líquido, estornos) e o saldo a cada 5 min, grava em `mp_movimentos` e `mp_saldo_historico` |
 | `checkout-dados` | não (público, o token do pedido é o comprovante) | Checkout próprio `/pagar/<token>`: carrega o resumo público, salva dados no contato, troca a arte, adiciona ou remove sugestões e informa o status |
 | `checkout-mp-processar` | não (público, valor e referência vêm do banco) | Cobra Pix ou cartão (até 2x sem juros) por `/v1/payments` e grava pelo mesmo caminho do webhook; falhas viram alerta ao dono. Ver `docs/checkout-proprio.md` |
-| `audio-transcrever` | não (atendente logado ou service role) | Lote 5: transcreve áudio recebido (um por `message_id` ou os pendentes) e grava em `messages.meta.transcricao`, sem mudar o `body`; o webhook já transcreve todo áudio sozinho |
+| `audio-transcrever` | não (atendente logado, service role ou `x-cron-secret`) | Lote 5: transcreve áudio recebido (um por `message_id` ou os pendentes) e grava em `messages.meta.transcricao`, sem mudar o `body`; o webhook já transcreve todo áudio sozinho |
 | `meta-ads-sync` | sim + `profiles` | puxa campanhas, anúncios e gasto diário da conta de anúncios (segredos `META_ADS_TOKEN` e `META_AD_ACCOUNT_ID`) |
 | `previa-arte` | não (público, o token é o comprovante) | Página `/previa/<token>`: carrega o status, recebe o briefing e os uploads, pede nova geração ou ajuste, fecha para `/pagar/<token>` |
 | `previa-arte-upload` | não (público, o token é o comprovante) | Recebe o logo/referência do cliente (JPEG/PNG, até 8 MB) no bucket privado `previas-uploads` |
