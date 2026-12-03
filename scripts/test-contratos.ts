@@ -457,5 +457,35 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!readFileSync(join(raiz, 'src/features/orders/OrderDrawer.tsx'), 'utf8').includes('<PixDiretoAcoes')) falhas.push('detalhe do pedido perdeu os botões de Pix direto')
   if (!readFileSync(join(raiz, 'src/pages/Payments.tsx'), 'utf8').includes('<PixConciliacao')) falhas.push('/pagamentos perdeu a conciliação de Pix')
 }
+// Lote 8 (dezembro): Hub de Pedidos, PDF com Ref./SKU, prazo do acabamento somado e arte sempre no mesmo link
+{
+  const m8 = readFileSync(join(raiz, 'supabase/migrations/20261231000027_lote8_pdf_sku_prazo_acabamento.sql'), 'utf8')
+  for (const marca of ["'sku', i.sku", 'acabamento_dias_adicionais', 'private.prazo_frase_data(v_frase, v_pronto)', 'private.orcamento_skus_da_linha', 'public.add_business_days(v_pronto, v_dias_acab)', "lock_timeout"]) {
+    if (!m8.includes(marca)) falhas.push(`migration do Lote 8 (PDF) perdeu "${marca}"`)
+  }
+  if (/custo|piso|margem|fornecedor/i.test(m8.slice(m8.indexOf('v_doc := jsonb_build_object('), m8.indexOf("return v_doc ||")))) falhas.push('Lote 8: o documento público do orçamento não pode ter custo, piso, margem nem fornecedor')
+  if (/grant[^;]*(prazo_frase_data|orcamento_skus_da_linha)[^;]*(anon|authenticated)/i.test(m8)) falhas.push('Lote 8: funções privadas novas não podem ir para anon/authenticated')
+  const html = readFileSync(join(raiz, 'supabase/functions/_shared/orcamento-html.ts'), 'utf8')
+  if (!html.includes('Ref./SKU: <b>${esc(ref)}</b>')) falhas.push('PDF do orçamento perdeu o Ref./SKU escapado por linha')
+  if (/dia útil do acabamento/.test(html)) falhas.push('PDF voltou a mostrar "(+ N dia útil do acabamento)"')
+  const a8 = readFileSync(join(raiz, 'supabase/migrations/20261231000028_lote8_arte_pedido_manual.sql'), 'utf8')
+  for (const marca of ["'sem_itens'", 'public.pedido_sincronizar_orcamento(p_order)', "if o.stage in ('novo', 'cotando', 'arte_sem_pagamento') then"]) {
+    if (!a8.includes(marca)) falhas.push(`migration do Lote 8 (arte) perdeu "${marca}"`)
+  }
+  if (/checkout_token\s*(:=|=\s*(gen_random|encode|md5))/i.test(a8)) falhas.push('Lote 8: publicar a arte nunca gera token/link novo')
+  const prev = readFileSync(join(raiz, 'src/features/orders/ArtePreviaCheckout.tsx'), 'utf8')
+  if (!prev.includes("'novo', 'cotando', 'arte_sem_pagamento', 'aguardando_pagamento', 'prova'") || !prev.includes('podeSubirArte')) falhas.push('ArtePreviaCheckout perdeu o pedido manual (Novo/Cotando) com arte')
+  if (!prev.includes('urlCheckout(p.token)') || !prev.includes("supabase.from('orders').select('checkout_token')")) falhas.push('a arte precisa sair sempre no checkout_token do pedido')
+  const hub = readFileSync(join(raiz, 'src/lib/pedidos-hub.ts'), 'utf8')
+  for (const marca of ["art_status === 'aprovada'", '!o.supplier_order_no?.trim()', 'supplier_order_no', 'wa_id', 'i.code']) {
+    if (!hub.includes(marca)) falhas.push(`Hub de Pedidos perdeu "${marca}"`)
+  }
+  const pg = readFileSync(join(raiz, 'src/pages/Orders.tsx'), 'utf8')
+  for (const marca of ["{ v: 'rodar', label: 'Pronto para rodar' }", '<JanelaBadge', '<NumeroFornecedor', 'casaBusca(o, busca)', 'baixarArteAprovada']) {
+    if (!pg.includes(marca)) falhas.push(`/pedidos perdeu "${marca}"`)
+  }
+  if (!readFileSync(join(raiz, 'src/features/orders/OrderCardView.tsx'), 'utf8').includes('<JanelaBadge')) falhas.push('card do pedido perdeu o badge da janela de 24 h')
+  if (!readFileSync(join(raiz, 'src/hooks/orders.ts'), 'utf8').includes('last_inbound_at,ad_window_until')) falhas.push('ORDER_SELECT precisa trazer a janela (last_inbound_at e ad_window_until)')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

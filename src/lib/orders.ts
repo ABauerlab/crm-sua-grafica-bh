@@ -157,7 +157,7 @@ export function pedidoTravado(o: Pick<Order, 'stage' | 'motivo_trava' | 'recuper
 
 export interface OrderCard extends Order {
   contact: { id: string; name: string | null; wa_id: string }
-  conversation: { id: string; ai_handled: boolean; unread_count: number; last_inbound_at: string | null } | null
+  conversation: { id: string; ai_handled: boolean; unread_count: number; last_inbound_at: string | null; ad_window_until?: string | null } | null
   items: { description: string; qty: number; code: string | null }[]
   fin: OrderFinancials
   /** Dados que faltam para emitir a NF (só em pedido pago): nome, documento, email, cep, numero, endereco */

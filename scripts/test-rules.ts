@@ -373,3 +373,24 @@ console.log('OK: regras de preço, transições do kanban, pedidos parados, logi
 
   console.log('OK: período do painel (fuso America/Sao_Paulo, atalhos, mês específico e personalizado)')
 }
+
+// Hub de Pedidos (Lote 8): "Pronto para rodar" e busca por SG, telefone, SKU e nº do pedido no fornecedor
+{
+  const { prontoParaRodar, casaBusca } = await import('../src/lib/pedidos-hub.ts')
+  const p = {
+    number: 42, title: 'Cartões', stage: 'pago' as const, payment_status: 'aprovado' as const, payment_manual: false, art_status: 'aprovada' as const,
+    supplier_order_no: null as string | null, cancelado_em: null, contact: { id: 'c', name: 'Maria Souza', wa_id: '5531988887777' },
+    items: [{ description: 'Cartão de visita couché', qty: 1, code: 'CV4X41000C' }],
+  }
+  assert.equal(prontoParaRodar(p), true, 'pago + arte aprovada + sem nº do fornecedor = pronto para rodar')
+  assert.equal(prontoParaRodar({ ...p, supplier_order_no: '  ' }), true, 'nº em branco ainda não conta')
+  assert.equal(prontoParaRodar({ ...p, supplier_order_no: 'F-998' }), false, 'com nº do fornecedor já rodou')
+  assert.equal(prontoParaRodar({ ...p, art_status: 'enviada' as never }), false, 'arte não aprovada não roda')
+  assert.equal(prontoParaRodar({ ...p, payment_status: 'pendente' as never }), false, 'não pago não roda')
+  assert.equal(prontoParaRodar({ ...p, payment_status: 'pendente' as never, payment_manual: true }), true, 'pago manual roda')
+  assert.equal(prontoParaRodar({ ...p, stage: 'entregue' as never }), false, 'entregue não roda')
+  for (const t of ['SG-0042', 'sg-0042', '42', 'maria', '98888-7777', 'cv4x41000c', 'couché']) assert.ok(casaBusca(p, t), `busca "${t}"`)
+  assert.ok(casaBusca({ ...p, supplier_order_no: 'F-998' }, 'f-998'), 'busca pelo nº do fornecedor')
+  assert.ok(!casaBusca(p, 'SG-0043') && !casaBusca(p, 'joão'), 'busca sem falso positivo')
+  console.log('OK: Hub de Pedidos (pronto para rodar e busca por SG, telefone, SKU e nº do fornecedor)')
+}

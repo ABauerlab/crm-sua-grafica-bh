@@ -10,7 +10,10 @@ import { windowInfo } from '@/lib/window'
 import { supabase } from '@/lib/supabase'
 import type { OrderCard } from '@/lib/orders'
 
-export const ETAPAS_ARTE = ['arte_sem_pagamento', 'aguardando_pagamento', 'prova']
+/** Etapas em que a arte entra no checkout. Lote 8: o pedido manual em Novo/Cotando (com produto) também, numa ação só. */
+export const ETAPAS_ARTE = ['novo', 'cotando', 'arte_sem_pagamento', 'aguardando_pagamento', 'prova']
+/** Pedido manual ainda sem produto não recebe arte (o banco recusa com sem_itens). */
+export const podeSubirArte = (o: Pick<OrderCard, 'stage' | 'items'>) => ETAPAS_ARTE.includes(o.stage) && (!['novo', 'cotando'].includes(o.stage) || o.items.length > 0)
 const TEMPLATE = 'arte_previa_disponivel'
 
 interface Versao { id: string; version: number; created_at: string; approved_at: string | null }
@@ -141,6 +144,15 @@ export function ArtePreviaCheckout({ order }: { order: OrderCard }) {
 
   if (!ETAPAS_ARTE.includes(order.stage)) return null
   const atual = versoes?.[0]
+  const manual = ['novo', 'cotando'].includes(order.stage)
+  if (manual && !order.items.length) {
+    return (
+      <div className="rounded-md border p-3 text-sm">
+        <p className="font-bold">Prévia da Arte para o Checkout</p>
+        <p className="text-xs text-muted-foreground">Adicione o produto do catálogo ao pedido antes de subir a arte. Ela entra no mesmo link de pagamento do pedido.</p>
+      </div>
+    )
+  }
   return (
     <div className="space-y-3 rounded-md border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -150,6 +162,8 @@ export function ArtePreviaCheckout({ order }: { order: OrderCard }) {
             {atual ? `Versão ${atual.version} no ar${atual.approved_at ? ` (aprovada pelo cliente em ${new Date(atual.approved_at).toLocaleString('pt-BR')})` : ' (aguardando o cliente)'}.` : 'Nenhuma prévia publicada.'}
             {' '}Janela do WhatsApp: {janela ? 'aberta (texto livre)' : `fechada (template ${TEMPLATE})`}.
           </p>
+          {token && <p className="text-xs text-muted-foreground">Link único do pedido: <span className="font-mono">{urlCheckout(token).replace('https://', '')}</span> (a arte nova sempre entra nele, nunca em outro link).</p>}
+          {manual && <p className="text-xs font-semibold">Pedido manual: ao salvar, o pedido vai para Aguardando pagamento e o cliente recebe UMA mensagem com o link que já tem a arte.</p>}
         </div>
         {atual && <Button size="sm" variant="outline" onClick={baixarOriginal}>Baixar PDF original</Button>}
       </div>
