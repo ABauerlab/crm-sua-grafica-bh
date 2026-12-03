@@ -7,8 +7,11 @@ const ROTULO_MIDIA = /^\[(imagem|vídeo|áudio|documento|figurinha) recebid[oa]\
 /** Texto para exibir: tira o marcador "[imagem recebida]" e deixa só a legenda. */
 export function textoVisivel(m: Message): string {
   const b = m.body ?? ''
+  // áudio com transcrição: o texto aparece embaixo do player; o "[áudio] ..." do body (usado pelas travas) não se repete
+  if (m.type === 'audio' && typeof m.meta?.transcricao === 'string' && m.meta.transcricao && /^\[áudio\]/i.test(b)) return ''
   if (['image', 'video', 'audio', 'sticker'].includes(m.type)) return b.replace(ROTULO_MIDIA, '')
-  if (m.type === 'document') return b.replace(ROTULO_MIDIA, '')
+  // PDF do orçamento: o cartão já mostra o arquivo; tira o rótulo interno "[Orçamento SG-0001 em PDF]"
+  if (m.type === 'document') return b.replace(ROTULO_MIDIA, '').replace(/^\[Orçamento [^\]]* em PDF\]\s*/, '')
   return b
 }
 

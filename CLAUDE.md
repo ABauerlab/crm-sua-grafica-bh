@@ -65,6 +65,8 @@ Mercado Pago: `pagamentos` (links e tentativas), `eventos_pagamento` (contrato c
 
 Telemetria e fila (10/11/2026): `webhook_eventos` é a fila de entrada da Meta (evento bruto, `processado_em`, reprocessamento dos pendentes; só service role). `v_funil_vendas_ia` é a view diária da Laura (conversas, mensagens, pedidos pagos, faturamento, conversão, P50/P95 em ms das rodadas de até 10 min, ocupadas e erros). `private.agente_silencio_vigiar` (cron a cada minuto) alerta o dono de lead parado há mais de 150 s. Tela em `/laura` (Performance da Laura / IA).
 
+Mídias (Lote 5, 03/12/2026): bucket privado `chat-midias`; `messages.media_path` guarda `<bucket>/<caminho>` (`chat-midias`, `orcamentos` ou `produto-fotos`) e a tela pede URL assinada a `whatsapp-media`. A transcrição de áudio fica em `messages.meta.transcricao` (o `body` não muda). Detalhes em `docs/agente/progresso.md`.
+
 Extras além do pedido original: `conversations.last_message_preview` (prévia na lista) e a função `admin-create-agent` (admin cria atendentes, já que o cadastro público é desativado).
 
 ### Edge Functions
@@ -74,7 +76,7 @@ Extras além do pedido original: `conversations.last_message_preview` (prévia n
 | `whatsapp-send` | sim + existir em `profiles` | texto (janela 24h) ou template |
 | `whatsapp-sync-templates` | sim + `profiles` | sincroniza `templates_cache` com a Meta |
 | `admin-create-agent` | sim + role admin | cria usuário Auth + profile |
-| `whatsapp-media` | sim + `profiles` | entrega imagem, áudio ou documento recebido (o token fica no servidor) |
+| `whatsapp-media` | sim + `profiles` | entrega a mídia da mensagem: `?modo=url` devolve URL assinada do bucket (`media_path`), copiando da Meta na hora quando só há `media_id`; sem modo, devolve os bytes (o token fica no servidor) |
 | `mp-criar-link` | não (confere dono ou service role) | cria ou devolve o link do Checkout Pro do pedido (valor vem do banco) |
 | `mp-webhook` | não (assinatura `x-signature`) | valida o aviso, consulta o pagamento no Mercado Pago e confirma o pedido pelo banco |
 | `mp-conferir` | não (dono, service role ou `x-cron-secret`) | consulta o Mercado Pago pelos pagamentos do pedido e grava pelo mesmo caminho do webhook (botão "Conferir agora" e agendamento de 10 min) |
@@ -95,6 +97,7 @@ Extras além do pedido original: `conversations.last_message_preview` (prévia n
 | `mp-extrato` | não (dono, service role ou `x-cron-secret`) | Financeiro ao vivo: lê os pagamentos do Mercado Pago (bruto, taxa real, líquido, estornos) e o saldo a cada 5 min, grava em `mp_movimentos` e `mp_saldo_historico` |
 | `checkout-dados` | não (público, o token do pedido é o comprovante) | Checkout próprio `/pagar/<token>`: carrega o resumo público, salva dados no contato, troca a arte, adiciona ou remove sugestões e informa o status |
 | `checkout-mp-processar` | não (público, valor e referência vêm do banco) | Cobra Pix ou cartão (até 2x sem juros) por `/v1/payments` e grava pelo mesmo caminho do webhook; falhas viram alerta ao dono. Ver `docs/checkout-proprio.md` |
+| `audio-transcrever` | não (atendente logado ou service role) | Lote 5: transcreve áudio recebido (um por `message_id` ou os pendentes) e grava em `messages.meta.transcricao`, sem mudar o `body`; o webhook já transcreve todo áudio sozinho |
 | `meta-ads-sync` | sim + `profiles` | puxa campanhas, anúncios e gasto diário da conta de anúncios (segredos `META_ADS_TOKEN` e `META_AD_ACCOUNT_ID`) |
 | `previa-arte` | não (público, o token é o comprovante) | Página `/previa/<token>`: carrega o status, recebe o briefing e os uploads, pede nova geração ou ajuste, fecha para `/pagar/<token>` |
 | `previa-arte-upload` | não (público, o token é o comprovante) | Recebe o logo/referência do cliente (JPEG/PNG, até 8 MB) no bucket privado `previas-uploads` |
@@ -148,6 +151,7 @@ Nada de prompt, workflow, função do banco ou catálogo vai a produção sem `n
 Edge Functions (painel Supabase › Edge Functions › Secrets): `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WABA_ID`, `META_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`; para campanhas: `META_ADS_TOKEN` (token com permissão `ads_read`) e `META_AD_ACCOUNT_ID` (1783199576217713, conta CA SUA GRÁFICA BH).
 Orçamento em PDF: `GOTENBERG_URL`, `GOTENBERG_USER`, `GOTENBERG_PASSWORD`.
 Agente (Etapa 5): `N8N_WF1_URL` e `N8N_WF1_TOKEN` (o `whatsapp-webhook` avisa o WF1 do n8n; sem eles o agente fica fora do caminho).
+Transcrição de áudio (Lote 5): `GROQ_API_KEY` (opcional; sem ela usa `GEMINI_API_KEY`) e `AUDIO_TRANSCRICAO_MODELO` (opcional, modelo do Gemini).
 Fotos de produto e blog: `GEMINI_API_KEY` (verificação de marca nas imagens e texto dos posts do blog; sem ela nada é aprovado sozinho e nenhum post é escrito). Blog (opcional): `NEWSAPI_KEY`.
 Alertas (Etapa 6, opcionais): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (sem eles a função gera e guarda o par em `app_segredos`).
 Meta Pixel e Conversions API (Fase 7): `META_PIXEL_ID`, `META_CAPI_TOKEN` (segredos das Edge Functions) e `NEXT_PUBLIC_META_PIXEL_ID` (variável da loja na Hostinger).
@@ -198,6 +202,7 @@ supabase functions deploy loja-frete --no-verify-jwt
 supabase functions deploy previa-arte --no-verify-jwt
 supabase functions deploy previa-arte-upload --no-verify-jwt
 supabase functions deploy previa-arte-processar --no-verify-jwt
+supabase functions deploy audio-transcrever --no-verify-jwt
 supabase db push        # migrations
 ```
 (`supabase/config.toml` já fixa `verify_jwt` de cada função.) O deploy também pode ser feito pelo conector do Supabase.

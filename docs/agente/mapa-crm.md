@@ -504,3 +504,13 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 - Edge Function `origem-consultar` (cache de 6 h, `a_confirmar`, `limite_ms`).
 - n8n: despachar (ramo `consultar_opcoes_fornecedor`), WF2 (ferramenta `consultar_opcoes_fornecedor` e nó "Regra opções do fornecedor e manobras (Lote 4)"). Workflow solto antigo de consulta sem login arquivado.
 - Teste: `supabase/tests/lote4_opcoes_dez.sql`; contratos no bloco Lote 4 de `scripts/test-contratos.ts`.
+
+### Lote 5 do plano de dezembro (03/12/2026, migration `20261231000022`)
+- Bucket privado `chat-midias`; `messages.media_path` = `<bucket>/<caminho>` (buckets aceitos: `chat-midias`, `orcamentos`, `produto-fotos`, conferidos em `separarMediaPath`).
+- `supabase/functions/_shared/midia.ts`: `copiarMidiaDaMensagem`, `guardarMidia`, `baixarDaMeta`, `lerMidiaGuardada`, `transcrever` (Groq ou Gemini), `transcreverMensagem`.
+- `public.mensagem_gravar_transcricao(p_message, p_texto, p_modelo, p_erro)` (só service role) grava `meta.transcricao`, `meta.transcricao_modelo`, `meta.transcricao_em` ou `meta.transcricao_erro`. Nunca muda `body`. `agente_gravar_transcricao` também preenche `meta.transcricao`.
+- Índice `messages_audio_sem_transcricao_idx`.
+- Edge Functions: `whatsapp-webhook` (copia e transcreve em segundo plano), `whatsapp-media` (`?modo=url` com URL assinada), `whatsapp-send`, `orcamento-pdf`, `produto-fotos` e `produto-opcoes` (gravam `media_path`), nova `audio-transcrever`.
+- Front: `src/features/inbox/MediaView.tsx` (`Lightbox`, `VisualizadorPdf`, `PlayerAudio`, `Transcricao`), `fetchMediaLink` e `transcreverAudio` em `src/lib/api.ts`, `textoVisivel` esconde o "[áudio] ..." repetido e o rótulo do PDF do orçamento.
+- CI: `deploy-funcoes` com `--yes`.
+

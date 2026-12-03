@@ -58,7 +58,7 @@ jobs:
           while read -r f; do
             [ -z "$f" ] && continue
             echo "::group::$f"
-            if ! supabase functions deploy "$f" --project-ref "$SUPABASE_PROJECT_REF"; then
+            if ! supabase functions deploy "$f" --project-ref "$SUPABASE_PROJECT_REF" --yes; then
               echo "::error::Falha ao publicar $f"; falhas=$((falhas+1))
             fi
             echo "::endgroup::"

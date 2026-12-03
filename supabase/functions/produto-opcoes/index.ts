@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
   const base = Deno.env.get('SUPABASE_URL') ?? ''
   const auth = req.headers.get('Authorization') ?? ''
 
-  const enviarTexto = async (corpo: Record<string, unknown>, textoLog: string, tipoLog: string, preview: string): Promise<boolean> => {
+  const enviarTexto = async (corpo: Record<string, unknown>, textoLog: string, tipoLog: string, preview: string, extra: Record<string, unknown> = {}): Promise<boolean> => {
     let r: Response
     try {
       r = await fetch(`${GRAPH}/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
@@ -162,6 +162,7 @@ Deno.serve(async (req) => {
       body: textoLog,
       status: 'sent',
       created_at: agora,
+      ...extra,
     })
     await db.from('conversations').update({ last_message_at: agora, last_message_preview: preview }).eq('id', conv.id)
     return true
@@ -240,7 +241,7 @@ Deno.serve(async (req) => {
     if (!corpo) {
       corpo = { messaging_product: 'whatsapp', to: waId, type: 'text', text: { body: legenda } }
     }
-    const ok = await enviarTexto(corpo, corpo.type === 'image' ? `[foto] ${legenda}` : legenda, corpo.type === 'image' ? 'image' : 'text', `Opção ${i + 1}`)
+    const ok = await enviarTexto(corpo, corpo.type === 'image' ? `[foto] ${legenda}` : legenda, corpo.type === 'image' ? 'image' : 'text', `Opção ${i + 1}`, corpo.type === 'image' && arquivo ? { media_path: `${BUCKET}/${arquivo}`, meta: { mime_type: 'image/jpeg' } } : {})
     if (ok) {
       enviadas++
       await new Promise((res) => setTimeout(res, 1200))

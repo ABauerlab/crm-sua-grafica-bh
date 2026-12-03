@@ -296,7 +296,7 @@ Deno.serve(async (req) => {
     const out = await r.json().catch(() => ({}))
     if (!r.ok) { console.error('Erro da Meta ao enviar foto:', out?.error?.code); continue }
     const agora = new Date().toISOString()
-    await db.from('messages').insert({ conversation_id: conv.id, wa_message_id: out?.messages?.[0]?.id ?? null, direction: 'out', type: 'image', body: `[foto] ${legenda}`, status: 'sent', created_at: agora })
+    await db.from('messages').insert({ conversation_id: conv.id, wa_message_id: out?.messages?.[0]?.id ?? null, direction: 'out', type: 'image', body: `[foto] ${legenda}`, status: 'sent', created_at: agora, media_path: `${BUCKET}/${f.arquivo}`, meta: { mime_type: 'image/jpeg', tamanho: f.bytes } })
     await db.from('conversations').update({ last_message_at: agora, last_message_preview: '[foto do produto]' }).eq('id', conv.id)
     enviadas++
     bytes += f.bytes

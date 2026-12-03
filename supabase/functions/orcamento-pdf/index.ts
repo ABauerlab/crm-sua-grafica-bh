@@ -208,7 +208,7 @@ Deno.serve(async (req) => {
   }
 
   const agora = new Date().toISOString()
-  await db.from('messages').insert({ conversation_id: conv.id, wa_message_id: result?.messages?.[0]?.id ?? null, direction: 'out', type: 'document', body: `[Orçamento ${doc.numero} em PDF] ${legenda}`, status: 'sent', created_at: agora })
+  await db.from('messages').insert({ conversation_id: conv.id, wa_message_id: result?.messages?.[0]?.id ?? null, direction: 'out', type: 'document', body: `[Orçamento ${doc.numero} em PDF] ${legenda}`, status: 'sent', created_at: agora, media_path: path ? `orcamentos/${path}` : null, meta: { mime_type: 'application/pdf', filename: nomeArquivo, orcamento_id: id } })
   await db.from('conversations').update({ last_message_at: agora, last_message_preview: `Orçamento ${doc.numero} (PDF)` }).eq('id', conv.id)
   await db.from('orcamentos').update({ pdf_enviado_em: agora }).eq('id', id)
 

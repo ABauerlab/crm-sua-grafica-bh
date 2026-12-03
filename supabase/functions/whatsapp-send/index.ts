@@ -1,4 +1,5 @@
 import { corsHeaders, json, requireEnv, requireStaff, serviceClient } from '../_shared/http.ts'
+import { caminhoMidia, guardarMidia } from '../_shared/midia.ts'
 
 const WINDOW_MS = 24 * 60 * 60 * 1000
 const GRAPH = 'https://graph.facebook.com/v21.0'
@@ -142,6 +143,7 @@ Deno.serve(async (req) => {
   let storedBody: string
   let language = input.language
   let mediaId: string | null = null
+  let mediaPath: string | null = null
   let tipoMsg: 'text' | 'template' | 'document' | 'image' | 'video' | 'audio' | 'sticker' | 'reaction' = text ? 'text' : 'template'
   let metaMsg: Record<string, unknown> | null = null
 
@@ -173,6 +175,8 @@ Deno.serve(async (req) => {
       return json({ error: 'A Meta recusou o arquivo. Confira o tipo e o tamanho.' }, 502)
     }
     mediaId = String(upJson.id)
+    // Lote 5: cópia no bucket chat-midias para o CRM mostrar o anexo para sempre (falha não impede o envio)
+    mediaPath = await guardarMidia(db, caminhoMidia('out', conv.id, crypto.randomUUID(), mime), file, mime)
     tipoMsg = ANEXOS[mime].tipo
     const nome = file.name.replace(/[^\w.\- ()]/g, '_').slice(0, 100) || 'arquivo'
     const legenda = text ? { caption: text.slice(0, 1000) } : {}
@@ -278,6 +282,7 @@ Deno.serve(async (req) => {
     direction: 'out',
     type: tipoMsg,
     media_id: mediaId,
+    media_path: mediaPath,
     body: storedBody,
     template_name: tipoMsg === 'template' ? templateName : null,
     reply_to_wa_id: replyTo,
