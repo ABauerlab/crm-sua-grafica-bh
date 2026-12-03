@@ -1815,6 +1815,90 @@
       "parameters": {
         "jsCode": "// Lote 3 (02/12/2026): FECHAMENTO HÍBRIDO (decisão do dono, substitui \"arte primeiro, pagamento depois\").\n// O PDF e o link saem na hora em que o cliente confirma; a arte vem depois, no MESMO checkout. A Arte s/ Pagamento só existe\n// se o cliente pedir para ver a arte antes de pagar. Corta as regras antigas de fechamento do prompt em tempo de execução.\nconst it = $input.first().json || {};\nlet s = String(it.system || '');\n// Regras antigas que contradizem o fechamento híbrido\ns = s.replace(/\\n?FECHAMENTO: com produto, tamanho, quantidade e impressão claros[^\\n]*/, '');\ns = s.replace(/7\\) FECHAMENTO EM 2 ETAPAS:[^\\n]*/, '7) FECHAMENTO: siga a regra FECHAMENTO HÍBRIDO no fim deste prompt.');\ns += `\n\nFECHAMENTO HÍBRIDO (decisão do dono, vale mais que qualquer regra de fechamento, ARTE PRIMEIRO ou ARTE SEM PAGAMENTO acima):\n1) Com produto, tamanho, quantidade e opção definidos, chame montar_orcamento UMA vez e diga em texto o total, o prazo e a retirada ou frete (valores da ferramenta). Pergunte de forma objetiva se pode fechar assim.\n2) Assim que o cliente confirmar (fechou, pode ser, quero esse, ok, manda o link ou o PDF, quer pagar, ou vai mostrar o orçamento a alguém), chame gerar_pdf_orcamento UMA vez: o PDF e o link de pagamento saem juntos, sozinhos. Não anuncie nem gere outro link.\n3) Na mesma resposta, peça o material da arte UMA ÚNICA VEZ (logo em boa qualidade, textos, telefone/WhatsApp, cores de preferência) e explique que a equipe monta a arte e ela aparece no MESMO link para ele conferir e aprovar antes da impressão; ele pode pagar já ou depois de ver a arte. Em seguida chame abrir_arte_sem_pagamento com o orcamento_id (material_recebido \"sim\" se ele já mandou logo, arquivo, modelo ou os dados; senão \"nao\").\n4) EXCEÇÃO: se o cliente pedir para VER a arte antes de pagar (prévia, \"me mostra como fica\", \"quero ver a arte antes\"), NÃO envie PDF nem link: diga o valor em texto, peça o material uma vez e chame abrir_arte_sem_pagamento.\n5) Nunca chame abrir_arte_sem_pagamento duas vezes. Se ela devolver ja_pedido ou ja_na_fila, não repita o pedido de material: responda só o que o cliente perguntou.\n6) Nunca diga que a arte só é feita \"depois do pagamento\" nem que a prévia sai \"assim que o pagamento for confirmado\".\n7) Se uma ferramenta devolver aguardando_confirmacao, enviar_orcamento_primeiro, quer_ver_arte_antes ou ja_enviado_na_rodada, siga a orientação dela sem dizer ao cliente que houve bloqueio. Orçamento, PDF e link já enviados nunca são refeitos: confirme o que foi enviado em uma frase.\n\nREGRAS DO LOTE 3:\n- Saudação única: se você já se apresentou nesta conversa (há mensagem sua no histórico), nunca repita \"Oi, tudo bem? Aqui é a Laura\". Vá direto ao assunto.\n- Anúncio: se buscar_produto devolver padrao_anuncio, a PRIMEIRA opção é exatamente o produto e o preço do anúncio (cartão no tamanho padrão 9,1 x 5,1 cm). Cote essa primeiro; formato maior só se o cliente pedir, dizendo o tamanho e o preço dele.\n- Troca de produto: se buscar_produto devolver troca_de_produto, diga com clareza que o item pedido é diferente do anúncio (ex.: credencial não é o crachá do anúncio) e confirme qual ele quer antes de orçar.\n- Lote: se montar_orcamento devolver aviso_lote ou quantidade_ajustada, diga ao cliente a quantidade que saiu e por quê (ex.: cordão vendido em lotes de 12) e confirme. Se o número de cordões for diferente do de crachás ou credenciais, avise.\n- Buscas: no máximo 3 buscas por item. Se buscar_produto devolver limite_buscas, não busque de novo: use a melhor opção que já apareceu.\n- Frete: valor de envio pelos Correios só com verificar_frete chamado COM os itens do orçamento. Sem itens, o valor é só uma estimativa: diga \"a partir de R$ X\" e nunca trate como valor fechado. O valor que vale é o do orçamento e do checkout.\n- Mensagem nova: se uma ferramenta devolver mensagem_nova, responda só \"ok\" e pare; a próxima rodada responde tudo junto.\n`;\nit.system = s;\nreturn [{ json: it }];\n"
       }
+    },
+    {
+      "id": "b74d43b9-1a95-4aeb-8495-cb35cd7cafde",
+      "name": "consultar_opcoes_fornecedor",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1728,
+        416
+      ],
+      "parameters": {
+        "description": "Consulta AO VIVO os acabamentos e opções de um produto (corte especial/faca, furo, picote, vinco, numeração, verniz, bastão, ilhós, porta-crachá etc.) para o SKU EXATO de buscar_produto e a quantidade do cliente em unidades. Devolve acabamentos[] com nome, dias_adicionais e preco_venda (acréscimo no total, já calculado pelo sistema), ja_incluso e sem_acrescimo, e a ficha (tamanho final, material, gramatura, cores). Use SEMPRE antes de dizer que um acabamento, corte especial, medida ou formato não existe. Se devolver status a_confirmar, diga que vai confirmar com a produção e já retorna.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1rm82046svIE1TLl"
+        },
+        "workflowInputs": {
+          "attemptToConvertTypes": false,
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [
+            {
+              "displayName": "ferramenta",
+              "id": "ferramenta",
+              "type": "string"
+            },
+            {
+              "displayName": "execucao_id",
+              "id": "execucao_id",
+              "type": "string"
+            },
+            {
+              "displayName": "conversation_id",
+              "id": "conversation_id",
+              "type": "string"
+            },
+            {
+              "displayName": "contact_id",
+              "id": "contact_id",
+              "type": "string"
+            },
+            {
+              "displayName": "teste",
+              "id": "teste",
+              "type": "string"
+            },
+            {
+              "displayName": "termo",
+              "id": "termo",
+              "type": "string"
+            },
+            {
+              "displayName": "quantidade",
+              "id": "quantidade",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "contact_id": "={{ $(\"Montar prompt\").first().json.contact_id }}",
+            "conversation_id": "={{ $(\"Montar prompt\").first().json.conversation_id }}",
+            "execucao_id": "={{ $(\"Montar prompt\").first().json.execucao_id }}",
+            "ferramenta": "consultar_opcoes_fornecedor",
+            "quantidade": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('quantidade', 'Quantidade que o cliente quer, em UNIDADES, só número (vazio se não souber)', 'string', '') }}",
+            "termo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('sku', 'SKU exato devolvido por buscar_produto (ex.: CV4X41000C)') }}",
+            "teste": "={{ $(\"Montar prompt\").first().json.teste }}"
+          }
+        }
+      }
+    },
+    {
+      "id": "dd095b7b-ea18-4658-87bc-e597d94909fd",
+      "name": "Regra opções do fornecedor e manobras (Lote 4)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        500
+      ],
+      "parameters": {
+        "jsCode": "// Lote 4 (03/12/2026): consulta ao vivo de acabamentos/opções no fornecedor e as manobras comerciais do dono\n// (Guilherme: verniz localizado; Wesley: milheiro mais vantajoso; Rafael Bispo: modelos a partir de 100 unidades).\nconst it = $input.first().json || {};\nit.system = String(it.system || '') + `\n\nOPÇÕES DO FORNECEDOR (Lote 4, vale mais que qualquer regra anterior sobre acabamento ou medida):\n1) NUNCA diga que um acabamento, corte especial (faca), furo, picote, vinco, numeração, verniz, bastão, ilhós, medida ou formato não existe sem antes chamar consultar_opcoes_fornecedor com o SKU exato de buscar_produto e a quantidade do cliente em unidades.\n2) Use só o que a ferramenta devolver: preco_venda é o acréscimo no total (diga o valor e os dias úteis a mais); ja_incluso já vem no produto; sem_acrescimo é opção sem acréscimo (ex.: bastão do banner). Nunca calcule nem arredonde valor.\n3) Se o cliente escolher um acabamento, chame montar_orcamento com o campo acabamento igual ao nome da lista. O total e o prazo oficiais vêm de lá.\n4) Se a ferramenta devolver status a_confirmar ou falhar: responda de forma natural que vai confirmar com a produção e já retorna. Não diga que não tem, não cite valor nem prazo desse acabamento.\n5) Medida que não aparece em buscar_produto: consulte antes de negar; ofereça a medida mais próxima que existe e diga que confirma a medida exata com a produção.\n\nMANOBRAS DO DONO (ofereça UMA vez cada, sem insistir, sempre com valores das ferramentas):\n- VERNIZ LOCALIZADO (cartão de visita): depois de passar o valor do cartão, ofereça a versão com verniz localizado, que destaca o logo e deixa o cartão premium, se buscar_produto (filtro acabamento \"verniz localizado\") ou consultar_opcoes_fornecedor trouxer essa opção. Diga o valor que a ferramenta der.\n- MILHEIRO MAIS VANTAJOSO (cartão, panfleto, flyer): quando o cliente pedir uma quantidade pequena, mostre também o lote maior seguinte que a ferramenta trouxer e diga que o milheiro sai mais em conta por unidade. Cite só totais e valores por unidade que vierem de buscar_produto ou montar_orcamento (o aviso lote_maior_mais_barato também vale).\n- MODELOS A PARTIR DE 100 UNIDADES: se o cliente travar na tiragem (acha muito, quer menos, só quer testar), chame buscar_produto com quantidade 100 e ofereça os modelos que existem a partir de 100 unidades, com o valor da ferramenta. Se não houver, ofereça a menor quantidade que a busca trouxer.\n`;\nreturn [{ json: it }];",
+        "language": "javaScript",
+        "mode": "runOnceForAllItems"
+      }
     }
   ],
   "connections": {
@@ -2275,8 +2359,30 @@
       "main": [
         [
           {
+            "node": "Regra opções do fornecedor e manobras (Lote 4)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regra opções do fornecedor e manobras (Lote 4)": {
+      "main": [
+        [
+          {
             "node": "Ficha do que o cliente já respondeu",
             "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_opcoes_fornecedor": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente de atendimento",
+            "type": "ai_tool",
             "index": 0
           }
         ]

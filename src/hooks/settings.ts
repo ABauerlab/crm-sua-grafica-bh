@@ -57,6 +57,7 @@ export const DEFAULTS = {
       pagamento_pendente: { push: true, whatsapp: true, fura_silencio: false },
       pedido_sem_arte: { push: true, whatsapp: true, fura_silencio: false },
       politica_desconto: { push: true, whatsapp: true, fura_silencio: false },
+      origem_fornecedor: { push: true, whatsapp: true, fura_silencio: false },
       resumo: { push: true, whatsapp: true, fura_silencio: false },
     },
     silencio: { ativo: true, inicio: '22:00', fim: '07:00' },

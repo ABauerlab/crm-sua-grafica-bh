@@ -495,3 +495,12 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 - `montar_orcamento` (por cima de `private.montar_orcamento_pre_lote3`) arredonda o cordão para o lote (`aviso_lote`, `quantidade_ajustada`) e usa a cotação com SKU (`frete_cotacoes.skus` e `orcamentos.frete_cotacao_id`).
 - n8n: WF2 (nó "Regra fechamento híbrido"), despachar, `gerar_pdf_orcamento` e `verificar_frete` (sem itens devolve `frete_a_partir_de_valor`).
 - Teste: `supabase/tests/lote3_laura_dez.sql`. As manobras do dono estão em `docs/agente/manobras-do-dono.md`.
+
+### Lote 4 do plano de dezembro (03/12/2026, migration `20261231000021`)
+- `private.origem_acabamento_venda`, `private.origem_acabamento_padrao`, `private.origem_nome_cmp`, `private.origem_acabamentos_precificados` (com `p_em_unidades`), `private.origem_acabamento_linha`.
+- `public.origem_opcoes(p_sku, p_quantidade, p_max_horas)` e `public.origem_consulta_falhou_alertar(p_conversation, p_sku, p_motivo)` (só service role).
+- `orcamento_itens.acabamento_custo_fornecedor` + gatilho `orcamento_itens_acabamento_custo`; `private.montar_orcamento_base` (marca `lote4_acabamento_origem`) e `private.orcamento_financeiro` somam o acabamento.
+- `public.origem_sessao_registrar`: alerta na 3ª falha e `origem_sessao_voltou`; `private.alerta_categoria` com a categoria `origem_fornecedor` (`app_settings.notificacoes.tipos`, `src/hooks/settings.ts`, `NotificationsTab.tsx`).
+- Edge Function `origem-consultar` (cache de 6 h, `a_confirmar`, `limite_ms`).
+- n8n: despachar (ramo `consultar_opcoes_fornecedor`), WF2 (ferramenta `consultar_opcoes_fornecedor` e nó "Regra opções do fornecedor e manobras (Lote 4)"). Workflow solto antigo de consulta sem login arquivado.
+- Teste: `supabase/tests/lote4_opcoes_dez.sql`; contratos no bloco Lote 4 de `scripts/test-contratos.ts`.

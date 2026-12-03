@@ -28,8 +28,8 @@ Leitura das conversas da semana em que o dono entrou no atendimento (Carlos, Cir
 
 `agente_bloqueio` (marca `lote3_pausa_real`) devolve modo humano quando a conversa tem pedido em `arte_sem_pagamento` (a equipe está montando a arte) ou está em `needs_human`.
 
-## Ficou para o Lote 4 ou depois
+## Feito no Lote 4 (03/12/2026)
 
-- Upsell de acabamento (verniz localizado) e "milheiro mais barato" como ancoragem automática por quantidade.
-- Modelos prontos a partir de 100 unidades.
-- Consulta ao vivo de prazo e estoque no fornecedor (Lote 4).
+- Upsell de acabamento (verniz localizado) e "milheiro mais vantajoso" como ancoragem por quantidade: regra no WF2, nó "Regra opções do fornecedor e manobras (Lote 4)", sempre com valores das ferramentas.
+- Modelos a partir de 100 unidades quando o cliente trava na tiragem (`buscar_produto` com quantidade 100).
+- Consulta ao vivo de acabamentos e opções no fornecedor (`consultar_opcoes_fornecedor`, preço de venda do banco). Sem resposta, a Laura diz que vai confirmar com a produção e o dono é avisado.

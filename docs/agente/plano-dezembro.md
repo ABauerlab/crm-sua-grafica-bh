@@ -122,6 +122,7 @@ Checkout de 22/11 a 02/12: **43 pedidos abriram, 15 salvaram os dados, 14 gerara
   - Depois, acompanhar `/laura` (P50/P95) por 48 h. Meta: p95 abaixo de 60 s e 0 rodadas válidas mudas.
 
 ### Lote 4: Consulta ao vivo no fornecedor (VPS/Coolify)
+- **Feito em 03/12/2026** (ver `docs/agente/progresso.md`). Incluiu também as manobras do Lote 3 (verniz localizado, milheiro mais vantajoso, modelos a partir de 100 unidades).
 - `origem-consultar` passa a devolver `acabamentos[]` com nome, dias e **preço de venda calculado no banco** (`acabamentos_extras`: 3x o custo terminando em ,90, com trava de lucro). Nunca devolve custo.
 - Leitura primeiro do cache em `origem_consultas` (até 6 h) para responder em menos de 1 s.
 - Nova ferramenta `consultar_opcoes_fornecedor` no despachante e no WF2, com timeout de 20 s.
