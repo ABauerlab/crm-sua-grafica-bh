@@ -1,6 +1,6 @@
 # Orçamento em PDF (Etapa 4)
 
-O cliente recebe no WhatsApp um PDF com a identidade da Sua Gráfica BH. O preço, o prazo, o frete e a condição especial já vêm calculados pelo banco; o PDF só mostra. **Sem custo, margem, piso, fornecedor, SKU nem endereço de retirada.**
+O cliente recebe no WhatsApp um PDF com a identidade da Sua Gráfica BH. O preço, o prazo, o frete e a condição especial já vêm calculados pelo banco; o PDF só mostra. **Sem custo, margem, piso, fornecedor nem endereço de retirada.** Desde o Lote 8 (03/12/2026) cada linha mostra o "Ref./SKU" público (o mesmo código da loja); linhas consolidadas mostram os SKUs juntos (`CRA1445 + CRA4410`). A data "Pronto em" já soma os dias úteis do acabamento escolhido (nada de "data antiga + N dia útil").
 
 ## Peças
 
@@ -44,7 +44,7 @@ A fonte Inter vem do Google Fonts; se o Gotenberg não tiver internet, o PDF cai
 `docs/exemplos-orcamento/` tem 6 PDFs gerados com o **catálogo fictício de teste** (não é o do fornecedor): cartão simples, kit de divulgação, com arte, entrega central grátis, fora da região com frete do cliente e condição especial. Para refazer: `supabase/tests/rodar-local.sh` e `npm run exemplos:orcamento`.
 
 * `supabase/tests/orcamento_etapa4.sql` (49 testes): montagem, recusas, documento público, hash, vencido, link, travas, lucro real, permissões.
-* `scripts/test-orcamento.ts` (`npm test`): modelo HTML (escape, arte, frete, condição especial, sem dado interno) e os 6 PDFs (até 2 páginas, leves, sem SKU, custo, margem, piso nem endereço).
+* `scripts/test-orcamento.ts` (`npm test`): modelo HTML (escape, arte, frete, condição especial, sem dado interno) e os 6 PDFs (até 2 páginas, leves, sem custo, margem, piso nem endereço). O Ref./SKU por linha é conferido no modelo HTML (escapado; sem SKU, sem rótulo).
 
 ## CRM
 

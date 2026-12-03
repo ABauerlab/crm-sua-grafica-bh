@@ -36,8 +36,15 @@ assert.ok(!h.includes('Instagram') && !h.includes('undefined') && !h.includes('n
 assert.ok(html({ empresa: { ...base.empresa, instagram: '@suagraficabh', site: 'suagraficabh.com.br' } }).includes('@suagraficabh · suagraficabh.com.br'), 'Instagram e site, quando existirem')
 
 // sem dado interno nem endereço de retirada
-const proibidos = /(\bsku\b|\bcusto\b|\bmargem\b|\bpiso\b|\blucro\b|fornecedor|rio de janeiro|sala 2|22º|30160)/i
+const proibidos = /(\bcusto\b|\bmargem\b|\bpiso\b|\blucro\b|fornecedor|rio de janeiro|sala 2|22º|30160)/i
 for (const doc of [h, html({ frete: { modo: 'bike_gratis', valor: 0 } }), html({ frete: { modo: 'uber_cliente', valor: 0 } })]) assert.ok(!proibidos.test(doc), 'o HTML não pode conter dado interno nem endereço')
+
+// Lote 8: Ref./SKU público em cada linha (mesmo código da loja), escapado; linha sem SKU não mostra o rótulo
+const comSku = html({ itens: [{ ...base.itens[0], sku: 'CV4X41000C' }, { descricao: 'Crachá', quantidade: 7, valor_unitario: 10, valor_total: 70, sku: 'CRA1445 + CRA4410' }] })
+assert.ok(comSku.includes('Ref./SKU: <b>CV4X41000C</b>') && comSku.includes('Ref./SKU: <b>CRA1445 + CRA4410</b>'), 'Ref./SKU em cada linha')
+assert.ok(!html().includes('Ref./SKU'), 'sem SKU no documento, sem rótulo')
+assert.ok(html({ itens: [{ ...base.itens[0], sku: '<x>' }] }).includes('Ref./SKU: <b>&lt;x&gt;</b>'), 'SKU escapado')
+assert.ok(!proibidos.test(comSku), 'com SKU, continua sem custo, margem, piso, lucro, fornecedor nem endereço')
 
 // o cliente nunca vê que a entrega é de bicicleta
 assert.ok(!/bicicleta|bike/i.test(html({ frete: { modo: 'bike_gratis', valor: 0 } })), 'o PDF não diz que a entrega é de bicicleta')
@@ -98,7 +105,6 @@ for (const f of pdfs) {
   if (!temPdftotext) continue
   const texto = execFileSync('pdftotext', [pasta + f, '-'], { encoding: 'utf8' })
   assert.ok(!proibidos.test(texto), `${f} contém dado interno ou endereço de retirada`)
-  assert.ok(!/\b(CFV|PFL|ADV)\d+/.test(texto), `${f} contém SKU`)
   assert.ok(/Orçamento SG-\d+/.test(texto) && texto.includes('58.481.181/0001-03'), `${f} sem número ou CNPJ`)
   const paginas = Number(/Pages:\s+(\d+)/.exec(execFileSync('pdfinfo', [pasta + f], { encoding: 'utf8' }))?.[1])
   assert.ok(paginas >= 1 && paginas <= 2, `${f} com ${paginas} páginas`)

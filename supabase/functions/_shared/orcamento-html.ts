@@ -1,5 +1,6 @@
 // Modelo HTML do orçamento em PDF. Puro (sem APIs do Deno), para rodar na Edge Function e nos testes do Node.
-// Recebe só o documento público de `orcamento_documento`: nunca custo, margem, piso, fornecedor, SKU nem endereço de retirada.
+// Recebe só o documento público de `orcamento_documento`: nunca custo, margem, piso, fornecedor nem endereço de retirada.
+// Lote 8: o Ref./SKU de cada linha aparece (é o mesmo código público da loja desde 10/11/2026).
 // Identidade: paleta e logo do CRM (brand kit: ciano, magenta, amarelo, tinta e azul) e fonte Inter.
 
 export interface OrcamentoDoc {
@@ -8,7 +9,7 @@ export interface OrcamentoDoc {
   data: string
   validade_ate: string | null
   cliente: { nome: string }
-  itens: { descricao: string; especificacao?: string | null; quantidade: number; valor_unitario: number; valor_total: number }[]
+  itens: { descricao: string; especificacao?: string | null; sku?: string | null; quantidade: number; valor_unitario: number; valor_total: number }[]
   subtotal: number
   arte: { modo: 'nenhuma' | 'cliente' | 'paga' | 'com_frete'; valor: number; opcoes?: { texto: string; valor: number }[] | null }
   frete: { modo: 'retirada' | 'bike_gratis' | 'uber_cliente' | 'correios'; valor: number }
@@ -89,6 +90,8 @@ th.n, td.n { text-align: right; white-space: nowrap; }
 td { padding: 10px 8px; border-bottom: 1px solid #e6e6e6; vertical-align: top; }
 tr { page-break-inside: avoid; }
 td small { display: block; color: #5c5c5c; font-size: 9.5pt; margin-top: 1px; }
+td .ref { display: inline-block; margin-top: 3px; font-size: 9pt; color: #5c5c5c; letter-spacing: .02em; }
+td .ref b { font-family: 'Roboto Mono', 'Courier New', monospace; font-weight: 600; color: #1F2A86; background: #EEF0FA; border-radius: 3px; padding: 0 4px; }
 .cols { display: flex; gap: 18px; margin-top: 16px; align-items: flex-start; }
 .cols > div { flex: 1; }
 .totais { max-width: 310px; margin-left: auto; }
@@ -133,7 +136,8 @@ export function orcamentoHtml(d: OrcamentoDoc): string {
   const linhas = d.itens
     .map((i) => {
       const u = unidadesReais(i)
-      return `<tr><td>${esc(i.descricao)}${i.especificacao ? `<small>${esc(i.especificacao)}</small>` : ''}</td><td class="n">${esc(u.qtd)}</td><td class="n">${brl(u.unit)}</td><td class="n">${brl(i.valor_total)}</td></tr>`
+      const ref = String(i.sku ?? '').trim()
+      return `<tr><td>${esc(i.descricao)}${i.especificacao ? `<small>${esc(i.especificacao)}</small>` : ''}${ref ? `<span class="ref">Ref./SKU: <b>${esc(ref)}</b></span>` : ''}</td><td class="n">${esc(u.qtd)}</td><td class="n">${brl(u.unit)}</td><td class="n">${brl(i.valor_total)}</td></tr>`
     })
     .join('')
 
