@@ -25,9 +25,14 @@ export interface Checkout {
   cupom?: { codigo: string; percentual: number } | null
   frete?: { valor: number; descricao: string | null; cep_final: string; aplicativo?: boolean }
   whatsapp: string
-  previa?: { versao: number; aprovada: boolean; aprovada_em: string | null; paginas: { n: number; rotulo: string; url: string }[] }
+  previa?: Previa
+  /** Lote Extra 2: todas as artes do pedido (ex.: Cartão de Visita + Panfleto A5), cada uma aprovada no mesmo link. */
+  previas?: Previa[]
   mp: { chave_publica: string | null; modo: 'teste' | 'producao' | null }
 }
+export interface Previa { grupo?: number; rotulo?: string | null; versao: number; aprovada: boolean; aprovada_em: string | null; paginas: { n: number; rotulo: string; url: string }[] }
+/** Artes a mostrar: a lista nova ou, na resposta antiga, a única prévia. */
+export const artesDoPedido = (c: Pick<Checkout, 'previa' | 'previas'>): Previa[] => (c.previas?.length ? c.previas : c.previa ? [c.previa] : [])
 export interface Resposta { ok?: boolean; erro?: string; mensagem?: string; [k: string]: unknown }
 
 export async function chamar<T = Resposta>(fn: 'dados' | 'processar', corpo: Record<string, unknown>): Promise<{ status: number; dados: T }> {

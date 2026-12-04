@@ -580,3 +580,34 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 - Funções: `public.buscar_produto` (embrulho lx1 → `private.buscar_produto_pre_lx1`) devolve também `restricao_uso`, `expresso`, `preco_unitario`, `orientacao_quantidade`, `abaixo_do_minimo`/`alternativa_lote_maior`, `tiragem_vizinha`, `pivos`/`opcoes_do_pivo`, `kits_sugeridos`, `orientacao_sem_produto`, `produtos_na_conversa`, `orientacao_consultiva`. `public.montar_orcamento` (embrulho lx1 → `private.montar_orcamento_pre_lx1`) aceita `unidades` por item e devolve `abaixo_do_pacote`/`aviso_pacote` (grava `orcamento_itens.unidades_cliente`). `oferecer_condicao_especial` devolve `orientacao_sem_margem`. `private.kit_comercial_avaliar(kit)`, `private.traduzir_especificacao` (4 argumentos, material rígido), `private.cliente_chamou_joao(text)`; `agente_entrada` e `agente_contexto` embrulhados (`orientacao_joao`); gatilho `lx1_joao_pausar` em `messages`. Alerta novo `cliente_chamou_joao` (categoria própria, preferência em `app_settings.notificacoes.tipos`, tela Notificações).
 - n8n: WF2 nó "Regras Lote Extra 1 (proibido perder venda)" (lê `$('Adaptar contexto')`); `buscar_produto` "Resposta mínima ao agente" com os campos novos (sem `link_produto`).
 - Backups `private.bkp_lx1_*`. Teste: `supabase/tests/lote_extra1.sql` e bloco Lote Extra 1 de `scripts/test-contratos.ts`.
+
+### Lote Extra 2 (04/12/2026, migration `20261231000034`, aplicada em produção)
+- **`orders`:**
+  - Colunas novas `delivery_service` (até 60) e `delivery_origem` (`item|orcamento|checkout|manual|padrao`).
+  - `delivery_method` com check `retirada|uber|correios|motoboy`.
+  - Etapa nova `pronto_envio` no check de `stage`; `app_settings.kanban.stage_limit_hours.pronto_envio = 48`.
+- **Entrega:**
+  - `private.pedido_endereco_envio(contact)`, `private.frete_servico_da_descricao(text)` e `private.pedido_entrega_sincronizar(order)`.
+  - Gatilhos `order_items_entrega_sync`, `orders_entrega_sync_ins/upd`, `orcamentos_entrega_sync` e `orders_a_pronto_rota` (BEFORE: Pronto ↔ Pronto p/ Envio conforme o método).
+  - `public.checkout_definir_frete` embrulha `private.checkout_definir_frete_lx2` (só service role) e grava o método (`correios`, `motoboy` para "entrega gratis", `uber`, `retirada`).
+  - `public.pedido_definir_entrega(order, metodo, servico, endereco, rastreio)` (staff), com evento `delivery`.
+  - Patches `lx2_envio` (`pedido_definir_subestatus`, `pedido_aviso_montar`) e `lx2_pulado` (`pedido_aviso_resultado`); `pronto_envio` em `orders_bloquear_sem_itens` e `alertas_varredura`.
+- **Artes:**
+  - `order_art_previews` + `grupo`, `rotulo`, `ordem`, `order_item_id`, `removida_em`, índice `(order_id, grupo, version desc)`.
+  - `private.arte_previas_ativas(order)` devolve a última versão de cada grupo não removido.
+  - `public.arte_previa_publicar_grupo(order, paginas, original, filename, grupo?, rotulo?, item?)`, `arte_previa_remover(order, grupo)` e `arte_previa_rotular(order, grupo, rotulo, ordem?)`, todas para staff.
+  - `checkout_carregar` devolve `previas[]` + `previa` + `artes_pendentes`.
+  - `checkout_aprovar_arte(token, versao)` devolve `todas_aprovadas`, `faltam` e `artes`.
+- **Valores:**
+  - Tabela `pedido_item_valores_log`: ações `editar`, `vincular_sku` e `pedido_rapido`; preço e custo antes/depois, quantidade, motivo e usuário. Só o admin lê.
+  - Gatilhos `order_items_valores_guarda` (só o admin muda custo e preço pelo CRM) e `order_items_valores_auditar` (grava o log; preço editado preenche `price_override_reason` e trava o `/pagar`).
+  - Patch `lx2_valor_zero` em `orders_bloquear_sem_itens`.
+  - `public.pedido_manual_rapido(contact, titulo, valor?, custo?)` (só authenticated + staff), `pedido_item_vincular_sku(item, sku, usar_sugerido?, simular?)` (admin) e `pedido_item_editar_valores(item, preco, custo, motivo?, simular?)` (admin).
+- **Front:**
+  - `src/lib/orders.ts`: `pronto_envio` em `ORDER_STAGES`, `MetodoEntrega`, `pedidoComEnvio` e `etiquetaEntrega`.
+  - `src/features/orders/Entrega.tsx` (`EntregaBadge`, `DadosEnvio`, `textoEnvio`), `PedidoRapido.tsx` (`PedidoRapidoCampos`, `rapidoValido`) e `VincularSku.tsx`.
+  - `ArtePreviaCheckout.tsx` (lista de artes, `artesAtivas`) e `OrderDrawer` (topo com etiqueta + Dados para Envio, aba Entrega por RPC, Vincular SKU e margem ao vivo).
+  - `/pedidos` com a aba "Pronto p/ Envio" e o resumo "Prontos p/ envio"; `useCreateOrder` com o ramo `rapido`.
+- **Loja:** `ecommerce/lib/pagar.ts` (`Previa`, `artesDoPedido`) e `components/pagar/PreviaArte.tsx` ("Arte X de Y", aprovação por arte).
+- **Edge Function:** `checkout-dados` assina todas as artes.
+- **Teste:** `supabase/tests/lote_extra2.sql`, bloco Lote Extra 2 de `scripts/test-contratos.ts` e capturas `scripts/screenshots-lote-extra2.cjs` (`docs/telas/lote-extra2/`).

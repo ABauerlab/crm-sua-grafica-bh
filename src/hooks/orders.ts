@@ -1,4 +1,6 @@
 import type { NovoItem } from '@/features/orders/PrimeiroItem'
+import { rapidoValido, type PedidoRapidoInput } from '@/features/orders/PedidoRapido'
+import { parseMoney } from '@/lib/money'
 import { origemObrigatoria } from '@/lib/origem'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
@@ -235,11 +237,13 @@ async function salvarCliente(contactId: string, c?: ClienteManual): Promise<stri
 export function useCreateOrder() {
   const invalidate = useInvalidateOrders()
   return useMutation({
-    mutationFn: async (input: { contactId: string; title: string; metodo: string; parcelas?: number | null; cliente?: ClienteManual; origem?: string; origemDetalhe?: string; item: NovoItem | null }) => {
+    mutationFn: async (input: { contactId: string; title: string; metodo: string; parcelas?: number | null; cliente?: ClienteManual; origem?: string; origemDetalhe?: string; item: NovoItem | null; rapido?: PedidoRapidoInput | null }) => {
       if (!input.metodo) throw new Error('Escolha o método de pagamento.')
-      // pedido sem produto vira card de R$ 0: o item do catálogo é obrigatório desde o Lote 1
-      if (!input.item || !input.item.code || !(input.item.unit_price > 0)) throw new Error('Escolha o produto do pedido no catálogo.')
-      const item = input.item
+      // Lote Extra 2: pedido rápido sem SKU nasce pelo banco (pedido_manual_rapido, só atendente logado) com um item
+      // manual; com valor R$ 0 ele não passa de Novo/Cotando. Fora disso, o item do catálogo continua obrigatório (Lote 1).
+      if (input.rapido) {
+        if (!rapidoValido(input.rapido)) throw new Error('Informe o que é o pedido ou o valor combinado.')
+      } else if (!input.item || !input.item.code || !(input.item.unit_price > 0)) throw new Error('Escolha o produto do pedido no catálogo.')
       const contactId = await salvarCliente(input.contactId, input.cliente)
       const { data: contact, error: cErr } = await supabase
         .from('contacts')
@@ -257,6 +261,27 @@ export function useCreateOrder() {
       }
       const conv = (contact as { conversations: { id: string }[] | { id: string } | null }).conversations
       const convId = Array.isArray(conv) ? conv[0]?.id : conv?.id
+      if (input.rapido) {
+        const custo = parseMoney(input.rapido.custo)
+        const { data: rr, error: er } = await supabase.rpc('pedido_manual_rapido', {
+          p_contact: contactId,
+          p_titulo: input.rapido.titulo.trim() || input.title.trim() || null,
+          p_valor: parseMoney(input.rapido.valor) || null,
+          p_custo: custo > 0 ? custo : null,
+        })
+        if (er) throw new Error(er.message)
+        const r = rr as { ok: boolean; order_id?: string; mensagem?: string; erro?: string }
+        if (!r?.ok || !r.order_id) throw new Error(r?.mensagem ?? (r?.erro === 'sem_permissao_custo' ? 'Só o dono informa o custo.' : 'Não foi possível criar o pedido rápido.'))
+        await supabase.from('orders').update({
+          payment_method: input.metodo,
+          parcelas: input.metodo === 'cartao_credito' ? Math.max(1, input.parcelas ?? 1) : null,
+          origin_ad_id: ref?.source_id ?? null,
+          origin_label: ref?.headline ?? null,
+          origin_url: ref?.source_url ?? null,
+        }).eq('id', r.order_id)
+        return r.order_id
+      }
+      const item = input.item!
       const { data, error } = await supabase
         .from('orders')
         .insert({

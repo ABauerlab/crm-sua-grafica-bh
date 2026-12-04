@@ -6,12 +6,12 @@ export type Funil = 'comercial' | 'producao' | 'todos'
 
 export const FUNIS: { value: Funil; label: string; dica: string }[] = [
   { value: 'comercial', label: 'Comercial', dica: 'Novo, Cotando, Arte s/ Pagamento, Aguardando pagamento e Perdidos' },
-  { value: 'producao', label: 'Produção', dica: 'Pago, Arte, Prova, Produção, Pronto, Entregue e Recompra' },
+  { value: 'producao', label: 'Produção', dica: 'Pago, Arte, Prova, Produção, Pronto p/ Retirada, Pronto p/ Envio, Entregue e Recompra' },
   { value: 'todos', label: 'Todos', dica: 'Todas as etapas' },
 ]
 
 export const ETAPAS_COMERCIAL: OrderStage[] = ['novo', 'cotando', 'arte_sem_pagamento', 'aguardando_pagamento', 'perdido']
-export const ETAPAS_PRODUCAO: OrderStage[] = ['pago', 'arte', 'prova', 'producao', 'pronto', 'entregue', 'recompra']
+export const ETAPAS_PRODUCAO: OrderStage[] = ['pago', 'arte', 'prova', 'producao', 'pronto', 'pronto_envio', 'entregue', 'recompra']
 
 /** Colunas finais: o histórico cresce sem parar, então carregam por página no servidor ("Carregar mais"). */
 export const ETAPAS_FINAIS: OrderStage[] = ['entregue', 'recompra', 'perdido']

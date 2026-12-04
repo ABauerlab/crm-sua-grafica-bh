@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Calendar, Check, ChevronDown, CreditCard, Lock, MessageCircle, QrCode } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { brl, linkWhatsApp, MENSAGENS_WHATSAPP } from '@/lib/site'
-import { chamar, dataCurta, unidadesDoItem, type Checkout, type OpcaoArte } from '@/lib/pagar'
+import { artesDoPedido, chamar, dataCurta, unidadesDoItem, type Checkout, type OpcaoArte } from '@/lib/pagar'
 import { PreviaArte } from './PreviaArte'
 import { ArteUpsell } from './ArteUpsell'
 import { BuscaProdutos } from './BuscaProdutos'
@@ -89,7 +89,7 @@ export function CheckoutCliente({ token }: { token: string }) {
   const produtos = c.itens.filter((i) => i.tipo !== 'frete')
   const data = dataCurta(c.prazo.data_prevista)
   const ajuda = linkWhatsApp(MENSAGENS_WHATSAPP.checkout)
-  const mostraArte = !c.previa && !c.preco_travado
+  const mostraArte = !artesDoPedido(c).length && !c.preco_travado
 
   const opcao = (ativa: boolean) => `flex min-h-16 w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors ${ativa ? 'border-magenta bg-magenta/5' : 'border-black/10 bg-white hover:border-magenta/40'}`
   const radio = (ativa: boolean) => <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${ativa ? 'border-magenta bg-magenta text-white' : 'border-black/30'}`}>{ativa && <Check className="h-3 w-3" />}</span>
@@ -130,7 +130,14 @@ export function CheckoutCliente({ token }: { token: string }) {
             {aviso && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{aviso}</p>}
 
             {/* 2. Prévia da arte (quando houver) */}
-            {c.previa && <PreviaArte token={token} numero={c.pedido.numero} previa={c.previa} onAprovada={() => void carregar(true)} />}
+            {(() => {
+              const artes = artesDoPedido(c)
+              const pendentes = artes.filter((a) => !a.aprovada).length
+              return artes.map((a, k) => (
+                <PreviaArte key={`${a.grupo ?? 1}-${a.versao}`} token={token} numero={c.pedido.numero} previa={a} indice={artes.length > 1 ? { atual: k + 1, total: artes.length } : undefined}
+                  ultimaPendente={a.aprovada ? pendentes === 0 : pendentes <= 1} onAprovada={() => void carregar(true)} />
+              ))
+            })()}
 
             {/* 3. Pagamento: Pix pré-selecionado e liberado sem e-mail/CPF; cartão logo abaixo. Confiança colada ao botão. */}
             <section id="pagamento" aria-labelledby="pag-t" className="scroll-mt-4 rounded-xl2 bg-white p-4 shadow-sm sm:p-5">

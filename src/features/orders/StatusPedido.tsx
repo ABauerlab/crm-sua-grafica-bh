@@ -2,7 +2,7 @@ import { PackageCheck, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import { AVISO_LABEL, AVISO_STATUS, useDefinirSubestatus, useMarcarEntregue, usePedidoAvisos } from '@/hooks/etapa7'
-import { SUBESTATUS_LABEL, type OrderCard } from '@/lib/orders'
+import { pedidoComEnvio, SUBESTATUS_LABEL, type OrderCard } from '@/lib/orders'
 import { cn } from '@/lib/utils'
 
 /** Subestatus do pedido em Produção: botões rápidos, aviso ao cliente e confirmação visual de que a mensagem foi enviada. */
@@ -39,7 +39,7 @@ export function StatusPedido({ order, compact = false }: { order: OrderCard; com
         {order.subestatus_pedido ? SUBESTATUS_LABEL[order.subestatus_pedido] : 'Em produção'}
       </p>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
-        {order.delivery_method !== 'uber' && (
+        {!pedidoComEnvio(order) && (
           <Button type="button" size="sm" variant={order.subestatus_pedido === 'pronto_retirada' ? 'default' : 'outline'} disabled={ocupado} onClick={() => definir('pronto_retirada')}>
             <PackageCheck className="mr-1 h-3.5 w-3.5" aria-hidden /> Pronto
           </Button>

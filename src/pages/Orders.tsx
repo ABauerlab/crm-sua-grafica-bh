@@ -14,20 +14,22 @@ import { useAuth } from '@/auth/AuthProvider'
 import { AVISO_LABEL, AVISO_STATUS, useDefinirSubestatus, useFornecedorLista, useMarcarEntregue, useMarcarFabrica, usePedidoAvisos, type PedidoAviso } from '@/hooks/etapa7'
 import { useOrders, useUpdateOrder } from '@/hooks/orders'
 import { JanelaBadge } from '@/features/orders/JanelaBadge'
+import { DadosEnvio, EntregaBadge } from '@/features/orders/Entrega'
 import { casaBusca, prontoParaRodar } from '@/lib/pedidos-hub'
 import { supabase } from '@/lib/supabase'
 import { downloadCsv } from '@/lib/csv'
 import { contactLabel } from '@/lib/format'
 import { formatBRL } from '@/lib/money'
-import { pedidoAtrasado, stageInfo, SUBESTATUS_LABEL, type OrderCard, origemPedidoLabel } from '@/lib/orders'
+import { etiquetaEntrega, pedidoAtrasado, pedidoComEnvio, stageInfo, SUBESTATUS_LABEL, type OrderCard, origemPedidoLabel } from '@/lib/orders'
 import { cn } from '@/lib/utils'
 
-type Aba = 'rodar' | 'arte' | 'producao' | 'prontos' | 'entregas' | 'atrasados' | 'hoje' | 'todos'
+type Aba = 'rodar' | 'arte' | 'producao' | 'prontos' | 'envio' | 'entregas' | 'atrasados' | 'hoje' | 'todos'
 const ABAS: { v: Aba; label: string }[] = [
   { v: 'rodar', label: 'Pronto para rodar' },
   { v: 'arte', label: 'Aguardando arte' },
   { v: 'producao', label: 'Em produção' },
   { v: 'prontos', label: 'Prontos para retirada' },
+  { v: 'envio', label: 'Pronto p/ Envio' },
   { v: 'entregas', label: 'Entregas do dia' },
   { v: 'atrasados', label: 'Atrasados' },
   { v: 'hoje', label: 'Pagos hoje' },
@@ -46,8 +48,9 @@ function pertence(o: OrderCard, aba: Aba, hoje: string): boolean {
     case 'rodar': return prontoParaRodar(o)
     case 'arte': return isPaid(o) && ['pago', 'arte', 'prova'].includes(o.stage) && o.art_status !== 'aprovada'
     case 'producao': return o.stage === 'producao'
-    case 'prontos': return o.stage === 'producao' && o.subestatus_pedido === 'pronto_retirada'
-    case 'entregas': return o.stage === 'producao' && (o.subestatus_pedido === 'saiu_entrega' || (o.delivery_method === 'uber' && o.due_date === hoje))
+    case 'prontos': return !pedidoComEnvio(o) && (o.stage === 'pronto' || (o.stage === 'producao' && o.subestatus_pedido === 'pronto_retirada'))
+    case 'envio': return o.stage === 'pronto_envio'
+    case 'entregas': return (o.stage === 'producao' || o.stage === 'pronto_envio') && (o.subestatus_pedido === 'saiu_entrega' || (pedidoComEnvio(o) && o.due_date === hoje))
     case 'atrasados': return pedidoAtrasado(o, hoje) // só em produção e fora do prazo útil
     case 'hoje': return isPaid(o) && dia(o.paid_at) === hoje
     default: return true
@@ -218,6 +221,7 @@ function PedidosLista() {
       produzir: base.filter((o) => emAndamento(o) && isPaid(o)).reduce((n, o) => n + o.items.reduce((m, i) => m + i.qty, 0), 0),
       atrasados: contagem.atrasados,
       prontos: contagem.prontos,
+      envio: contagem.envio,
     }
   }, [base, contagem, hoje])
 
@@ -228,7 +232,7 @@ function PedidosLista() {
       .filter((o) => !etapa || o.stage === etapa)
       .filter((o) => !subf || (subf === 'nenhum' ? !o.subestatus_pedido : o.subestatus_pedido === subf))
       .filter((o) => !pago || (pago === 'sim' ? isPaid(o) : !isPaid(o)))
-      .filter((o) => !entrega || (entrega === 'uber' ? o.delivery_method === 'uber' : o.delivery_method !== 'uber'))
+      .filter((o) => !entrega || (entrega === 'envio' ? pedidoComEnvio(o) : !pedidoComEnvio(o)))
       .filter((o) => !limite || new Date(o.created_at).getTime() >= limite)
       .filter((o) => casaBusca(o, busca))
       .sort((a, b) => Number(b.urgente) - Number(a.urgente) || (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || a.number - b.number)
@@ -255,7 +259,7 @@ function PedidosLista() {
     const rows = (marcados.length ? marcados : linhas).map((o) => [
       pedidoNum(o), contactLabel(o.contact), resumoItens(o), o.fin.total.toFixed(2).replace('.', ','), o.payment_method ?? '',
       dono ? o.fin.net_profit.toFixed(2).replace('.', ',') : '', stageInfo(o.stage).label, o.subestatus_pedido ? SUBESTATUS_LABEL[o.subestatus_pedido] : '',
-      fmtData(o.due_date), o.delivery_method === 'uber' ? 'Entrega' : 'Retirada', origemPedidoLabel(o), o.items.map((i) => i.code ?? '').filter(Boolean).join(' '), o.supplier_order_no ?? '',
+      fmtData(o.due_date), etiquetaEntrega(o).texto, origemPedidoLabel(o), o.items.map((i) => i.code ?? '').filter(Boolean).join(' '), o.supplier_order_no ?? '',
     ])
     downloadCsv(`pedidos-${hoje}.csv`, ['Pedido', 'Cliente', 'Itens', 'Valor', 'Pagamento', dono ? 'Lucro líquido' : 'Lucro', 'Etapa', 'Subestatus', 'Previsão', 'Entrega', 'Origem', 'SKUs', 'Nº fornecedor'], rows)
   }
@@ -273,7 +277,7 @@ function PedidosLista() {
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 px-4 py-3 md:grid-cols-4 xl:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 px-4 py-3 md:grid-cols-4 xl:grid-cols-8">
         <Resumo label="Pagos hoje" value={String(resumo.hojeQtd)} hint={formatBRL(resumo.hojeValor)} />
         <Resumo label="Pagos na semana" value={String(resumo.semQtd)} hint={formatBRL(resumo.semValor)} />
         {dono && <Resumo label="Lucro líquido (semana)" value={formatBRL(resumo.lucroSem)} />}
@@ -281,6 +285,7 @@ function PedidosLista() {
         <Resumo label="Pronto para rodar" value={String(contagem.rodar)} hint="pago + arte aprovada, sem nº do fornecedor" alerta={contagem.rodar > 0} />
         <Resumo label="Atrasados" value={String(resumo.atrasados)} alerta={resumo.atrasados > 0} />
         <Resumo label="Prontos esperando retirada" value={String(resumo.prontos)} />
+        <Resumo label="Prontos p/ envio" value={String(resumo.envio)} hint="frete pago ou entrega" alerta={resumo.envio > 0} />
       </div>
 
       {fornecedor && <div className="px-4 pb-3"><ListaFornecedor onClose={() => setFornecedor(false)} /></div>}
@@ -320,7 +325,7 @@ function PedidosLista() {
         </Select>
         <div className="grid grid-cols-2 gap-2">
           <Select value={pago} onChange={(e) => setPago(e.target.value)} aria-label="Pagamento"><option value="">Pago ou não</option><option value="sim">Pago</option><option value="nao">Não pago</option></Select>
-          <Select value={entrega} onChange={(e) => setEntrega(e.target.value)} aria-label="Retirada ou entrega"><option value="">Retirada/entrega</option><option value="retirada">Retirada</option><option value="uber">Entrega</option></Select>
+          <Select value={entrega} onChange={(e) => setEntrega(e.target.value)} aria-label="Retirada ou entrega"><option value="">Retirada/entrega</option><option value="retirada">Retirada Praça Sete</option><option value="envio">Envio (frete/entrega)</option></Select>
         </div>
       </div>
 
@@ -335,9 +340,19 @@ function PedidosLista() {
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      {/* celular: a lista cresce com o conteúdo e a página rola (antes ficava com altura 0 abaixo de 768 px) */}
+      <div className="shrink-0 overflow-auto md:min-h-0 md:flex-1 md:shrink">
         {isLoading ? (
           <div className="space-y-2 p-4">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14" />)}</div>
+        ) : aba === 'envio' && linhas.length > 0 ? (
+          <div className="grid gap-3 p-4 lg:grid-cols-2" aria-label="Pedidos prontos para envio">
+            {linhas.map((o) => (
+              <div key={o.id} className="min-w-0 space-y-1">
+                <p className="flex min-w-0 items-center justify-between gap-2 text-sm"><Link className="shrink-0 whitespace-nowrap font-bold underline-offset-2 hover:underline" to={`/kanban?pedido=${o.id}`}>{pedidoNum(o)}</Link><span className="min-w-0 truncate text-muted-foreground">{resumoItens(o)}</span><span className="shrink-0 font-bold tabular">{formatBRL(o.fin.total)}</span></p>
+                <DadosEnvio order={o} compacto />
+              </div>
+            ))}
+          </div>
         ) : linhas.length === 0 ? (
           <p className="p-8 text-center text-sm text-muted-foreground">Nenhum pedido nesta visão.</p>
         ) : (
@@ -365,7 +380,7 @@ function PedidosLista() {
                     <td data-rotulo="Etapa" className="px-2 py-2"><span className={cn('rounded-sm px-1.5 py-0.5 text-[11px] font-bold', stageInfo(o.stage).chip)}>{stageInfo(o.stage).short}</span></td>
                     <td data-rotulo="Subestatus" className="px-2 py-2"><div className="flex flex-col gap-1">{o.subestatus_pedido && <span className="text-xs font-semibold">{SUBESTATUS_LABEL[o.subestatus_pedido]}</span>}<AvisoChip avisos={avisos?.get(o.id)} /></div></td>
                     <td data-rotulo="Previsão" className={cn('px-2 py-2 tabular', atrasado && 'font-black text-brand-red')}>{fmtData(o.due_date)}{atrasado && ' · atrasado'}</td>
-                    <td data-rotulo="Entrega" className="px-2 py-2">{o.delivery_method === 'uber' ? 'Entrega' : 'Retirada'}</td>
+                    <td data-rotulo="Entrega" className="px-2 py-2"><EntregaBadge order={o} /></td>
                     <td data-rotulo="WhatsApp" className="px-2 py-2"><JanelaBadge conversation={o.conversation} /></td>
                     <td data-rotulo="Nº fornecedor" className="px-2 py-2">{aba === 'rodar' ? <NumeroFornecedor order={o} /> : <span className="font-mono text-xs">{o.supplier_order_no || '-'}</span>}</td>
                     <td data-rotulo="Origem" className="max-w-[140px] px-2 py-2"><span className="line-clamp-2 text-xs text-muted-foreground">{origemPedidoLabel(o)}</span></td>

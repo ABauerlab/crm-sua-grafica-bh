@@ -1,12 +1,13 @@
 import { useDraggable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
-import { AlertTriangle, Bot, Clock, FileUp, MessageSquare, MessagesSquare, MoreHorizontal, User } from 'lucide-react'
+import { AlertTriangle, Bot, Clock, Copy, FileUp, MessageSquare, MessagesSquare, MoreHorizontal, User } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { SkuBadge } from '@/components/SkuBadge'
 import { resumoNfFaltando } from '@/lib/nota-fiscal'
 import { StatusPedido } from './StatusPedido'
 import { podeSubirArte } from './ArtePreviaCheckout'
 import { JanelaBadge } from './JanelaBadge'
+import { EntregaBadge, textoEnvio } from './Entrega'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { formatBRL, formatPct } from '@/lib/money'
 import { ORCAMENTO_STATUS } from '@/lib/orcamentos'
@@ -127,6 +128,10 @@ export function OrderCardView({
         </div>
       </div>
 
+      <div className="mt-1.5">
+        <EntregaBadge order={order} />
+      </div>
+
       <div className="mt-1.5 flex flex-wrap items-center gap-1" aria-label="SKU principal, origem e arte">
         {order.items.length > 0 && <SkuBadge sku={order.items[0].code} />}
         {order.items.length > 1 && <span className="text-[11px] text-muted-foreground tabular" title={order.items.slice(1).map((i) => i.code ?? 'sem SKU').join(', ')}>+{order.items.length - 1}</span>}
@@ -185,6 +190,18 @@ export function OrderCardView({
       </div>
 
       {order.stage === 'producao' && draggable && <StatusPedido order={order} compact />}
+
+      {order.stage === 'pronto_envio' && (
+        <button
+          type="button"
+          disabled={!order.delivery_address}
+          onClick={() => { void navigator.clipboard?.writeText(textoEnvio(order)).catch(() => undefined) }}
+          title={order.delivery_address ? 'Copia destinatário, telefone e endereço completo com CEP' : 'Endereço não informado: abra o pedido e salve na aba Entrega'}
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border border-brand-magenta/50 bg-brand-magenta/5 px-2 text-xs font-bold hover:bg-brand-magenta/10 disabled:opacity-50 md:min-h-9"
+        >
+          <Copy className="h-3.5 w-3.5" aria-hidden /> {order.delivery_address ? 'Copiar endereço completo' : 'Sem endereço de envio'}
+        </button>
+      )}
 
       {actions.openArte && podeSubirArte(order) && (
         <button type="button" onClick={() => actions.openArte?.(order)} className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border border-brand-magenta/50 md:min-h-9 bg-brand-magenta/5 px-2 text-xs font-bold hover:bg-brand-magenta/10">

@@ -1,5 +1,54 @@
 # Progresso do agente de IA
 
+## 04/12/2026: Lote Extra 2 (operação sem erro: frete pago no pedido, várias artes no /pagar e pedido manual rápido)
+Migration `20261231000034_lote_extra2_frete_artes_manual.sql`, aplicada em produção com `lock_timeout` curto (colunas `if not exists`, checks recriados, funções existentes alteradas por "replace guardado por âncora" ou renomear-e-embrulhar: aditiva e idempotente).
+- **Frete pago no pedido:**
+  - `orders` ganhou `delivery_service` e `delivery_origem`; `delivery_method` aceita `retirada | uber | correios | motoboy`.
+  - `private.pedido_entrega_sincronizar` preenche método, serviço (SEDEX/PAC/Mini Envios/Jadlog/Loggi/Motoboy), valor e endereço completo com CEP. A ordem é: linha de frete do pedido, escolha do checkout ou manual, orçamento e, por último, retirada.
+  - Gatilhos em `order_items`, `orders` e `orcamentos`.
+  - O frete continua sendo item do pedido: `delivery_fee` é só informativo e o total não muda.
+  - Backfill: 4 pedidos com Correios (1 pago), 93 retirada pelo orçamento, 16 retirada padrão e 6 aplicativo.
+- **Etiqueta e Pronto p/ Envio:**
+  - Etapa nova `pronto_envio` ("Pronto p/ Envio", logo depois de "Pronto p/ Retirada").
+  - Gatilho `orders_a_pronto_rota`: pedido com envio que vai para Pronto cai em Pronto p/ Envio; retirada arrastada para Pronto p/ Envio volta a Pronto. Limite de 48 h no Kanban.
+  - Selo "FRETE PAGO · SEDEX/PAC/CORREIOS", "ENTREGA · MOTOBOY/APLICATIVO" ou "RETIRADA PRAÇA SETE" (`EntregaBadge`) no card do Kanban, na coluna Entrega e no CSV de /pedidos e no topo do pedido.
+  - Bloco "Dados para Envio" (`DadosEnvio`) com serviço, valor do frete, destinatário, telefone, endereço + CEP, "Copiar endereço completo" e campo de rastreio. Fica no topo do pedido e na aba nova "Pronto p/ Envio" de /pedidos; o card em Pronto p/ Envio tem o botão de copiar.
+  - Aba Entrega do pedido com os 4 métodos, salva por `pedido_definir_entrega`; o frete aparece só para leitura.
+- **Nenhum aviso de retirada para pedido com envio:**
+  - `pedido_definir_subestatus` recusa `pronto_retirada`.
+  - `pedido_aviso_montar` marca o aviso como `pulado` (`pedido_com_envio`) e `pedido_aviso_resultado` não gera o alerta falso `aviso_pedido_falhou`.
+  - O botão "Pronto" (retirada) some do StatusPedido.
+  - O texto sugerido ao mover para Pronto/Pronto p/ Envio fala de postagem e rastreio (Correios), motoboy ou aplicativo, sem citar a Praça Sete.
+- **Várias artes no mesmo pedido:**
+  - `order_art_previews` ganhou `grupo`, `rotulo`, `ordem`, `order_item_id` e `removida_em`; os 8 registros antigos ficaram no grupo 1.
+  - Funções: `arte_previa_publicar_grupo` (nova arte ou substituir), `arte_previa_remover` e `arte_previa_rotular`.
+  - `checkout_carregar` devolve `previas` (todas as artes ativas) e mantém `previa` por compatibilidade. `checkout_aprovar_arte` aprova uma arte por vez, recusa versão antiga ou removida, e o pedido só fica com arte aprovada quando todas estiverem aprovadas.
+  - `checkout-dados` assina a URL de cada arte.
+  - O `/pagar` mostra "Arte X de Y · rótulo" com marca d'água e aprovação separada, e só rola até o pagamento quando todas estão aprovadas.
+  - No CRM, a lista de artes tem nome editável, status, Substituir, Remover e "Adicionar outra arte".
+- **Pedido manual rápido:**
+  - `pedido_manual_rapido` só pode ser chamada por atendente logado; a IA e o servidor recebem 42501.
+  - Cria o pedido em Novo com um item fora do catálogo (título e/ou valor; custo só o dono). Recusa prejuízo, trava o preço no `/pagar` quando há valor e fica auditado.
+  - Interruptor "Pedido rápido (sem SKU)" nos modais Novo pedido do Kanban e do contato. O caminho com produto do catálogo segue obrigatório (Lote 1).
+  - Proteção contra card de R$ 0 (`lx2_valor_zero`): pedido com soma zero não passa de Novo/Cotando (teste, pagamento manual e pago ficam de fora).
+- **Vincular SKU e edição de valores (só o dono, auditado em `pedido_item_valores_log`):**
+  - `pedido_item_vincular_sku` (simular ou aplicar) puxa produto, custo, preço sugerido (`calcular_preco`), prazo e margem. Pedido pago mantém o preço.
+  - `pedido_item_editar_valores` edita livremente custo e venda, recusa prejuízo e trava o `/pagar`.
+  - O gatilho `order_items_valores_guarda` barra quem não é admin de mexer em custo ou preço; `order_items_valores_auditar` registra toda mudança.
+  - Na aba Itens: botão "Vincular SKU" nos itens manuais e a linha "Ao vivo: linha · lucro líquido · margem" recalculada enquanto o dono digita. A trava de piso de `definir_preco_item_pedido` continua.
+- **Testes:**
+  - `supabase/tests/lote_extra2.sql` rodado em produção com rollback: **10/10 OK**.
+  - Bloco Lote Extra 2 em `scripts/test-contratos.ts`; `scripts/test-rules.ts` atualizado para a etapa nova.
+  - `npm run gate` verde e `npm run build:ecommerce` verde.
+  - Advisors: 0 ERROR; `anon` SECURITY DEFINER segue em 28. As funções novas aparecem só no WARN padrão de `authenticated`, todas com checagem de staff ou dono dentro.
+- **Capturas** (Supabase simulado):
+  - `node scripts/screenshots-lote-extra2.cjs` gera `docs/telas/lote-extra2/` (desktop 1440 e celular 390, claro e escuro): Kanban e card com selo, pedido com Dados para Envio, /pedidos Pronto p/ Envio, modal de pedido rápido, Vincular SKU com margem ao vivo e várias artes no CRM.
+  - `node scripts/screenshots-pagar.cjs` gera `lote-extra2/pagar-varias-artes-*.png`. O `/pagar` é sempre claro (Lote 12).
+- **Correção junto (achada nas capturas):** no celular a lista de `/pedidos` ficava com altura 0 desde o Lote 12, então nenhuma linha aparecia. Agora ela cresce com o conteúdo e a página rola; no desktop nada muda. Também: o selo vira "FRETE PAGO · MOTOBOY" quando há frete cobrado e "ENTREGA GRÁTIS · MOTOBOY" sem cobrança; no `/pagar`, a arte já aprovada diz "Aprove as outras artes para seguir ao pagamento" enquanto houver outra pendente; `scripts/screenshots-pagar.cjs` encerra o servidor da loja inteiro (antes um `next-server` ficava preso na porta e servia o build velho).
+- **Preservado:** travas de lucro, Pix direto, Fechamento Híbrido, janela 24h/72h, design system claro/escuro e celular do Lote 12.
+- **Não tocado:** n8n, Meta Ads e Gemini (nenhum cenário rodado).
+- **Edge Function alterada:** `checkout-dados`, publicada pelo CI no merge.
+
 ## 03/12/2026: Lote Extra 1 (catálogo enriquecido + cultura "proibido perder venda" + Laura consultiva)
 Migration `20261231000033_lote_extra1_catalogo_cultura.sql`, aplicada em produção (tabelas `if not exists`, seeds `on conflict`, funções por renomear-e-embrulhar em blocos guardados: aditiva e idempotente).
 - **Preços (decisão 1 do dono):** carga da planilha aplicada a 4.821 SKUs, **nenhum preço baixou** (nos 1.616 SKUs em que o CSV dava centavos a menos ficou o preço atual terminado em ,90; nos 2 SKUs com custo divergente ficou o custo do banco). 0 SKU ativo e vendável abaixo do piso (custo x 1,5 e custo + R$ 65). SV1200 (anúncio) segue R$ 131,99. CVL1000 (anomalia de tiragem) segue ativo e visível.

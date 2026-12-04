@@ -400,11 +400,11 @@ console.log('OK: regras de preço, transições do kanban, pedidos parados, logi
   const k = await import('../src/lib/kanban.ts')
   const { DEFAULT_KANBAN: KB } = await import('../src/lib/orders.ts')
   assert.deepEqual(k.etapasDoFunil('comercial'), ['novo', 'cotando', 'arte_sem_pagamento', 'aguardando_pagamento', 'perdido'], 'Comercial = etapas antes do pagamento + Perdido')
-  assert.deepEqual(k.etapasDoFunil('producao'), ['pago', 'arte', 'prova', 'producao', 'pronto', 'entregue', 'recompra'], 'Produção = pago até recompra')
-  assert.equal(k.etapasDoFunil('todos').length, 12, 'Todos = as 12 etapas')
+  assert.deepEqual(k.etapasDoFunil('producao'), ['pago', 'arte', 'prova', 'producao', 'pronto', 'pronto_envio', 'entregue', 'recompra'], 'Produção = pago até recompra (Lote Extra 2: Pronto p/ Envio)')
+  assert.equal(k.etapasDoFunil('todos').length, 13, 'Todos = as 13 etapas (Lote Extra 2: Pronto p/ Envio)')
   assert.ok(!k.funilMostraPerdidos('producao') && k.funilMostraPerdidos('comercial'), 'coluna de orçamentos perdidos só no comercial e em todos')
   assert.deepEqual(k.ETAPAS_FINAIS, ['entregue', 'recompra', 'perdido'], 'colunas finais paginadas no servidor')
-  assert.ok(k.ETAPAS_ABERTAS.every((s) => !k.ETAPAS_FINAIS.includes(s)) && k.ETAPAS_ABERTAS.length === 9, 'etapas em andamento carregam inteiras')
+  assert.ok(k.ETAPAS_ABERTAS.every((s) => !k.ETAPAS_FINAIS.includes(s)) && k.ETAPAS_ABERTAS.length === 10, 'etapas em andamento carregam inteiras')
   const base = { urgente: false, created_at: '2026-12-01T10:00:00Z', stage_entered_at: '2026-12-02T10:00:00Z', fin: { total: 100 } }
   const a = { ...base, id: 'a', fin: { total: 500 } }
   const b = { ...base, id: 'b', created_at: '2026-12-03T10:00:00Z', stage_entered_at: '2026-12-01T10:00:00Z' }
