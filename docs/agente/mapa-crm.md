@@ -611,3 +611,14 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 - **Loja:** `ecommerce/lib/pagar.ts` (`Previa`, `artesDoPedido`) e `components/pagar/PreviaArte.tsx` ("Arte X de Y", aprovação por arte).
 - **Edge Function:** `checkout-dados` assina todas as artes.
 - **Teste:** `supabase/tests/lote_extra2.sql`, bloco Lote Extra 2 de `scripts/test-contratos.ts` e capturas `scripts/screenshots-lote-extra2.cjs` (`docs/telas/lote-extra2/`).
+
+### Lote Final (04/12/2026, migrations `20261231000035` e `20261231000036`, aplicadas em produção)
+- **Funções novas:** `private.nome_humano(text)`, `private.saudacao_corrigir(texto, nome)`, `private.saida_abertura_limpar(conversa, texto)`, `private.brl_milhar(numeric)`, `private.resumo_diario_texto(jsonb, text)`, `private.resumo_diario_enviar()` e `public.painel_ultimas_24h()` (dono ou servidor; leads, links, criados, pagos, conversão, receita, lucro bruto e líquido, `pronto_rodar`, `pronto_retirada(_parados)`, `pronto_envio(_parados)`).
+- **Embrulhos (`private.*_pre_lf`):** `agente_contexto` (nome limpo, `campanha.texto`, `abertura`), `pedido_aviso_montar` e `pix_direto_mensagem` (saudação corrigida), `agente_saida_segura` (abertura humanizada, `soft_only`).
+- **Alteradas:** `agente_pode_enviar_rodada` (rajada), `private.agente_reprocessar_conversa` (`reprocessar_dispensado`), `private.agente_alertar_lenta` (180 s), `private.agente_silencio_vigiar` (`lead_sem_resposta`, sem falso positivo), `private.fu_nome` (usa `nome_humano`).
+- **Cron:** `resumo-diario` às 08h30 de Brasília (inclui a Conversions API); `meta-relatorio-diario` removido; `black-friday-encerrar` mantido.
+- **RLS:** `checkout_combinacoes`, `kits_agregados`, `kits_agregados_componentes`, `numeros_teste`, `produto_acabamentos` com `<tabela>_ler` (staff) e `_inserir/_alterar/_apagar` (admin).
+- **Edge Functions:** `proativo-enviar` (vocativo "tudo bem" e bloqueio do mesmo texto em 10 min, `_shared/proativo.ts`: `parametrosTemplate`, `corpoTemplate`); `_shared/alertas.ts` (`resumo_diario`), republicado em `alertas-enviar` e nas funções que o importam.
+- **Front:** card "Últimas 24 h" no topo do Painel (`Ultimas24h` em `src/pages/Dashboard.tsx`, `usePainelUltimas24h` em `src/hooks/painel.ts`, atualiza a cada 5 min).
+- **n8n:** WF2 nó "Regras Prompt 3 (arte, abertura, convite)" com a abertura humana do Lote Final (sobrepõe a abertura antiga de "Montar prompt" e a campanha por extenso de "Prompt consolidado").
+- **Teste:** `supabase/tests/lote_final.sql`, bloco Lote Final de `scripts/test-contratos.ts`, `scripts/test-proativo.ts` e `scripts/test-alertas.ts`.
