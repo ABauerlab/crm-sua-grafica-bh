@@ -81,3 +81,36 @@ export function usePainelOrigem(p: Pick<Period, 'from' | 'to'>, enabled = true) 
     },
   })
 }
+
+/** Funil das últimas 24 h (Lote Final): o mesmo número do resumo diário das 08h30. Só o dono lê (painel_ultimas_24h). */
+export interface PainelUltimas24h {
+  de: string
+  ate: string
+  leads: number
+  links: number
+  pedidos_criados: number
+  pagos: number
+  conversao_pct: number | null
+  conversao_links_pct: number | null
+  receita: number
+  lucro_bruto: number
+  lucro_liquido: number
+  pronto_rodar: number
+  pronto_retirada: number
+  pronto_retirada_parados: number
+  pronto_envio: number
+  pronto_envio_parados: number
+}
+
+export function usePainelUltimas24h(enabled = true) {
+  return useQuery({
+    queryKey: ['painel', 'ultimas24h'],
+    enabled,
+    refetchInterval: 5 * 60_000,
+    queryFn: async (): Promise<PainelUltimas24h> => {
+      const { data, error } = await supabase.rpc('painel_ultimas_24h')
+      if (error) throw new Error(error.message)
+      return data as PainelUltimas24h
+    },
+  })
+}
