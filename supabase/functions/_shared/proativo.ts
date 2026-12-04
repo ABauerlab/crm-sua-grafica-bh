@@ -12,6 +12,22 @@ export function limparParametro(valor: unknown): string {
   return t || '-'
 }
 
+/** Parâmetros do template proativo. O 1º é o nome no vocativo ("Oi, {{1}}!"): vazio ou "-" vira "tudo bem",
+ * para nunca sair "Oi, -!" (Lote Final, 04/12/2026). */
+export function parametrosTemplate(valores: unknown[] | null | undefined): string[] {
+  const ps = (valores ?? []).map(limparParametro)
+  if (ps.length && ps[0] === '-') ps[0] = 'tudo bem'
+  return ps
+}
+
+/** Corpo do template com as variáveis aplicadas (o que o cliente lê). */
+export function corpoTemplate(body: string | null | undefined, params: string[], fallback: string): string {
+  return body ? String(body).replace(/\{\{(\d+)\}\}/g, (_m: string, n: string) => params[Number(n) - 1] ?? '') : fallback
+}
+
+/** Janela do bloqueio de repetição: o mesmo texto para a mesma conversa em 10 min não sai de novo. */
+export const JANELA_DUPLICADO_MS = 10 * 60 * 1000
+
 export type Decisao =
   | { acao: 'livre' }
   | { acao: 'template' }
