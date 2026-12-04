@@ -49,7 +49,7 @@ export function PreviaArte({ token, numero, previa, onAprovada, indice, ultimaPe
       {erro && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{erro}</p>}
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         {previa.aprovada ? (
-          <p className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[#0E8A3E]/10 px-4 text-sm font-black text-[#0E8A3E]"><CheckCircle2 className="h-5 w-5" aria-hidden />{indice ? `Arte ${previa.rotulo ?? indice.atual} aprovada.` : 'Arte aprovada.'}{ultimaPendente ? ' Finalize o pagamento abaixo.' : ''}</p>
+          <p className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[#0E8A3E]/10 px-4 text-sm font-black text-[#0E8A3E]"><CheckCircle2 className="h-5 w-5" aria-hidden />{indice ? `Arte ${previa.rotulo ?? indice.atual} aprovada.` : 'Arte aprovada.'}{ultimaPendente ? ' Finalize o pagamento abaixo.' : ' Aprove as outras artes para seguir ao pagamento.'}</p>
         ) : (
           <button type="button" disabled={ocupado} onClick={() => void aprovar()} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-magenta px-4 text-base font-black text-white disabled:opacity-60">{ultimaPendente ? (indice ? `Aprovar arte ${nomeArte} e ir para o pagamento` : 'Aprovar e ir para o pagamento') : `Aprovar arte ${nomeArte}`}</button>
         )}

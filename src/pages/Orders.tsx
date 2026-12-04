@@ -340,14 +340,15 @@ function PedidosLista() {
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      {/* celular: a lista cresce com o conteúdo e a página rola (antes ficava com altura 0 abaixo de 768 px) */}
+      <div className="shrink-0 overflow-auto md:min-h-0 md:flex-1 md:shrink">
         {isLoading ? (
           <div className="space-y-2 p-4">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14" />)}</div>
         ) : aba === 'envio' && linhas.length > 0 ? (
           <div className="grid gap-3 p-4 lg:grid-cols-2" aria-label="Pedidos prontos para envio">
             {linhas.map((o) => (
-              <div key={o.id} className="space-y-1">
-                <p className="flex items-center justify-between gap-2 text-sm"><Link className="font-bold underline-offset-2 hover:underline" to={`/kanban?pedido=${o.id}`}>{pedidoNum(o)}</Link><span className="truncate text-muted-foreground">{resumoItens(o)}</span><span className="font-bold tabular">{formatBRL(o.fin.total)}</span></p>
+              <div key={o.id} className="min-w-0 space-y-1">
+                <p className="flex min-w-0 items-center justify-between gap-2 text-sm"><Link className="shrink-0 whitespace-nowrap font-bold underline-offset-2 hover:underline" to={`/kanban?pedido=${o.id}`}>{pedidoNum(o)}</Link><span className="min-w-0 truncate text-muted-foreground">{resumoItens(o)}</span><span className="shrink-0 font-bold tabular">{formatBRL(o.fin.total)}</span></p>
                 <DadosEnvio order={o} compacto />
               </div>
             ))}

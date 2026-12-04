@@ -135,7 +135,7 @@ export function CheckoutCliente({ token }: { token: string }) {
               const pendentes = artes.filter((a) => !a.aprovada).length
               return artes.map((a, k) => (
                 <PreviaArte key={`${a.grupo ?? 1}-${a.versao}`} token={token} numero={c.pedido.numero} previa={a} indice={artes.length > 1 ? { atual: k + 1, total: artes.length } : undefined}
-                  ultimaPendente={pendentes <= 1} onAprovada={() => void carregar(true)} />
+                  ultimaPendente={a.aprovada ? pendentes === 0 : pendentes <= 1} onAprovada={() => void carregar(true)} />
               ))
             })()}
 

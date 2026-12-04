@@ -37,11 +37,13 @@ export type MetodoEntrega = 'retirada' | 'uber' | 'correios' | 'motoboy'
 export const pedidoComEnvio = (o: Pick<Order, 'delivery_method'>) => !!o.delivery_method && o.delivery_method !== 'retirada'
 
 /** Etiqueta da entrega: "FRETE PAGO · SEDEX", "ENTREGA · MOTOBOY", "ENTREGA · APLICATIVO" ou "RETIRADA PRAÇA SETE". */
-export function etiquetaEntrega(o: Pick<Order, 'delivery_method'> & { delivery_service?: string | null }): { texto: string; envio: boolean; pago: boolean } {
+export function etiquetaEntrega(o: Pick<Order, 'delivery_method'> & { delivery_service?: string | null; delivery_fee?: number | null }): { texto: string; envio: boolean; pago: boolean } {
   const srv = (o.delivery_service ?? '').trim()
+  const cobrado = Number(o.delivery_fee ?? 0) > 0
   switch (o.delivery_method) {
     case 'correios': return { texto: `FRETE PAGO · ${(srv && srv !== 'Correios' ? srv : 'CORREIOS').toUpperCase()}`, envio: true, pago: true }
-    case 'motoboy': return { texto: 'ENTREGA · MOTOBOY', envio: true, pago: false }
+    // motoboy com frete cobrado também é FRETE PAGO; sem cobrança é a entrega grátis da região central
+    case 'motoboy': return cobrado ? { texto: 'FRETE PAGO · MOTOBOY', envio: true, pago: true } : { texto: 'ENTREGA GRÁTIS · MOTOBOY', envio: true, pago: false }
     case 'uber': return { texto: 'ENTREGA · APLICATIVO', envio: true, pago: false }
     default: return { texto: 'RETIRADA PRAÇA SETE', envio: false, pago: false }
   }

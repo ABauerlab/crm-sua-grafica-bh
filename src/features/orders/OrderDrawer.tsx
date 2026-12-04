@@ -1027,8 +1027,8 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string; onC
       ) : (
         <>
         <div className="space-y-2 px-4 pt-3" aria-label="Entrega do pedido">
-          <EntregaBadge order={order} grande />
-          {pedidoComEnvio(order) && <DadosEnvio order={order} />}
+          {/* com envio, o bloco Dados para Envio já traz a etiqueta FRETE PAGO no topo */}
+          {pedidoComEnvio(order) ? <DadosEnvio order={order} /> : <EntregaBadge order={order} grande />}
         </div>
         <SituacaoOrcamento order={order} />
         <div className="px-4 pt-2 empty:hidden"><NotaFiscalAviso order={order} /></div>
