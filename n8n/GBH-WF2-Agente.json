@@ -77,7 +77,7 @@
       ],
       "parameters": {
         "promptType": "define",
-        "text": "={{ $json.usuario + '\\n\\n[Lembretes: (a) depois de usar ferramentas, SEMPRE escreva a resposta final ao cliente em texto, nunca termine só com chamadas de ferramenta; (b) se o cliente enviou imagem ou documento de arte e o pedido já está pago, chame arte_receber e responda como a persona atual; se o arquivo for pequeno ou de baixa resolução, avise que pode sair borrado e ofereça criar a arte; (c) com orçamento aberto, \"APROVADO\" ou \"pode fechar\" pedem avanço na MESMA resposta (PDF se ainda não foi enviado, link de pagamento se já foi); (d) uma pergunta objetiva por resposta (duas só se forem curtas e ligadas); (e) BUSCA ENXUTA: no máximo 1 buscar_produto por item do cliente (2 só se a primeira não trouxer nada); quando o pedido já estiver qualificado (regra 19), escolha a opção mais próxima e chame montar_orcamento com TODOS os itens juntos, depois gerar_pdf_orcamento; se ainda faltar qualificar, pergunte em vez de orçar; (f) em pedido com vários itens já especificados NUNCA diga que está \"confirmando valores\" nem pergunte segmento ou nome da empresa antes de cotar: cote tudo e envie o PDF; se faltar tamanho, quantidade ou impressão de algum item, pergunte só isso antes de orçar.]' }}",
+        "text": "={{ $json.usuario + '\\n\\n[Lembretes: (a) depois de usar ferramentas, SEMPRE escreva a resposta final ao cliente em texto, nunca termine só com chamadas de ferramenta; (b) se o cliente enviou imagem ou documento de arte e o pedido já está pago, chame arte_receber e responda como a persona atual; se o arquivo for pequeno ou de baixa resolução, avise que pode sair borrado e ofereça criar a arte; (c) com orçamento aberto, quando o cliente confirma (\"pode fechar\", \"quero esse\", \"APROVADO\"), chame gerar_pdf_orcamento na MESMA resposta: o PDF e o link saem juntos (se já foram enviados, só confirme); (d) uma pergunta objetiva por resposta (duas só se forem curtas e ligadas); (e) BUSCA ENXUTA: no máximo 1 buscar_produto por item do cliente (2 só se a primeira não trouxer nada); quando o pedido já estiver qualificado (regra 19), escolha a opção mais próxima, chame montar_orcamento com TODOS os itens juntos, diga o total e pergunte se pode fechar (PDF e link só depois do sim, regra FECHAMENTO HÍBRIDO); se ainda faltar qualificar, pergunte em vez de orçar; (f) em pedido com vários itens já especificados NUNCA diga que está \"confirmando valores\" nem pergunte segmento ou nome da empresa antes de cotar: cote tudo e diga o total; se faltar tamanho, quantidade ou impressão de algum item, pergunte só isso antes de orçar; (g) siga a regra SAUDAÇÃO do contexto.]' }}",
         "options": {
           "systemMessage": "={{ $json.system }}",
           "maxIterations": 15,
@@ -1397,7 +1397,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const e = $input.first().json || {};\nconst c = e.contexto || {};\nconst S = (v) => (v === undefined || v === null ? '' : String(v));\nconst ROTULO = { image: '[imagem recebida]', audio: '[áudio recebido]', document: '[documento recebido]', video: '[vídeo recebido]' };\nlet hist = (Array.isArray(c.historico) ? c.historico : []).filter((m) => m && (S(m.texto).trim() || ROTULO[m.tipo]));\nwhile (hist.length && hist[hist.length - 1].direcao === 'in') hist = hist.slice(0, -1);\nconst ultimas = hist.slice(-20).map((m) => ({ quem: m.direcao === 'in' ? 'cliente' : 'voce', texto: (m.responde_a ? '[respondendo a: \"' + S(m.responde_a.texto).slice(0, 300) + '\"] ' : '') + (S(m.texto).trim() ? ((m.tipo && m.tipo !== 'text' && !/^\\[/.test(S(m.texto).trim()) ? '[' + m.tipo + '] ' : '') + S(m.texto).slice(0, 600)) : ROTULO[m.tipo]) }));\nconst o = c.orcamento_atual;\nconst aberto = !!(o && ['rascunho', 'enviado', 'aceito'].includes(S(o.status)) && (!o.validade_ate || new Date(o.validade_ate) > new Date()));\nconst orcamento_aberto = aberto ? { numero: S(o.numero), orcamento_id: o.id, status: S(o.status), total: o.total, data_prevista: o.data_prevista, validade: o.validade_ate, pdf_enviado: !!o.pdf_enviado, link_pagamento_valido: false } : null;\nconst itens = aberto && Array.isArray(o.itens) ? o.itens.map((i) => S(i.quantidade) + ' un. ' + S(i.descricao || i.especificacao || i.sku) + ' (R$ ' + S(i.preco_unitario) + ' cada)') : [];\nconst p = c.pedido_atual;\nconst pedido_ativo = p && p.id ? { pedido_id: p.id, numero: S(p.numero), etapa: S(p.etapa), arte_status: S(p.arte_status), data_prevista: p.previsao_entrega, metodo_entrega: S(p.entrega), em_producao: S(p.etapa) === 'producao' } : null;\nconst agora = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });\nconst { cerebro, ...resto } = c;\nreturn [{ json: { ...e, contexto: { ...resto, ultimas_mensagens: ultimas, resumo: S(c.conversa && c.conversa.resumo_anterior), agora: agora, etapa: { conversa: ultimas.length ? 'em andamento' : 'nova', pedido: pedido_ativo ? pedido_ativo.numero + ' (' + pedido_ativo.etapa + ')' : null }, dados_coletados: itens.length ? { itens_do_orcamento_aberto: itens } : {}, orcamento_aberto: orcamento_aberto, pedido_ativo: pedido_ativo } } }];"
+        "jsCode": "const e = $input.first().json || {};\nconst c = e.contexto || {};\nconst S = (v) => (v === undefined || v === null ? '' : String(v));\nconst ROTULO = { image: '[imagem recebida]', audio: '[áudio recebido]', document: '[documento recebido]', video: '[vídeo recebido]' };\nlet hist = (Array.isArray(c.historico) ? c.historico : []).filter((m) => m && (S(m.texto).trim() || ROTULO[m.tipo]));\nwhile (hist.length && hist[hist.length - 1].direcao === 'in') hist = hist.slice(0, -1);\nconst ultimas = hist.slice(-20).map((m) => ({ quem: m.direcao === 'in' ? 'cliente' : 'voce', texto: (m.responde_a ? '[respondendo a: \"' + S(m.responde_a.texto).slice(0, 300) + '\"] ' : '') + (S(m.texto).trim() ? ((m.tipo && m.tipo !== 'text' && !/^\\[/.test(S(m.texto).trim()) ? '[' + m.tipo + '] ' : '') + S(m.texto).slice(0, 600)) : ROTULO[m.tipo]) }));\nconst o = c.orcamento_atual;\nconst aberto = !!(o && ['rascunho', 'enviado', 'aceito'].includes(S(o.status)) && (!o.validade_ate || new Date(o.validade_ate) > new Date()));\nconst orcamento_aberto = aberto ? { numero: S(o.numero), orcamento_id: o.id, status: S(o.status), total: o.total, data_prevista: o.data_prevista, validade: o.validade_ate, pdf_enviado: !!o.pdf_enviado, link_pagamento_valido: false } : null;\nconst itens = aberto && Array.isArray(o.itens) ? o.itens.map((i) => S(i.quantidade) + ' un. ' + S(i.descricao || i.especificacao || i.sku) + ' (R$ ' + S(i.preco_unitario) + ' cada)') : [];\nconst p = c.pedido_atual;\nconst pedido_ativo = p && p.id ? { pedido_id: p.id, numero: S(p.numero), etapa: S(p.etapa), arte_status: S(p.arte_status), data_prevista: p.previsao_entrega, metodo_entrega: S(p.entrega), em_producao: S(p.etapa) === 'producao' } : null;\nconst agora = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });\nconst { cerebro, ...resto } = c;\nreturn [{ json: { ...e, contexto: { ...resto, ultimas_mensagens: ultimas, resumo: S(c.conversa && c.conversa.resumo_anterior), agora: agora, etapa: { conversa: ((c.memoria && c.memoria.ja_respondeu) || ultimas.some((m) => m.quem === 'voce')) ? 'em andamento' : 'nova', pedido: pedido_ativo ? pedido_ativo.numero + ' (' + pedido_ativo.etapa + ')' : null }, dados_coletados: itens.length ? { itens_do_orcamento_aberto: itens } : {}, orcamento_aberto: orcamento_aberto, pedido_ativo: pedido_ativo } } }];"
       },
       "notes": "O RPC agente_contexto devolve historico/orcamento_atual/pedido_atual; o Montar prompt le ultimas_mensagens/orcamento_aberto/pedido_ativo. Este no traduz um formato no outro (sem ele a Laura nao via a conversa)."
     },
@@ -1926,7 +1926,23 @@
       "position": [
         1010,
         300
-      ]
+      ],
+      "id": "205df698-cb80-40bb-ab7b-6a3e06f50faf"
+    },
+    {
+      "id": "dfb45aaa-097c-4dac-9974-dbe71fe79cea",
+      "name": "Regra saudação e conflitos (auditoria)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        955,
+        420
+      ],
+      "parameters": {
+        "jsCode": "// Auditoria da Laura (04/12/2026): saudação decidida pela memória do banco (caso Mayara), conflitos de regra removidos,\n// prazo urgente e crachá + cordão. Valores, prazos e preços continuam vindo só das ferramentas.\nconst it = $input.first().json || {};\nlet ctx = {};\ntry { ctx = ($('Adaptar contexto').first().json || {}).contexto || {}; } catch (e) { ctx = {}; }\nconst mem = ctx.memoria || {};\nconst S = (v) => (v === undefined || v === null ? '' : String(v));\nlet s = String(it.system || '');\nconst tira = (a, b) => { if (s.indexOf(a) >= 0) s = s.split(a).join(b); };\n\n// 1) Uma regra de saudação só (antes eram 4, todas dependentes do histórico, que falhava em rajada)\ntira('Em mensagens seguintes no mesmo dia, nunca repita saudações formais.', 'Fora da primeira resposta, siga a regra SAUDAÇÃO do contexto.');\ntira(' Se já existe mensagem sua na conversa, não diga \"Oi\" nem se apresente de novo.', ' Saudação: siga a regra SAUDAÇÃO do contexto.');\ntira('- Saudação única: se você já se apresentou nesta conversa (há mensagem sua no histórico), nunca repita \"Oi, tudo bem? Aqui é a Laura\". Vá direto ao assunto.\\n', '- Saudação: siga a regra SAUDAÇÃO do contexto.\\n');\ntira('PRIMEIRA RESPOSTA DA CONVERSA (regra do Lote Final, vale sobre qualquer regra anterior de abertura):', 'PRIMEIRA RESPOSTA DA CONVERSA (regra do Lote Final, vale sobre qualquer regra anterior de abertura; só quando a regra SAUDAÇÃO do contexto disser que é a primeira resposta):');\nlet saud = 'SAUDAÇÃO: esta é a primeira resposta da conversa: siga a regra PRIMEIRA RESPOSTA DA CONVERSA.';\nif (mem.ja_respondeu_6h && mem.cliente_cumprimentou_agora) saud = 'SAUDAÇÃO: conversa em andamento e o cliente cumprimentou de novo: devolva só um cumprimento curto (ex.: \"Bom dia!\"), sem se apresentar, e siga direto ao assunto.';\nelse if (mem.ja_respondeu_6h) saud = 'SAUDAÇÃO: conversa em andamento (sua última mensagem foi às ' + S(mem.ultima_resposta_hora) + '). NÃO cumprimente, não diga Oi, bom dia ou tudo bem e não se apresente: responda direto ao que o cliente mandou.';\nelse if (mem.ja_respondeu) saud = 'SAUDAÇÃO: o cliente voltou depois de um tempo: um cumprimento curto, sem se apresentar de novo, e retome o assunto de onde parou.';\nif (mem.ja_respondeu) tira('ÚLTIMAS MENSAGENS:\\n(primeira mensagem)', 'ÚLTIMAS MENSAGENS:\\n(conversa em andamento; as mensagens anteriores não couberam aqui)');\nconst iUlt = s.indexOf('ÚLTIMAS MENSAGENS:\\n');\nconst iFim = iUlt >= 0 ? s.indexOf('\\n\\n', iUlt) : -1;\nif (iFim > 0) s = s.slice(0, iFim) + '\\n' + saud + s.slice(iFim); else s += '\\n\\n' + saud;\n\n// 2) Conflitos comprovados com o FECHAMENTO HÍBRIDO e o Lote Extra 2\ntira('Esclareça com total segurança que a prova digital personalizada com a arte/logo dele é montada pela equipe e enviada no WhatsApp logo após a confirmação do pagamento, antes de qualquer impressão física.', 'Esclareça com segurança que a arte dele é montada pela equipe e aparece no mesmo link de pagamento para ele conferir e aprovar antes de qualquer impressão (regra FECHAMENTO HÍBRIDO).');\ntira('Avise que já está pronto para retirada na Sala 2217 do Edifício Helena Passig (Praça Sete)!', 'Avise que já está pronto: retirada na Sala 2217 do Edifício Helena Passig (Praça Sete) ou envio pelo método do pedido (pedido com envio nunca recebe aviso de retirada).');\ntira('Pedido pronto: avise a retirada na Praça Sete.', 'Pedido pronto: avise que está pronto (retirada na Praça Sete ou envio pelo método do pedido).');\n\n// 3) Prazo: o ENCERRAMENTO não encerra seco quando o problema é a data\ntira('ENCERRAMENTO: cliente recusou, disse que não consegue agora ou que o prazo não atende (\"não daria\", \"vou olhar e te falo\", \"depois eu vejo\")', 'ENCERRAMENTO: cliente recusou ou disse que não consegue agora (\"não daria\", \"vou olhar e te falo\", \"depois eu vejo\")');\ntira('Se o prazo é o problema, só nesse caso diga em uma frase que ele pode voltar quando precisar.', 'Se o prazo é o problema, siga a regra PRAZO URGENTE (nunca encerre seco).');\n\ns += `\n\nPRAZO URGENTE (auditoria 04/12, vale mais que ENCERRAMENTO e CLIENTE ENCERROU): se o cliente precisa para uma data (hoje, amanhã, dia do evento), chame buscar_produto UMA vez com a pressa no termo (ex.: \"folha A4 couchê urgente\") e ofereça primeiro a opção de produção mais rápida que a ferramenta trouxer. Se nenhuma atende a data, diga com clareza a data mais rápida que a ferramenta deu (ex.: \"pra hoje não conseguimos, o mais rápido fica pronto na quarta (09/12)\"), diga que já avisou o responsável para ver se dá pra encaixar e pergunte se essa data serve. Nunca invente prazo nem prometa encaixe; o sistema avisa o dono sozinho.\n\nCRACHÁ + CORDÃO (auditoria 04/12): se o cliente quiser os dois juntos, chame montar_orcamento UMA vez com os dois itens (cordão no lote que a ferramenta indicar) e diga o total fechado do conjunto e o valor de cada item em uma frase. Nunca diga que o cordão sai \"pelo mesmo valor\" nem deixe o cliente somar.\n`;\nit.system = s;\nreturn [{ json: it }];\n",
+        "language": "javaScript",
+        "mode": "runOnceForAllItems"
+      }
     }
   ],
   "connections": {
@@ -2416,22 +2432,33 @@
         ]
       ]
     },
-    "Regras Lote Extra 1 (proibido perder venda)": {
+    "Regra oferta do anúncio (dez26)": {
       "main": [
         [
           {
-            "node": "Regra oferta do anúncio (dez26)",
+            "node": "Ficha do que o cliente já respondeu",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Regra oferta do anúncio (dez26)": {
+    "Regras Lote Extra 1 (proibido perder venda)": {
       "main": [
         [
           {
-            "node": "Ficha do que o cliente já respondeu",
+            "node": "Regra saudação e conflitos (auditoria)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regra saudação e conflitos (auditoria)": {
+      "main": [
+        [
+          {
+            "node": "Regra oferta do anúncio (dez26)",
             "type": "main",
             "index": 0
           }

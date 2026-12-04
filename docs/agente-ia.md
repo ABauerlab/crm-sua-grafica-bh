@@ -180,7 +180,7 @@ Depois do modelo e antes do envio: troca travessão por vírgula, tira markdown 
 ### Como editar
 - **Regras e prompt:** nó "Montar prompt" do WF2 (texto fixo no código do nó, seção 12 do contexto). Editar lá e republicar. Nome do atendente: `agente_config.nome_atendente` (padrão "Bia", revise).
 - **Modelos:** `agente_config.modelo_padrao`, `modelo_forte`, `modelo_resumo` (nomes de modelos Gemini). A regra de objeção (palavras) está no nó "Escolher o modelo (regra por palavras)" do WF1.
-- **Debounce, histórico, limites por ferramenta:** `agente_config.debounce_segundos`, `historico_mensagens`, `max_ferramenta_por_rodada`, `max_chamadas_por_rodada`. Tetos de tokens em `parametros_comerciais`.
+- **Debounce, histórico, limites por ferramenta:** `agente_config.debounce_segundos`, `historico_mensagens` (20 desde 04/12/2026; o histórico sempre inclui as 4 últimas mensagens da Laura), `max_ferramenta_por_rodada`, `max_chamadas_por_rodada`. Tetos de tokens em `parametros_comerciais`.
 - **Preço por modelo (custo estimado):** `agente_config.precos_modelo`.
 - **Palavras proibidas na saída:** função `agente_saida_segura` (nova migration, nunca editar a antiga; hoje a `agente_saida_segura` envolve a `agente_saida_base`).
 - **Ligar e desligar:** `agente_config.ia_ligada` e o botão do topo do CRM. Modo humano por conversa continua sendo o botão da conversa.

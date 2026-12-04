@@ -721,5 +721,16 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!ler('supabase/functions/_shared/alertas.ts').includes("'resumo_diario'")) falhas.push('alertas.ts perdeu o resumo diário (Lote Final)')
   if (!ler('src/pages/Dashboard.tsx').includes('<Ultimas24h') || !ler('src/hooks/painel.ts').includes("rpc('painel_ultimas_24h')")) falhas.push('Painel perdeu o card Últimas 24 h (Lote Final)')
 }
+// Auditoria da Laura (04/12/2026): memória da conversa no contexto (caso Mayara), saudação pela memória e conflitos de regra
+{
+  const mAud = readFileSync(join(raiz, 'supabase/migrations/20261231000038_auditoria_laura_memoria_saudacao.sql'), 'utf8')
+  for (const marca of ["lock_timeout = '5s'", 'private.agente_historico_janela', 'private.agente_memoria', 'private.msg_cumprimento', 'private.saida_resaudacao_limpar', 'private.prazo_urgente_alertar', "'prazo_urgente'", 'saida_resaudacao_removida', 'agente_contexto_pre_aud', 'agente_saida_segura_pre_aud']) {
+    if (!mAud.includes(marca)) falhas.push(`migration da auditoria da Laura perdeu "${marca}"`)
+  }
+  for (const marca of ['Regra saudação e conflitos (auditoria)', 'c.memoria && c.memoria.ja_respondeu', 'SAUDAÇÃO: conversa em andamento', 'PRAZO URGENTE (auditoria 04/12', 'CRACHÁ + CORDÃO (auditoria 04/12)', 'oferta_anuncio']) {
+    if (!wf2.includes(marca)) falhas.push(`WF2 perdeu a regra da auditoria da Laura ("${marca}")`)
+  }
+  if (!readFileSync(join(raiz, 'supabase/tests/auditoria_laura.sql'), 'utf8').includes('Mayara')) falhas.push('teste SQL da auditoria perdeu o cenário Mayara')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
