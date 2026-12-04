@@ -72,19 +72,26 @@ Deno.serve(async (req) => {
       // A chave PÚBLICA do Mercado Pago é feita para ir ao navegador; a de acesso nunca sai daqui
       const cfg = mpConfig()
       const chave = cfg.modo ? Deno.env.get(`MP_PUBLIC_KEY_${cfg.modo === 'teste' ? 'TESTE' : 'PRODUCAO'}`) ?? null : null
-      // Prévia da arte: só as imagens leves com marca d'água, por URL assinada (o PDF original nunca passa por aqui)
-      let previa: Record<string, unknown> | undefined
-      const pv = r.previa as { versao: number; aprovada: boolean; aprovada_em: string | null; paginas: { n: number; rotulo: string; path: string }[] } | undefined
-      if (pv?.paginas?.length) {
+      // Prévia da arte: só as imagens leves com marca d'água, por URL assinada (o PDF original nunca passa por aqui).
+      // Lote Extra 2: o pedido pode ter várias artes ("previas"); "previa" continua vindo (a primeira pendente) para a tela antiga.
+      type PreviaBanco = { grupo?: number; rotulo?: string | null; versao: number; aprovada: boolean; aprovada_em: string | null; paginas: { n: number; rotulo: string; path: string }[] }
+      const assinar = async (pv: PreviaBanco | undefined) => {
+        if (!pv?.paginas?.length) return undefined
         const paginas: { n: number; rotulo: string; url: string }[] = []
         for (const p of pv.paginas) {
           const { data: sg } = await db.storage.from('arte-previas').createSignedUrl(p.path, 6 * 3600)
           if (sg?.signedUrl) paginas.push({ n: p.n, rotulo: p.rotulo, url: `${sg.signedUrl}${sg.signedUrl.includes('?') ? '&' : '?'}v=${pv.versao}` })
         }
-        if (paginas.length) previa = { versao: pv.versao, aprovada: pv.aprovada, aprovada_em: pv.aprovada_em, paginas }
+        return paginas.length ? { grupo: pv.grupo ?? 1, rotulo: pv.rotulo ?? null, versao: pv.versao, aprovada: pv.aprovada, aprovada_em: pv.aprovada_em, paginas } : undefined
       }
-      const { previa: _omitida, ...resto } = r
-      return json({ ...resto, ...(previa ? { previa } : {}), mp: { chave_publica: chave, modo: cfg.modo } })
+      const previa = await assinar(r.previa as PreviaBanco | undefined)
+      const previas = []
+      for (const pv of (Array.isArray(r.previas) ? r.previas : []) as PreviaBanco[]) {
+        const a = await assinar(pv)
+        if (a) previas.push(a)
+      }
+      const { previa: _omitida, previas: _omitidas, ...resto } = r
+      return json({ ...resto, ...(previa ? { previa } : {}), ...(previas.length ? { previas } : {}), mp: { chave_publica: chave, modo: cfg.modo } })
     }
     case 'aprovar_arte': {
       const versao = Number(b.versao)
@@ -135,6 +142,7 @@ Deno.serve(async (req) => {
         if (r.status !== 200) return json(r.corpo, r.status)
         if ((r.corpo as any).frete_gratis !== true) return json({ ok: false, erro: 'sem_frete_gratis', mensagem: 'Este CEP não tem entrega grátis.' }, 409)
         endereco = (r.corpo as any).endereco ?? {}
+        nome = 'entrega gratis' // Lote Extra 2: o banco grava a entrega do pedido como motoboy (entrega grátis), não como retirada
       }
       return rpc('checkout_definir_frete', { p_token: token, p_valor: valor, p_nome: nome, p_prazo_dias: prazo, p_cep: cep, p_endereco: endereco }, true)
     }

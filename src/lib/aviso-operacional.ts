@@ -8,10 +8,12 @@ export const limparVariavel = (t: string) => t.replace(/\s*\n+\s*/g, ' ').replac
 
 export const primeiroNome = (nome: string | null | undefined) => (nome?.trim().split(/\s+/)[0]) || 'tudo bem'
 
-export function textoPedidoPronto(entrega: 'retirada' | 'uber' | null): string {
-  return entrega === 'uber'
-    ? 'Seu pedido está pronto e embalado, e já vamos combinar a entrega por aqui.'
-    : 'Seu pedido está pronto e embalado, aguardando retirada na Rua Rio de Janeiro, 462, sala 2217, Edifício Helena Passig (Praça Sete). Me avise o melhor horário para agendarmos a retirada.'
+/** Texto do aviso de pedido pronto. Lote Extra 2: pedido com envio (Correios, aplicativo, motoboy) NUNCA cita a retirada na Praça Sete. */
+export function textoPedidoPronto(entrega: string | null): string {
+  if (entrega === 'correios') return 'Seu pedido está pronto e embalado, e já vai ser postado. Assim que sair, mandamos o código de rastreio por aqui.'
+  if (entrega === 'motoboy') return 'Seu pedido está pronto e embalado, e já vamos combinar a entrega no seu endereço por aqui.'
+  if (entrega === 'uber') return 'Seu pedido está pronto e embalado, e já vamos combinar a entrega por aqui.'
+  return 'Seu pedido está pronto e embalado, aguardando retirada na Rua Rio de Janeiro, 462, sala 2217, Edifício Helena Passig (Praça Sete). Me avise o melhor horário para agendarmos a retirada.'
 }
 
 /** Corpo que será enviado: texto livre com a janela aberta, ou o template quando fechada. */

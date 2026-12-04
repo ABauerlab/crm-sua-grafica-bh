@@ -1,4 +1,4 @@
-export type OrderStage = 'novo' | 'cotando' | 'arte_sem_pagamento' | 'aguardando_pagamento' | 'pago' | 'arte' | 'prova' | 'producao' | 'pronto' | 'entregue' | 'recompra' | 'perdido'
+export type OrderStage = 'novo' | 'cotando' | 'arte_sem_pagamento' | 'aguardando_pagamento' | 'pago' | 'arte' | 'prova' | 'producao' | 'pronto' | 'pronto_envio' | 'entregue' | 'recompra' | 'perdido'
 export type PaymentStatus = 'pendente' | 'aprovado' | 'recusado' | 'expirado' | 'estornado'
 export type ArtStatus = 'aguardando' | 'em_criacao' | 'enviada' | 'aprovada' | 'ajuste'
 
@@ -22,11 +22,30 @@ export const ORDER_STAGES: StageInfo[] = [
   { value: 'arte', short: 'Arte', label: 'Arte', bar: 'bg-brand-magenta', chip: 'bg-brand-magenta/10 text-ink' },
   { value: 'prova', short: 'Prova', label: 'Prova', bar: 'bg-[#FF8A00]', chip: 'bg-[#FF8A00]/20 text-ink' },
   { value: 'producao', short: 'Produção', label: 'Produção', bar: 'bg-ink', chip: 'bg-ink/10 text-ink' },
-  { value: 'pronto', short: 'Pronto', label: 'Pronto', bar: 'bg-brand-green', chip: 'bg-brand-green/15 text-ink' },
+  { value: 'pronto', short: 'Pronto p/ Retirada', label: 'Pronto p/ Retirada', bar: 'bg-brand-green', chip: 'bg-brand-green/15 text-ink' },
+  // Lote Extra 2: pedido com frete pago (Correios, aplicativo ou motoboy) vai sozinho para cá quando fica pronto. Nunca recebe aviso de retirada.
+  { value: 'pronto_envio', short: 'Pronto p/ Envio', label: 'Pronto p/ Envio', bar: 'bg-brand-magenta', chip: 'bg-brand-magenta/15 text-ink' },
   { value: 'entregue', short: 'Entregue', label: 'Entregue', bar: 'bg-brand-green', chip: 'bg-brand-green/10 text-brand-green' },
   { value: 'recompra', short: 'Recompra', label: 'Recompra', bar: 'bg-brand-red', chip: 'bg-brand-red/10 text-brand-red' },
   { value: 'perdido', short: 'Perdido', label: 'Perdido', bar: 'bg-ink/60', chip: 'bg-ink/10 text-ink' },
 ]
+
+/** Lote Extra 2: retirada no balcão (Praça Sete), Correios (frete pago), aplicativo (Uber/99, combinado) ou motoboy (entrega grátis nos bairros centrais). */
+export type MetodoEntrega = 'retirada' | 'uber' | 'correios' | 'motoboy'
+
+/** Pedido que sai por envio (não é retirada): vai para "Pronto p/ Envio" e nunca recebe aviso de retirada. */
+export const pedidoComEnvio = (o: Pick<Order, 'delivery_method'>) => !!o.delivery_method && o.delivery_method !== 'retirada'
+
+/** Etiqueta da entrega: "FRETE PAGO · SEDEX", "ENTREGA · MOTOBOY", "ENTREGA · APLICATIVO" ou "RETIRADA PRAÇA SETE". */
+export function etiquetaEntrega(o: Pick<Order, 'delivery_method'> & { delivery_service?: string | null }): { texto: string; envio: boolean; pago: boolean } {
+  const srv = (o.delivery_service ?? '').trim()
+  switch (o.delivery_method) {
+    case 'correios': return { texto: `FRETE PAGO · ${(srv && srv !== 'Correios' ? srv : 'CORREIOS').toUpperCase()}`, envio: true, pago: true }
+    case 'motoboy': return { texto: 'ENTREGA · MOTOBOY', envio: true, pago: false }
+    case 'uber': return { texto: 'ENTREGA · APLICATIVO', envio: true, pago: false }
+    default: return { texto: 'RETIRADA PRAÇA SETE', envio: false, pago: false }
+  }
+}
 
 export const stageInfo = (s: OrderStage) => ORDER_STAGES.find((x) => x.value === s) ?? ORDER_STAGES[0]
 
@@ -104,7 +123,11 @@ export interface Order {
   lead_days: number | null
   due_date_manual: boolean
   teste: boolean
-  delivery_method: 'retirada' | 'uber' | null
+  delivery_method: MetodoEntrega | null
+  /** Serviço pago ou combinado (SEDEX, PAC, Motoboy...). Lote Extra 2. */
+  delivery_service?: string | null
+  /** item | orcamento | checkout | manual | padrao */
+  delivery_origem?: string | null
   delivery_address: string | null
   delivery_fee: number | null
   delivery_tracking: string | null
@@ -214,6 +237,7 @@ export const DEFAULT_KANBAN: KanbanSettings = {
     prova: 24,
     producao: 72,
     pronto: 48,
+    pronto_envio: 48,
     entregue: 0,
     recompra: 0,
     perdido: 0,
