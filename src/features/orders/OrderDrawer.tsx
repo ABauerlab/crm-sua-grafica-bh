@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { SkuBadge } from '@/components/SkuBadge'
 import { StatusPedido } from './StatusPedido'
+import { DadosEnvio, EntregaBadge } from './Entrega'
+import { VincularSku } from './VincularSku'
 import { ExcluirPedido } from './ExcluirPedido'
 import { ArtEtapas } from './ArtEtapas'
 import { ArtePreviaCheckout, podeSubirArte } from './ArtePreviaCheckout'
@@ -38,7 +40,7 @@ import { invokeFunction } from '@/lib/api'
 import { useAuth } from '@/auth/AuthProvider'
 import { contactLabel, formatPhone } from '@/lib/format'
 import { formatBRL, formatPct, parseMoney } from '@/lib/money'
-import { ART_LABELS, blockReason, formatDuration, hoursInStage, ORDER_STAGES, metodoValido, PAYMENT_LABELS, stageInfo, type ArtStatus, type OrderCard, type OrderItem, type OrderStage, type PaymentStatus, origemPedidoLabel, pedidoEcommerce } from '@/lib/orders'
+import { ART_LABELS, blockReason, formatDuration, hoursInStage, ORDER_STAGES, metodoValido, PAYMENT_LABELS, stageInfo, type ArtStatus, type OrderCard, type OrderItem, type OrderStage, type PaymentStatus, type MetodoEntrega, origemPedidoLabel, pedidoComEnvio, pedidoEcommerce } from '@/lib/orders'
 import { ProductPicker } from '@/features/catalog/KitsTab'
 import { OrcamentosTab } from '@/features/orders/OrcamentosTab'
 import { SituacaoOrcamento } from '@/features/orders/SituacaoOrcamento'
@@ -183,6 +185,8 @@ const ERRO_PRECISA_CONFIRMAR = 'PRECISA_CONFIRMAR_PRECO'
 
 function ItemsTab({ order }: { order: OrderCard }) {
   const toast = useToast()
+  const { profile } = useAuth()
+  const dono = profile?.role === 'admin'
   const invalidate = useInvalidateOrders()
   const update = useUpdateOrder()
   const criarLink = useCriarLink()
@@ -348,7 +352,7 @@ function ItemsTab({ order }: { order: OrderCard }) {
       ) : (
         <ul className="space-y-2">
           {(items ?? []).map((it) => (
-            <ItemRow key={it.id} item={it} unidades={unidades?.[it.id]} below={belowFloor(it)} floor={unitFloor(it.unit_cost, rules)} onRemove={() => removeItem.mutate(it.id)}
+            <ItemRow key={it.id} item={it} orderId={order.id} dono={dono} descontoPct={order.discount_pct} deducaoPct={order.tax_pct + order.payment_fee_pct} unidades={unidades?.[it.id]} below={belowFloor(it)} floor={unitFloor(it.unit_cost, rules)} onRemove={() => removeItem.mutate(it.id)}
               onSave={(patch) => {
                 // confirmação do dono entre o piso duro e o piso já tem motivo e registro próprios (definir_preco_item_pedido)
                 if (patch.confirmar) return void saveItem.mutate({ ...it, ...patch })
@@ -441,11 +445,16 @@ function ItemsTab({ order }: { order: OrderCard }) {
 
 type SimulacaoPreco = { ok: boolean; faixa: 'ok' | 'entre_pisos' | 'abaixo_piso_duro'; lucro_liquido: number; piso: number; piso_duro: number; total_linha: number; requer_confirmacao: boolean }
 
-function ItemRow({ item, unidades, below, floor, onSave, onRemove }: { item: OrderItem; unidades?: number; below: boolean; floor: number; onSave: (p: Partial<OrderItem> & { confirmar?: boolean; motivo?: string }) => void; onRemove: () => void }) {
+function ItemRow({ item, orderId, dono, descontoPct, deducaoPct, unidades, below, floor, onSave, onRemove }: { item: OrderItem; orderId: string; dono: boolean; descontoPct: number; deducaoPct: number; unidades?: number; below: boolean; floor: number; onSave: (p: Partial<OrderItem> & { confirmar?: boolean; motivo?: string }) => void; onRemove: () => void }) {
   const [v, setV] = useState({ description: item.description, qty: String(item.qty), cost: String(item.unit_cost), price: String(item.unit_price) })
   const [confirma, setConfirma] = useState(false)
   const [motivo, setMotivo] = useState('')
   const preco = parseMoney(v.price)
+  // Lote Extra 2: margem e lucro recalculados na hora enquanto o dono digita custo e venda (o banco confere ao salvar)
+  const qtdViva = Math.max(1, Math.floor(Number(v.qty) || 1))
+  const totalVivo = preco * qtdViva
+  const lucroVivo = totalVivo * (1 - descontoPct / 100) * (1 - deducaoPct / 100) - parseMoney(v.cost) * qtdViva
+  const margemViva = totalVivo > 0 ? (lucroVivo / totalVivo) * 100 : 0
   const mudouPreco = Math.abs(preco - item.unit_price) > 0.0001
   const dirty = v.description !== item.description || Number(v.qty) !== item.qty || parseMoney(v.cost) !== item.unit_cost || mudouPreco
   // lucro líquido e faixa do preço digitado, calculados pelo banco (piso duro bloqueia; entre o piso duro e o piso pede confirmação do dono)
@@ -465,7 +474,7 @@ function ItemRow({ item, unidades, below, floor, onSave, onRemove }: { item: Ord
   const podeSalvar = !bloqueado && (!precisaConfirmar || (confirma && motivo.trim().length >= 3))
   return (
     <li className={cn('rounded-md border p-2.5', (below || bloqueado) && 'border-brand-red')}>
-      <div className="mb-2 flex items-center gap-2">{item.fora_catalogo ? <span className="text-xs font-bold text-muted-foreground">Item manual (fora do catálogo)</span> : <SkuBadge sku={item.code} />}{!item.code && !item.fora_catalogo && <span className="text-xs text-brand-red">Informe o SKU antes de mandar para Produção.</span>}</div>
+      <div className="mb-2 flex flex-wrap items-center gap-2">{item.fora_catalogo ? <span className="text-xs font-bold text-muted-foreground">Item manual (fora do catálogo)</span> : <SkuBadge sku={item.code} />}{!item.code && !item.fora_catalogo && <span className="text-xs text-brand-red">Informe o SKU antes de mandar para Produção.</span>}{dono && (item.fora_catalogo || !item.code) && <span className="ml-auto"><VincularSku itemId={item.id} orderId={orderId} precoAtual={item.unit_price} /></span>}</div>
       <div className="grid grid-cols-6 gap-2">
         <label className="col-span-4 space-y-1 text-xs font-medium text-muted-foreground">
           Descrição
@@ -477,13 +486,18 @@ function ItemRow({ item, unidades, below, floor, onSave, onRemove }: { item: Ord
         </label>
         <label className="col-span-3 space-y-1 text-xs font-medium text-muted-foreground">
           Custo unitário (R$)
-          <Input inputMode="decimal" className="text-foreground" value={v.cost} onChange={(e) => setV({ ...v, cost: e.target.value })} />
+          <Input inputMode="decimal" className="text-foreground" disabled={!dono} title={dono ? undefined : 'Só o dono edita custo e preço'} value={v.cost} onChange={(e) => setV({ ...v, cost: e.target.value })} />
         </label>
         <label className="col-span-3 space-y-1 text-xs font-medium text-muted-foreground">
           Preço unitário (R$)
-          <Input inputMode="decimal" className={cn('text-foreground', (below || bloqueado) && 'border-brand-red')} value={v.price} onChange={(e) => { setV({ ...v, price: e.target.value }); setConfirma(false) }} />
+          <Input inputMode="decimal" disabled={!dono} title={dono ? undefined : 'Só o dono edita custo e preço'} className={cn('text-foreground', (below || bloqueado) && 'border-brand-red')} value={v.price} onChange={(e) => { setV({ ...v, price: e.target.value }); setConfirma(false) }} />
         </label>
       </div>
+      {dono && (
+        <p className={cn('mt-1.5 text-xs tabular', lucroVivo < 0 ? 'font-bold text-brand-red' : 'text-muted-foreground')} data-margem-viva aria-live="polite">
+          Ao vivo: linha {formatBRL(totalVivo)} · lucro líquido {formatBRL(lucroVivo)} · margem {formatPct(margemViva)}
+        </p>
+      )}
       {mudouPreco && (
         <div className="mt-2 space-y-1.5 rounded-md bg-secondary p-2 text-xs" aria-live="polite">
           {simulacao.isFetching && <p className="text-muted-foreground">Calculando o lucro líquido...</p>}
@@ -834,51 +848,60 @@ function ArtTab({ order }: { order: OrderCard }) {
 /* ---------- Entrega ---------- */
 function DeliveryTab({ order }: { order: OrderCard }) {
   const toast = useToast()
+  const qc = useQueryClient()
   const update = useUpdateOrder()
   const [f, setF] = useState({
     supplier: order.supplier_order_no ?? '',
-    method: order.delivery_method ?? '',
+    method: order.delivery_method ?? 'retirada',
+    service: order.delivery_service ?? '',
     address: order.delivery_address ?? '',
-    fee: order.delivery_fee != null ? String(order.delivery_fee) : '',
     tracking: order.delivery_tracking ?? '',
   })
+  const envio = f.method !== 'retirada'
+  const salvar = useMutation({
+    mutationFn: async () => {
+      // Lote Extra 2: a entrega é gravada pelo banco (pedido_definir_entrega), que sincroniza a etapa Pronto p/ Envio
+      // e registra no histórico. O frete NUNCA é digitado aqui: ele é um item do pedido e já está no total.
+      const { data, error } = await supabase.rpc('pedido_definir_entrega', {
+        p_order: order.id,
+        p_metodo: f.method,
+        p_servico: envio ? f.service.trim() : '',
+        p_endereco: envio ? f.address.trim() : null,
+        p_rastreio: f.tracking.trim(),
+      })
+      if (error) throw new Error(error.message)
+      const r = data as { ok?: boolean; mensagem?: string }
+      if (r?.ok === false) throw new Error(r.mensagem ?? 'Não foi possível salvar a entrega.')
+      if ((f.supplier.trim() || null) !== (order.supplier_order_no ?? null)) {
+        await update.mutateAsync({ id: order.id, patch: { supplier_order_no: f.supplier.trim() || null } })
+      }
+    },
+    onSuccess: () => { toast('ok', 'Entrega salva.'); void qc.invalidateQueries({ queryKey: ['orders'] }) },
+    onError: (err: Error) => toast('error', err.message),
+  })
   return (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault()
-        update.mutate(
-          {
-            id: order.id,
-            patch: {
-              supplier_order_no: f.supplier.trim() || null,
-              delivery_method: (f.method || null) as OrderCard['delivery_method'],
-              delivery_address: f.address.trim() || null,
-              delivery_fee: f.fee ? parseMoney(f.fee) : null,
-              delivery_tracking: f.tracking.trim() || null,
-            },
-          },
-          { onSuccess: () => toast('ok', 'Entrega salva.'), onError: (err) => toast('error', err.message) },
-        )
-      }}
-    >
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); salvar.mutate() }}>
       <div className="sm:col-span-2"><StatusPedido order={order} /></div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nº do pedido no fornecedor"><Input value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })} /></Field>
         <PrazoCombinado order={order} />
         <Field label="Forma de entrega">
-          <Select value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>
-            <option value="">Não definida</option>
-            <option value="retirada">Retirada no escritório (Praça Sete)</option>
-            <option value="uber">Uber Entrega (frete por conta do cliente)</option>
+          <Select value={f.method} onChange={(e) => setF({ ...f, method: e.target.value as MetodoEntrega })}>
+            <option value="retirada">Retirada no balcão (Praça Sete)</option>
+            <option value="correios">Correios / transportadora (frete pago)</option>
+            <option value="motoboy">Motoboy (entrega grátis na região central)</option>
+            <option value="uber">Aplicativo (frete por conta do cliente)</option>
           </Select>
         </Field>
-        <Field label="Frete pago pelo cliente (R$)"><Input inputMode="decimal" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} disabled={f.method !== 'uber'} /></Field>
+        <Field label="Frete no pedido" hint="O frete é um item do pedido e já está no total. Para mudar o valor, edite o item na aba Itens.">
+          <p className="flex h-10 items-center rounded-md border bg-secondary/40 px-3 text-sm font-semibold tabular">{order.delivery_fee ? formatBRL(order.delivery_fee) : 'Sem frete cobrado'}</p>
+        </Field>
+        {envio && <Field label="Serviço" hint="Ex.: SEDEX, PAC, Jadlog, Motoboy"><Input value={f.service} maxLength={60} onChange={(e) => setF({ ...f, service: e.target.value })} /></Field>}
       </div>
-      {f.method === 'uber' && <Field label="Endereço de entrega"><Textarea rows={2} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>}
-      <Field label="Código ou link de rastreio"><Input value={f.tracking} onChange={(e) => setF({ ...f, tracking: e.target.value })} placeholder="https://..." /></Field>
+      {envio && <Field label="Endereço completo + CEP" hint="Deixe em branco para usar o endereço do cadastro do cliente."><Textarea rows={2} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>}
+      <Field label="Código ou link de rastreio"><Input value={f.tracking} onChange={(e) => setF({ ...f, tracking: e.target.value })} placeholder="BR123456789 ou https://..." /></Field>
       <p className="text-sm text-muted-foreground">Entregue em: <strong>{dt(order.delivered_at)}</strong> (preenchido ao mover o pedido para Entregue)</p>
-      <Button type="submit" disabled={update.isPending}>{update.isPending ? 'Salvando…' : 'Salvar entrega'}</Button>
+      <Button type="submit" disabled={salvar.isPending}>{salvar.isPending ? 'Salvando…' : 'Salvar entrega'}</Button>
     </form>
   )
 }
@@ -1003,6 +1026,10 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string; onC
         <div className="space-y-3 p-4"><Skeleton className="h-8 w-1/2" /><Skeleton className="h-48 w-full" /></div>
       ) : (
         <>
+        <div className="space-y-2 px-4 pt-3" aria-label="Entrega do pedido">
+          <EntregaBadge order={order} grande />
+          {pedidoComEnvio(order) && <DadosEnvio order={order} />}
+        </div>
         <SituacaoOrcamento order={order} />
         <div className="px-4 pt-2 empty:hidden"><NotaFiscalAviso order={order} /></div>
         {podeSubirArte(order) && (
