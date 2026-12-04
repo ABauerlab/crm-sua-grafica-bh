@@ -40,8 +40,17 @@ function checkout(estado, extra = {}) {
   }
 }
 
+const VARIAS = {
+  previas: [
+    { grupo: 1, rotulo: 'Cartão de visita', versao: 1, aprovada: true, aprovada_em: '2026-12-04T13:10:00Z', paginas: [{ n: 1, rotulo: 'Frente', url: svg('SUA MARCA', '#1d3557') }, { n: 2, rotulo: 'Verso', url: svg('Paulo Moreira', '#e63946') }] },
+    { grupo: 2, rotulo: 'Panfleto A5', versao: 3, aprovada: false, aprovada_em: null, paginas: [{ n: 1, rotulo: 'Frente', url: svg('PROMOÇÃO', '#2a9d8f') }] },
+  ],
+  previa: { grupo: 2, rotulo: 'Panfleto A5', versao: 3, aprovada: false, aprovada_em: null, paginas: [{ n: 1, rotulo: 'Frente', url: svg('PROMOÇÃO', '#2a9d8f') }] },
+  artes_pendentes: 1,
+}
+
 async function main() {
-  const srv = spawn('npx', ['next', 'start', '-p', String(PORTA)], { cwd: path.join(raiz, 'ecommerce'), stdio: 'ignore', env: { ...process.env, NODE_ENV: 'production' } })
+  const srv = spawn('npx', ['next', 'start', '-p', String(PORTA)], { cwd: path.join(raiz, 'ecommerce'), stdio: 'ignore', detached: true, env: { ...process.env, NODE_ENV: 'production' } })
   try {
     for (let i = 0; i < 60; i++) { try { const r = await fetch(`http://localhost:${PORTA}/pagar/${TOKEN}`); if (r.ok) break } catch {} await new Promise((r) => setTimeout(r, 500)) }
     const browser = await chromium.launch()
@@ -50,13 +59,16 @@ async function main() {
       { nome: 'pagar-celular-pix.png', vw: 390, vh: 844, estado: 'aberto', gerarPix: true },
       { nome: 'pagar-celular-sucesso.png', vw: 390, vh: 844, estado: 'pago' },
       { nome: 'pagar-desktop.png', vw: 1366, vh: 900, estado: 'aberto' },
+      // Lote Extra 2: várias artes no mesmo link, cada uma aprovada separada (a primeira já aprovada)
+      { nome: 'lote-extra2/pagar-varias-artes-celular.png', vw: 390, vh: 844, estado: 'aberto', varias: true },
+      { nome: 'lote-extra2/pagar-varias-artes-desktop.png', vw: 1366, vh: 900, estado: 'aberto', varias: true },
     ]
     let falhou = false
     for (const k of casos) {
       const page = await browser.newPage({ viewport: { width: k.vw, height: k.vh }, deviceScaleFactor: 2 })
       await page.route('**/api/v1/pagar/dados', async (route) => {
         const b = JSON.parse(route.request().postData() || '{}')
-        if (b.acao === 'carregar') return route.fulfill({ json: checkout(k.estado, k.estado === 'pago' ? { previa: undefined } : {}) })
+        if (b.acao === 'carregar') return route.fulfill({ json: checkout(k.estado, k.estado === 'pago' ? { previa: undefined } : k.varias ? VARIAS : {}) })
         if (b.acao === 'status') return route.fulfill({ json: { ok: true, pago: false } })
         return route.fulfill({ json: { ok: true } })
       })
@@ -73,7 +85,8 @@ async function main() {
     await browser.close()
     if (falhou) process.exitCode = 1
   } finally {
-    srv.kill()
+    // mata o grupo inteiro (npx + next-server); senão um servidor velho fica na porta e serve o build antigo
+    try { process.kill(-srv.pid) } catch { srv.kill() }
   }
 }
-main().catch((e) => { console.error(e); process.exit(1) })
+main().catch((e) => { console.error(e); process.exitCode = 1 })

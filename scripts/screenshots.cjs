@@ -173,7 +173,7 @@ async function login(ctx) {
   await ctx.addInitScript((s) => localStorage.setItem('sb-localhost-auth-token', JSON.stringify(s)), session)
 }
 
-module.exports = { mock, login, BASE }
+module.exports = { mock, login, BASE, orders, fins }
 
 if (require.main === module) (async () => {
   const browser = await chromium.launch()

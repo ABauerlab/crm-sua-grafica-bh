@@ -362,6 +362,56 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   const nt = readFileSync(join(raiz, 'src/features/notifications/NotificationsTab.tsx'), 'utf8')
   if (!st.includes('cliente_chamou_joao') || !nt.includes('cliente_chamou_joao')) falhas.push('preferências de aviso precisam do tipo cliente_chamou_joao')
 }
+// Lote Extra 2 (04/12/2026): frete pago no pedido + Pronto p/ Envio, várias artes no /pagar e pedido manual rápido
+{
+  const lx = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const mx = lx('supabase/migrations/20261231000034_lote_extra2_frete_artes_manual.sql')
+  for (const marca of ['lock_timeout', 'pedido_entrega_sincronizar', 'frete_servico_da_descricao', 'pedido_endereco_envio', "'pronto_envio'", 'orders_a_pronto_rota',
+    'pedido_definir_entrega', 'lx2_envio', 'lx2_pulado', 'pedido_com_envio', 'arte_previas_ativas', 'arte_previa_publicar_grupo', 'arte_previa_remover', 'arte_previa_rotular',
+    'todas_aprovadas', 'pedido_item_valores_log', 'order_items_valores_guarda', 'lx2_valor_zero', 'pedido_manual_rapido', 'pedido_item_vincular_sku', 'pedido_item_editar_valores']) {
+    if (!mx.includes(marca)) falhas.push(`migration do Lote Extra 2 perdeu "${marca}"`)
+  }
+  // migration aditiva: nada de drop table/column
+  if (/drop\s+(table|column)/i.test(mx)) falhas.push('migration do Lote Extra 2 precisa ser aditiva (sem drop table/column)')
+  if (!existsSync(join(raiz, 'supabase/tests/lote_extra2.sql')) || !lx('supabase/tests/lote_extra2.sql').trimEnd().endsWith('rollback;')) falhas.push('supabase/tests/lote_extra2.sql precisa existir e terminar em rollback')
+  // etapa nova no front, logo depois de Pronto p/ Retirada
+  const ord = lx('src/lib/orders.ts')
+  if (!ord.includes("value: 'pronto_envio'") || !ord.includes('Pronto p/ Envio') || !ord.includes('Pronto p/ Retirada')) falhas.push('ORDER_STAGES precisa de Pronto p/ Retirada e Pronto p/ Envio')
+  if (!ord.includes('FRETE PAGO · ') || !ord.includes('RETIRADA PRAÇA SETE')) falhas.push('etiquetaEntrega precisa de FRETE PAGO · ... e RETIRADA PRAÇA SETE')
+  if (!lx('src/lib/kanban.ts').includes("'pronto', 'pronto_envio'")) falhas.push('ETAPAS_PRODUCAO precisa de pronto_envio depois de pronto')
+  const ent = lx('src/features/orders/Entrega.tsx')
+  for (const p of ['export function EntregaBadge', 'export function DadosEnvio', 'Copiar endereço completo', 'navigator.clipboard.writeText', "rpc('pedido_definir_entrega'", 'Código de rastreio', 'Destinatário', 'Valor do frete']) {
+    if (!ent.includes(p)) falhas.push(`Entrega.tsx perdeu ${p}`)
+  }
+  if (!lx('src/features/orders/OrderCardView.tsx').includes('<EntregaBadge')) falhas.push('card do Kanban sem a etiqueta de entrega')
+  const ordp = lx('src/pages/Orders.tsx')
+  if (!ordp.includes('<EntregaBadge') || !ordp.includes("v: 'envio'") || !ordp.includes('<DadosEnvio')) falhas.push('/pedidos precisa da etiqueta, da aba Pronto p/ Envio e dos Dados para Envio')
+  if (/delivery_method === 'uber' \? 'Entrega'/.test(ordp)) falhas.push('/pedidos ainda trata só uber como entrega')
+  const dr = lx('src/features/orders/OrderDrawer.tsx')
+  if (!dr.includes('<EntregaBadge order={order} grande />') || !dr.includes('<DadosEnvio order={order} />')) falhas.push('topo do OrderDrawer sem etiqueta e Dados para Envio')
+  if (!dr.includes('<VincularSku') || !dr.includes('data-margem-viva')) falhas.push('aba Itens sem Vincular SKU e margem ao vivo')
+  if (!lx('src/features/orders/StatusPedido.tsx').includes('!pedidoComEnvio(order)')) falhas.push('StatusPedido: botão Pronto (retirada) não pode aparecer para pedido com envio')
+  const aviso = lx('src/lib/aviso-operacional.ts')
+  const corpoPronto = aviso.slice(aviso.indexOf('export function textoPedidoPronto'))
+  if (!/correios/.test(corpoPronto) || !corpoPronto.includes('rastreio')) falhas.push('textoPedidoPronto precisa de texto próprio para Correios (rastreio)')
+  // pedido rápido sem SKU só pelo banco; o caminho com catálogo segue obrigatório (Lote 1)
+  const ho = lx('src/hooks/orders.ts')
+  if (!ho.includes("rpc('pedido_manual_rapido'") || !ho.includes('Escolha o produto do pedido no catálogo.')) falhas.push('useCreateOrder precisa do ramo rápido e manter o produto obrigatório no caminho normal')
+  for (const f of ['src/pages/Kanban.tsx', 'src/features/inbox/ContactPanel.tsx']) if (!lx(f).includes('<PedidoRapidoCampos')) falhas.push(`${f} sem o pedido rápido`)
+  // várias artes: CRM, Edge Function e /pagar
+  const ap = lx('src/features/orders/ArtePreviaCheckout.tsx')
+  for (const p of ["rpc('arte_previa_publicar_grupo'", "rpc('arte_previa_remover'", "rpc('arte_previa_rotular'", 'Adicionar outra arte', 'Substituir']) if (!ap.includes(p)) falhas.push(`ArtePreviaCheckout perdeu ${p}`)
+  const cd = lx('supabase/functions/checkout-dados/index.ts')
+  if (!cd.includes('previas') || !cd.includes("createSignedUrl(p.path")) falhas.push('checkout-dados precisa assinar todas as artes (previas)')
+  if (!lx('ecommerce/lib/pagar.ts').includes('export const artesDoPedido')) falhas.push('loja: artesDoPedido (compatível com previa única)')
+  if (!checkoutCli.includes('artesDoPedido(c).map') && !checkoutCli.includes('artesDoPedido(c)')) falhas.push('/pagar precisa desenhar todas as artes')
+  const pa = lx('ecommerce/components/pagar/PreviaArte.tsx')
+  if (!pa.includes('todas_aprovadas') || !pa.includes('Arte {indice.atual} de {indice.total}')) falhas.push('PreviaArte precisa de "Arte X de Y" e esperar todas aprovadas para ir ao pagamento')
+  // preservação: Pix direto, janela, trava do preço manual no /pagar, marca d'água
+  if (!lx('src/features/inbox/ChatPanel.tsx').includes('<PixDiretoAcoes')) falhas.push('Lote Extra 2 quebrou o Pix direto')
+  if (!lx('src/features/orders/OrderCardView.tsx').includes('<JanelaBadge')) falhas.push('Lote Extra 2 quebrou o badge de janela')
+  if (!checkoutCli.includes('preco_travado')) falhas.push('Lote Extra 2 quebrou a trava de preço manual no /pagar')
+}
 // Deploy de Edge Functions pelo CI: _shared alterado publica quem importa (direta ou indiretamente)
 {
   const { funcoesParaPublicar } = await import('./funcoes-alteradas.ts')
