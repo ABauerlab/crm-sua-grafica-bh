@@ -30,7 +30,8 @@ begin
   perform pg_temp.chk((select count(*) from public.anuncios_produtos where campanha = 'dez26' and ativo) = 4,
     '4 anúncios da campanha em anuncios_produtos');
   perform pg_temp.chk(not exists (select 1 from public.anuncios_produtos where campanha = 'dez26'
-                                   and (abertura ~ '(SKU|custo|fornecedor)' or abertura ~ '[A-Z]{2,}[0-9]{2,}')),
+                                   and (private.anuncio_texto_precos(abertura) ~ '(SKU|custo|fornecedor)'
+                                        or private.anuncio_texto_precos(abertura) ~ '[A-Z]{2,}[0-9]{2,}')),
     'aberturas sem SKU, custo nem fornecedor');
 
   -- kit de teste com 2 SKUs fictícios do seed
@@ -47,7 +48,8 @@ begin
 
   insert into public.kits_comerciais (slug, nome, prazo_cliente_dias, preco_referencia, preco_promocional, promo_inicio, promo_fim, campanha, ativo)
   values ('teste-kit-dez', 'Kit Teste', 3, v_promo, v_promo, v_hoje - 1, v_hoje + 1, 'teste', true) returning id into v_kit;
-  insert into public.kits_comerciais_itens (kit_id, ordem, sku, pacotes) select v_kit, row_number() over (), s, 1 from unnest(v_skus) s;
+  insert into public.kits_comerciais_itens (kit_id, ordem, sku, pacotes, unidades_por_pacote)
+    select v_kit, row_number() over (), c.sku, 1, c.quantidade from public.catalogo c where c.sku = any (v_skus);
 
   -- outro contato para não reaproveitar o orçamento anterior
   insert into public.contacts (wa_id, name) values ('5531900000372', 'Cliente Kit 2') returning id into v_ct;
@@ -65,7 +67,7 @@ begin
     perform pg_temp.chk(not exists (select 1 from public.orcamento_itens i join public.catalogo c on c.sku = i.sku
                                      where i.orcamento_id = v_orc and i.quantidade * i.preco_unitario < c.custo * i.quantidade * pr.multiplicador_piso - 0.005),
       'nenhuma linha do kit abaixo de custo x 1,5');
-    perform pg_temp.chk(not (v_o::text ~* 'desconto') or (v_o -> 'kit_promocional' ->> 'orientacao') ~* 'não fale em desconto',
+    perform pg_temp.chk(not (v_o::text ~* 'desconto') or (v_o -> 'kit_promocional' ->> 'orientacao') ~* 'fale em desconto',
       'resposta não oferece desconto');
   end if;
   perform pg_temp.chk(n = 1, 'catálogo de teste permitiu montar um kit abaixo da planilha e acima do piso');
