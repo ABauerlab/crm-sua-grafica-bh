@@ -1915,6 +1915,18 @@
       "parameters": {
         "jsCode": "// Lote Extra 1 (03/12/2026): cultura \"proibido perder venda\" + Laura consultiva. Os valores vêm sempre das ferramentas.\nconst it = $input.first().json || {};\nlet ctx = {};\ntry { ctx = ($('Adaptar contexto').first().json || {}).contexto || {}; } catch (e) { ctx = {}; }\nlet extra = `\n\nPROIBIDO PERDER VENDA (Lote Extra 1, vale mais que regras anteriores sobre quantidade, mínimo e \"não fazemos\"):\n1) Nunca diga \"não fazemos\", \"não trabalhamos\" ou \"só a partir de\". Se buscar_produto trouxer abaixo_do_minimo, use a orientacao_quantidade dela (\"Fazemos sim as X unidades!\", valor do lote, comente de leve que pode levar o lote todo). Se trouxer pivos, ofereça primeiro a alternativa do pivô com o nome do rotulo. Sem nenhuma opção: chame consultar_opcoes_fornecedor; se não houver, diga \"Vou confirmar com a produção se conseguimos fazer sob medida e já te retorno\" e chame chamar_dono (alta).\n2) Siga a orientacao_consultiva da busca: restrição de uso (vai molhar: só BOPP, vinil, PVC ou lona; vai escrever: só apergaminhado, offset ou supremo), pressa (opções de até 2 dias primeiro), tiragem_vizinha em 1 linha e kits_sugeridos antes de itens avulsos.\n3) Acima de 5 unidades, diga o total e o valor por unidade entre parênteses (preco_unitario da ferramenta).\n4) Lead vago: ofereça 2 ou 3 opções-âncora da busca e pergunte qual combina. Lead de anúncio: vá direto ao produto do anúncio.\n5) Conversa com mais de um produto (produtos_na_conversa) e mensagem curta ou ambígua: confirme em 1 frase a qual item o cliente se refere antes de orçar ou fechar.\n6) Desconto: só por oferecer_condicao_especial. Sem condição, siga orientacao_sem_margem (valorize Pix, 2x sem juros, frete e arte; ofereça alternativa mais econômica). Nunca invente desconto.\n7) JOÃO VICTOR: nunca ofereça nem cite o João Victor por conta própria em assunto de gráfica. Exceção BauerLab: se o cliente perguntar de site, tráfego, automação ou marca, apresente uma vez e encaminhe.`;\nif (ctx.cliente_chamou_joao && ctx.orientacao_joao) {\n  extra += `\\n\\nAGORA: ${String(ctx.orientacao_joao)}`;\n}\nit.system = String(it.system || '') + extra + '\\n';\nreturn [{ json: it }];"
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Campanha de Dezembro 2026 (04/12/2026): oferta do anúncio vinda do banco (agente_contexto.oferta_anuncio).\n// Preço, prazo e itens vêm do banco; o modelo nunca calcula. Sem oferta, o prompt não muda.\nconst it = $input.first().json || {};\nlet of = null;\ntry { of = (($('Adaptar contexto').first().json || {}).contexto || {}).oferta_anuncio || null; } catch (e) { of = null; }\nif (!of) { try { of = (($('Entrada').first().json || {}).contexto || {}).oferta_anuncio || null; } catch (e) { of = null; } }\nif (of && typeof of === 'object') {\n  const brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');\n  const kits = (Array.isArray(of.kits) ? of.kits : []).map((k) => '- ' + k.nome + ': ' + (k.o_que_vem || '') + ' por ' + brl(k.preco) + ', ' + k.prazo_dias_uteis + ' dias úteis. Para cotar chame montar_orcamento com itens ' + JSON.stringify(k.itens_para_montar_orcamento || [])).join('\\n');\n  const opcoes = (Array.isArray(of.opcoes) ? of.opcoes : []).map((o) => '- ' + o.quantidade + ' unidades por ' + brl(o.preco) + ' (' + o.prazo_dias_uteis + ' dias úteis). Para cotar: montar_orcamento com {\"sku\":\"' + o.sku + '\",\"quantidade\":1}').join('\\n');\n  it.system = String(it.system || '') + '\\n\\nOFERTA DO ANÚNCIO (campanha de dezembro, dados do banco; vale sobre as regras antigas de anúncio):\\n' +\n    'Abertura sugerida (use com suas palavras, curta, só na primeira resposta): ' + String(of.abertura_sugerida || '') + '\\n' +\n    'Regras deste anúncio: ' + String(of.regras || '') + '\\n' +\n    (kits ? 'Kits:\\n' + kits + '\\n' : '') + (opcoes ? 'Opções:\\n' + opcoes + '\\n' : '') +\n    String(of.orientacao || '') + ' Nunca cite SKU, custo nem fornecedor. O valor final é sempre o de montar_orcamento.\\n';\n}\nreturn [{ json: it }];"
+      },
+      "name": "Regra oferta do anúncio (dez26)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1010,
+        300
+      ]
     }
   ],
   "connections": {
@@ -2405,6 +2417,17 @@
       ]
     },
     "Regras Lote Extra 1 (proibido perder venda)": {
+      "main": [
+        [
+          {
+            "node": "Regra oferta do anúncio (dez26)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regra oferta do anúncio (dez26)": {
       "main": [
         [
           {

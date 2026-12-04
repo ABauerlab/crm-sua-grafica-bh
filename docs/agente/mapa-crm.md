@@ -622,3 +622,11 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 - **Front:** card "Últimas 24 h" no topo do Painel (`Ultimas24h` em `src/pages/Dashboard.tsx`, `usePainelUltimas24h` em `src/hooks/painel.ts`, atualiza a cada 5 min).
 - **n8n:** WF2 nó "Regras Prompt 3 (arte, abertura, convite)" com a abertura humana do Lote Final (sobrepõe a abertura antiga de "Montar prompt" e a campanha por extenso de "Prompt consolidado").
 - **Teste:** `supabase/tests/lote_final.sql`, bloco Lote Final de `scripts/test-contratos.ts`, `scripts/test-proativo.ts` e `scripts/test-alertas.ts`.
+
+### Campanha de Dezembro (04/12/2026, migration `20261231000037`)
+- **Tabelas:** `kits_comerciais` + `preco_promocional`, `promo_inicio`, `promo_fim`, `campanha`, `descricao_cliente`; `anuncios_produtos` + `campanha`, `criativo`, `kit_ids`, `skus_oferta`, `abertura`, `regras` (índice único parcial `campanha, criativo`; check `anuncios_produtos_alvo_check`); `orcamentos.kit_promocional_id`.
+- **Funções novas:** `private.kit_promocional_linhas`, `private.kit_promocional_aplicar` (preço do kit com `validar_margem`), `private.anuncio_texto_precos` (marcadores `{kit:slug}` e `{sku:SKU}`), `private.oferta_anuncio`.
+- **Embrulhos (`private.*_pre_dez26`):** `montar_orcamento` (kit promocional, chave `kit_promocional` na resposta) e `agente_contexto` (chave `oferta_anuncio`).
+- **n8n:** WF2 nó "Regra oferta do anúncio (dez26)".
+- **Teste:** `supabase/tests/campanha_dezembro_kits.sql`.
+
