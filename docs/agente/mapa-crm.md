@@ -630,3 +630,12 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 - **n8n:** WF2 nó "Regra oferta do anúncio (dez26)".
 - **Teste:** `supabase/tests/campanha_dezembro_kits.sql`.
 
+### Auditoria da Laura (04/12/2026, migration `20261231000038`)
+- **Config:** `agente_config.historico_mensagens` = 20.
+- **Funções novas (schema `private`, sem acesso de anon/authenticated):** `agente_historico_janela` (histórico sempre com as 4 últimas da Laura), `msg_cumprimento`, `agente_memoria(conversa, ate)`, `saida_resaudacao_limpar`, `prazo_urgente_alertar`.
+- **Alterada:** `private.msg_recusa_forte` (sem falso positivo em pergunta, "agora não tenho", "depois" no meio da frase).
+- **Embrulhos (`private.*_pre_aud`):** `agente_contexto` (histórico novo e chave `memoria`; `abertura.primeira_resposta = false` quando já respondeu) e `agente_saida_segura` (re-saudação removida, motivo `resaudacao_removida`, log `saida_resaudacao_removida`; alerta `prazo_urgente`).
+- **Alerta novo:** `prazo_urgente` (alta, chave por conversa e dia; cai na categoria `atencao_agente` das preferências).
+- **n8n:** WF2 versão `0dc1b5e1`: "Adaptar contexto" usa `memoria`; nó novo "Regra saudação e conflitos (auditoria)" antes de "Regra oferta do anúncio (dez26)".
+- **Teste:** `supabase/tests/auditoria_laura.sql` e bloco da auditoria em `scripts/test-contratos.ts`.
+
