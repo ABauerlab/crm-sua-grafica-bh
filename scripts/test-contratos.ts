@@ -706,5 +706,20 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!ler('src/pages/Orders.tsx').includes('<JanelaBadge')) falhas.push('Lote 12 quebrou o badge de janela no Hub /pedidos (Lote 8)')
   if (!ler('src/features/inbox/ChatPanel.tsx').includes('<PixDiretoAcoes')) falhas.push('Lote 12 quebrou o Pix direto (Lote 7)')
 }
+// Lote Final (04/12/2026): abertura humana, nome limpo, rajada, vigia de silêncio, resumo diário e higiene
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const mLF = readFileSync(join(raiz, 'supabase/migrations/20261231000035_lote_final_amarracao.sql'), 'utf8')
+  for (const marca of ["lock_timeout = '3s'", 'private.nome_humano', 'private.saudacao_corrigir', 'private.saida_abertura_limpar', 'abertura_humanizada', 'rodada_rajada_concluida', 'reprocessar_dispensado', "'lead_sem_resposta'", 'painel_ultimas_24h', 'resumo_diario_enviar', "'30 11 * * *'", '_ler', 'private.is_admin()']) {
+    if (!mLF.includes(marca)) falhas.push(`migration do Lote Final perdeu "${marca}"`)
+  }
+  for (const marca of ['regra do Lote Final, vale sobre qualquer regra anterior de abertura', 'nunca na abertura', 'nome não informado', 'em MEIA frase']) {
+    if (!wf2.includes(marca)) falhas.push(`WF2 perdeu a abertura humana do Lote Final ("${marca}")`)
+  }
+  if (!readFileSync(join(raiz, 'supabase/migrations/20261231000036_lote_final_pronto_rodar.sql'), 'utf8').includes("'pronto_rodar'")) falhas.push('painel_ultimas_24h perdeu o Pronto p/ Rodar')
+  if (!ler('supabase/functions/proativo-enviar/index.ts').includes('duplicado: true')) falhas.push('proativo-enviar perdeu o bloqueio de repetição (Lote Final)')
+  if (!ler('supabase/functions/_shared/alertas.ts').includes("'resumo_diario'")) falhas.push('alertas.ts perdeu o resumo diário (Lote Final)')
+  if (!ler('src/pages/Dashboard.tsx').includes('<Ultimas24h') || !ler('src/hooks/painel.ts').includes("rpc('painel_ultimas_24h')")) falhas.push('Painel perdeu o card Últimas 24 h (Lote Final)')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

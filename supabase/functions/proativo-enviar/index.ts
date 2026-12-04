@@ -1,6 +1,6 @@
 import { corsHeaders, json, requireEnv, requireServiceRole, serviceClient } from '../_shared/http.ts'
 import { enviarTemplate, enviarTexto, statusTemplate, type WaEnv } from '../_shared/wapp.ts'
-import { decidirEnvio, erroPermanente, janelaAberta, limparParametro } from '../_shared/proativo.ts'
+import { corpoTemplate, decidirEnvio, erroPermanente, JANELA_DUPLICADO_MS, janelaAberta, parametrosTemplate } from '../_shared/proativo.ts'
 
 // Envio proativo (follow-ups, pós-venda e avisos de status): só a service role (WF6, WF7, WF8 do n8n). O token da Meta fica só aqui.
 // Texto livre apenas com a janela de 24 h aberta; senão template aprovado. Marketing exige opt-in; contato de teste nunca vai à Meta.
@@ -38,10 +38,21 @@ Deno.serve(async (req) => {
   const exigirOptin = (cfgRow?.value as { exigir_optin_marketing?: boolean } | null)?.exigir_optin_marketing !== false
 
   let categoria: string | null = null
+  let corpoTpl: string | null = null
   if (template) {
-    const { data: tpl } = await db.from('templates_cache').select('category').eq('name', template).eq('language', 'pt_BR').maybeSingle()
+    const { data: tpl } = await db.from('templates_cache').select('category, body').eq('name', template).eq('language', 'pt_BR').maybeSingle()
     categoria = (tpl?.category as string | null) ?? null
+    corpoTpl = (tpl?.body as string | null) ?? null
   }
+  const params = parametrosTemplate(input.params)
+
+  // Bloqueio de repetição (Lote Final): o mesmo texto (livre ou template montado) para a mesma conversa
+  // nos últimos 10 minutos não sai de novo, mesmo que o n8n chame duas vezes.
+  const desde = new Date(Date.now() - JANELA_DUPLICADO_MS).toISOString()
+  const candidatos = [...new Set([texto, template ? corpoTemplate(corpoTpl, params, texto) : texto])]
+  const { data: recentes } = await db.from('messages').select('body').eq('conversation_id', conv.id).eq('direction', 'out')
+    .gte('created_at', desde).order('created_at', { ascending: false }).limit(30)
+  if ((recentes ?? []).some((m: { body: string | null }) => !!m.body && candidatos.includes(m.body.trim()))) return json({ ok: true, duplicado: true, via: 'duplicado' })
   const decisao = decidirEnvio({
     via, janelaAberta: janelaAberta(conv.last_inbound_at), temTemplate: !!template, categoria,
     optout: !!ct.optout, consentimento: ct.marketing_consent, exigirOptin,
@@ -66,10 +77,8 @@ Deno.serve(async (req) => {
     if (st && st !== 'APPROVED') {
       return json({ ok: false, permanente: false, motivo: `template_${st.toLowerCase()}`, error: `O template ${template} ainda não está aprovado na Meta (${st}).` })
     }
-    const params = (input.params ?? []).map(limparParametro)
     r = await enviarTemplate(env, ct.wa_id, template, params)
-    const { data: tpl } = await db.from('templates_cache').select('body').eq('name', template).eq('language', 'pt_BR').maybeSingle()
-    corpo = (tpl?.body ? String(tpl.body).replace(/\{\{(\d+)\}\}/g, (_m: string, n: string) => params[Number(n) - 1] ?? '') : texto)
+    corpo = corpoTemplate(corpoTpl, params, texto)
   }
   if (!r.ok) return json({ ok: false, permanente: erroPermanente(r.codigo), motivo: r.erro ?? 'falha', meta_code: r.codigo ?? null })
 

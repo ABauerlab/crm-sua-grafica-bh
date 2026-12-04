@@ -88,4 +88,11 @@ assert.ok(!/VAPID_PRIVATE_KEY\s*=\s*['"]/.test(push)); assert.ok(!/BEGIN (EC )?P
 const lib = readFileSync(new URL('../src/lib/push.ts', import.meta.url), 'utf8')
 assert.ok(!/VAPID_PRIVATE|vapid_privada/.test(lib), 'a chave privada nunca chega ao front')
 
+// ---- Lote Final: resumo diário (08h30) com o texto completo do banco
+const rd: AlertaFila = { id: 'r', tipo: 'resumo_diario', gravidade: 'alta', motivo: 'Resumo do dia: 12 leads, 3 pagos', dados: { texto: 'Resumo do dia 04/12\nLeads: 12', url: 'https://crm/painel' }, enviar_push: true, enviar_whatsapp: true }
+assert.equal(montarPush(rd).title, 'Resumo do dia')
+assert.ok(montarTexto(rd).startsWith('Resumo do dia 04/12\nLeads: 12'))
+assert.ok(montarTexto(rd).includes('https://crm/painel'))
+assert.ok(montarTexto({ ...rd, dados: {} }).startsWith('Resumo do dia: 12 leads'))
+
 console.log('Alertas, push e PWA: OK')

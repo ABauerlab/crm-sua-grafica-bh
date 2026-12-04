@@ -52,6 +52,10 @@ export function montarPush(a: AlertaFila): PushPayload {
       title = 'Resumo de avisos'
       body = a.motivo
       break
+    case 'resumo_diario':
+      title = 'Resumo do dia'
+      body = a.motivo
+      break
     case 'teste_notificacao':
       title = 'Notificação de teste'
       body = 'Deu certo: este aparelho recebe os avisos da Sua Gráfica BH.'
@@ -107,6 +111,7 @@ export function montarTexto(a: AlertaFila): string {
     ].join('\n')
   }
   if (a.tipo === 'novo_lead') return `Novo lead entrou em contato: ${str(d.cliente, 'cliente')}.${str(d.previa) ? `\nMensagem: ${str(d.previa)}` : ''}\nAbra no CRM: ${url}`
+  if (a.tipo === 'resumo_diario') return `${str(d.texto, a.motivo)}${url ? `\nAbra o painel: ${url}` : ''}`
   if (a.tipo === 'resumo') return `Resumo de avisos (${a.motivo})\nAbra o CRM: ${url}`
   return `Atenção no atendimento. Cliente: ${str(d.cliente, '-')}.\nMotivo: ${a.motivo}\nAbra no CRM: ${url}`
 }

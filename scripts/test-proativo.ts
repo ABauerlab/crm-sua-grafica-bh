@@ -1,7 +1,7 @@
 // Testes locais (Node >= 22): npm run test:proativo. Regras do envio proativo da Etapa 7 e conferência dos textos e templates.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { decidirEnvio, erroPermanente, janelaAberta, limparParametro } from '../supabase/functions/_shared/proativo.ts'
+import { corpoTemplate, decidirEnvio, erroPermanente, JANELA_DUPLICADO_MS, janelaAberta, limparParametro, parametrosTemplate } from '../supabase/functions/_shared/proativo.ts'
 import { AGENT_TEMPLATES } from '../src/lib/agent-templates.ts'
 
 const base = { via: 'livre' as const, janelaAberta: true, temTemplate: true, categoria: 'MARKETING', optout: false, consentimento: 'none', exigirOptin: true }
@@ -54,3 +54,15 @@ for (const t of textos) {
   assert.ok(!/\b(custo|margem|piso|sku|fornecedor|bicicleta|bike)\b/i.test(t), `termo interno em: ${t.slice(0, 50)}`)
 }
 console.log('OK: proativo (envio, janela, opt-in, templates e textos)')
+
+// ---- Lote Final (04/12/2026): vocativo sem nome e bloqueio de repetição
+assert.deepEqual(parametrosTemplate([null, '#444']), ['tudo bem', '#444'])
+assert.deepEqual(parametrosTemplate(['', 'x']), ['tudo bem', 'x'])
+assert.deepEqual(parametrosTemplate(['Poliana']), ['Poliana'])
+assert.deepEqual(parametrosTemplate(null), [])
+assert.equal(corpoTemplate('Oi, {{1}}! Seu pedido {{2}} está pronto.', parametrosTemplate([null, '#444']), 'x'), 'Oi, tudo bem! Seu pedido #444 está pronto.')
+assert.equal(corpoTemplate(null, [], 'livre'), 'livre')
+assert.equal(JANELA_DUPLICADO_MS, 600000)
+const fonteProativo = readFileSync(new URL('../supabase/functions/proativo-enviar/index.ts', import.meta.url), 'utf8')
+assert.match(fonteProativo, /duplicado: true/, 'proativo-enviar bloqueia o mesmo texto repetido em 10 min')
+console.log('Proativo (Lote Final): OK')

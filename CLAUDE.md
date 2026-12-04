@@ -245,7 +245,7 @@ Só texto e templates. Mídia recebida aparece como "[imagem recebida]" etc., co
   - Manobras do dono: `docs/agente/manobras-do-dono.md`. Detalhes: `docs/agente/progresso.md`.
 
 
-- **Cortesia de Fim de Ano (01/12 a 31/12/2026):** criação de arte grátis em pedidos fechados em dezembro; a arte volta a ser cobrada em 01/01/2027. A campanha vigente vem de `loja_campanha()` (`app_settings.black_friday`, cron `black-friday-encerrar` restaura o valor depois da data) e o checkout mostra o texto que o banco devolve; o WF2 escolhe o texto pela data de Brasília. Na primeira resposta a Laura cita a campanha, que envia para todo o Brasil e a entrega grátis na região central de BH. A campanha Black Friday (19/11 a 30/11) já terminou. Detalhes em `docs/agente/decisoes-e-melhorias.md`.
+- **Cortesia de Fim de Ano (01/12 a 31/12/2026):** criação de arte grátis em pedidos fechados em dezembro; a arte volta a ser cobrada em 01/01/2027. A campanha vigente vem de `loja_campanha()` (`app_settings.black_friday`, cron `black-friday-encerrar` restaura o valor depois da data) e o checkout mostra o texto que o banco devolve; o WF2 escolhe o texto pela data de Brasília. Desde o Lote Final (04/12/2026) a primeira resposta é curta e humana: a Laura cita "arte grátis em dezembro" em meia frase e só fala de envio para todo o Brasil, entrega grátis no centro e Praça Sete quando o cliente pergunta, no fechamento ou no follow-up (trava `saida_abertura_limpar`). Resumo diário único às 08h30 (cron `resumo-diario`, com a Conversions API) e card "Últimas 24 h" no Painel. A campanha Black Friday (19/11 a 30/11) já terminou. Detalhes em `docs/agente/decisoes-e-melhorias.md`.
 
 ## Diretrizes comerciais do SDR Closer (atualização 07/11/2026)
 

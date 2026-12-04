@@ -11,7 +11,7 @@ import { buildDemo } from '@/features/dashboard/demo'
 import { PeriodoFiltro } from '@/features/dashboard/PeriodoFiltro'
 import { ResultadoDoMes } from '@/features/dashboard/ResultadoDoMes'
 import { useAdTotals } from '@/hooks/campaigns'
-import { usePainelOrigem, usePainelResumo, usePainelSerieDiaria, type PainelBloco, type PainelBlocoCanal, type PainelOrigem, type PainelResumo as PainelResumoData, type PainelSerieDia } from '@/hooks/painel'
+import { usePainelOrigem, usePainelResumo, usePainelSerieDiaria, usePainelUltimas24h, type PainelBloco, type PainelBlocoCanal, type PainelOrigem, type PainelResumo as PainelResumoData, type PainelSerieDia } from '@/hooks/painel'
 import { usePeriodFilter } from '@/hooks/period'
 import { useSetting } from '@/hooks/settings'
 import { goalState, metrics as adMetrics } from '@/lib/campaigns'
@@ -111,6 +111,37 @@ function Tile({ label, value, children }: { label: string; value: string; childr
       <p className="mt-1 whitespace-nowrap text-[clamp(1rem,4.7vw,1.5rem)] font-black leading-tight tabular sm:text-3xl">{value}</p>
       <div className="mt-2 min-h-4">{children}</div>
     </div>
+  )
+}
+
+/** Funil das últimas 24 h no topo do Painel (Lote Final): o mesmo número do resumo diário das 08h30. */
+function Ultimas24h({ enabled }: { enabled: boolean }) {
+  const q = usePainelUltimas24h(enabled)
+  if (!enabled || q.isError) return null
+  const d = q.data
+  const parados = (n: number) => (n > 0 ? <span className="text-xs font-semibold text-brand-red">{formatNumber(n)} parado(s) além do limite</span> : <span className="text-xs text-muted-foreground">nenhum parado</span>)
+  return (
+    <section className="rounded-md border bg-card p-4" aria-label="Últimas 24 horas">
+      <div className="mb-3">
+        <h2 className="text-base font-black">Últimas 24 h</h2>
+        <p className="text-xs text-muted-foreground">Funil do dia e pedidos prontos esperando. Atualiza a cada 5 minutos.</p>
+      </div>
+      {!d ? (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-20" />)}</div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <Tile label="Leads" value={formatNumber(d.leads)} />
+          <Tile label="Links enviados" value={formatNumber(d.links)} />
+          <Tile label="Pagos" value={formatNumber(d.pagos)} />
+          <Tile label="Conversão" value={d.conversao_pct === null ? '—' : formatPct(d.conversao_pct, 1)} />
+          <Tile label="Receita" value={formatBRL(d.receita)} />
+          <Tile label="Lucro bruto est." value={formatBRL(d.lucro_bruto)} />
+          <Tile label="Pronto p/ Rodar" value={formatNumber(d.pronto_rodar ?? 0)}><span className="text-xs text-muted-foreground">pago, arte aprovada, sem nº do fornecedor</span></Tile>
+          <Tile label="Pronto p/ Retirada" value={formatNumber(d.pronto_retirada)}>{parados(d.pronto_retirada_parados)}</Tile>
+          <Tile label="Pronto p/ Envio" value={formatNumber(d.pronto_envio)}>{parados(d.pronto_envio_parados)}</Tile>
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -294,6 +325,7 @@ function VisaoGeral() {
         </EmptyState>
       ) : r && prev ? (
         <div className="space-y-4 p-4">
+          <Ultimas24h enabled={!demo} />
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-3 2xl:grid-cols-6">
             <Tile label="Faturamento" value={formatBRL(r.faturamento)}><Delta now={r.faturamento} before={prev.faturamento} /></Tile>
             <Tile label="Lucro líquido real" value={formatBRL(r.lucro_liquido)}><Delta now={r.lucro_liquido} before={prev.lucro_liquido} /></Tile>
