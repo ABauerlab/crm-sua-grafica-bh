@@ -1,0 +1,867 @@
+[
+ {
+  "id": "cartoes",
+  "produtos": [
+   {
+    "nome": "Cartão com Verniz Localizado",
+    "linha": "Couchê 300g, brilho com relevo só no logo e nos detalhes",
+    "foto": "9b/9b9c2576a80dcfaac67fe68d839c24f6.jpg"
+   },
+   {
+    "nome": "Cartão com Hot Stamping",
+    "linha": "Película dourada, prata ou rosé aplicada a quente",
+    "foto": "b5/b5a3e322cfec045f503e21073f8d11fb.jpg"
+   },
+   {
+    "nome": "Cartão de Visita Clássico",
+    "linha": "Couchê 300g com verniz brilhante, frente ou frente e verso",
+    "foto": "37/3709ad8523ea1955026fe8e4c9367635.jpg"
+   },
+   {
+    "nome": "Cartão Soft Touch",
+    "linha": "Laminação aveludada ao toque, visual sofisticado",
+    "foto": "95/953e5c04ce44381a5a4b886632610388.jpg"
+   },
+   {
+    "nome": "Cartão em Papel Especial",
+    "linha": "Perolizado, metalizado ou texturizado 300g",
+    "foto": "44/440356a238ca682dbea174c77dc64b61.jpg"
+   },
+   {
+    "nome": "Cartão Kraft",
+    "linha": "Papel kraft 250g, visual natural e artesanal",
+    "foto": "cd/cd514a02c9074f8f9387e1cfad84fa57.jpg"
+   },
+   {
+    "nome": "Cartão em PVC",
+    "linha": "PVC branco resistente à água e ao manuseio",
+    "foto": "bd/bd9a37f1be6dd683f7c91adc64e34f65.jpg"
+   },
+   {
+    "nome": "Cartão PVC Cristal",
+    "linha": "PVC transparente, efeito vidro",
+    "foto": "76/76219ff712296d2c7b9648c246e5753d.jpg"
+   },
+   {
+    "nome": "Cartão Europeu",
+    "linha": "Formato alongado, couchê 250g ou 300g",
+    "foto": "04/04e0a98f625da4df6512b3c70536db43.jpg"
+   },
+   {
+    "nome": "Cartão Duplo",
+    "linha": "Dobrado ao meio, quatro faces para a sua marca",
+    "foto": "d5/d5ff86388e48ec50ede571c462e1c4e5.jpg"
+   },
+   {
+    "nome": "Mini Cartão",
+    "linha": "Pequeno e prático para tag, cupom ou agradecimento",
+    "foto": "5e/5e17689a1f57131decb9dc70cc749267.jpg"
+   },
+   {
+    "nome": "Cartão Fidelidade",
+    "linha": "Para carimbar e trazer o cliente de volta",
+    "foto": "7f/7f6295ead88c0849e1cd449234c73356.jpg"
+   }
+  ],
+  "extras": [
+   "Cartão de proximidade",
+   "Cartão Max",
+   "Cartão raspadinha",
+   "Cartão Supremo",
+   "Cartão reciclato",
+   "Cartão de agradecimento"
+  ]
+ },
+ {
+  "id": "papelaria",
+  "produtos": [
+   {
+    "nome": "Pasta com Bolsa",
+    "linha": "Couchê 300g com bolsa interna e encaixe para cartão",
+    "foto": "97/97c69338288a1ee28dbb155c8a376932.jpg"
+   },
+   {
+    "nome": "Papel Timbrado",
+    "linha": "Apergaminhado 90g ou 150g, A4",
+    "foto": "8d/8dc8c69bdf2d5191b208537bd5a744c6.jpg"
+   },
+   {
+    "nome": "Envelope Personalizado",
+    "linha": "Ofício, saco e meio saco, kraft ou branco",
+    "foto": "e0/e0a40c9dbea2c2fb5e1397fdcb297bd6.jpg"
+   },
+   {
+    "nome": "Bloco de Anotações",
+    "linha": "Blocos de 50 ou 100 folhas em vários tamanhos",
+    "foto": "70/70282b0866ce34712345f15b1a9ed37e.jpg"
+   },
+   {
+    "nome": "Agenda 2027",
+    "linha": "Capa dura com laminação e detalhe metalizado",
+    "foto": "c1/c1d22b4fbe88ca1f77dc1acfc5d992fd.jpg"
+   },
+   {
+    "nome": "Caderno Personalizado",
+    "linha": "Capa dura, 100 ou 200 folhas",
+    "foto": "22/224bce8443b52bbe03dac18b0071434e.jpg"
+   },
+   {
+    "nome": "Caderneta",
+    "linha": "Brochura costurada, capa couchê ou kraft",
+    "foto": "55/553345c2d23d1180625122bce7443490.jpg"
+   },
+   {
+    "nome": "Receituário",
+    "linha": "Para consultórios e clínicas, com a sua identidade",
+    "foto": "fa/fa355721f512ba0688dbdc946e746140.jpg"
+   },
+   {
+    "nome": "Carimbo Automático",
+    "linha": "Com tinta embutida, vários tamanhos",
+    "foto": "3d/3d7e05e043b97cd54134b4573cdd32fc.jpg"
+   },
+   {
+    "nome": "Pasta Supremo",
+    "linha": "Papel cartão encorpado com laminação",
+    "foto": "0b/0b7340375136824ed3c08abe9002bd37.jpg"
+   },
+   {
+    "nome": "Capa de Carnê",
+    "linha": "Couchê com verniz para carnês de pagamento",
+    "foto": "92/928b56ed02f3addf75e65596aa8cc12d.jpg"
+   },
+   {
+    "nome": "Bloco Adesivo",
+    "linha": "Bloquinho de recados com capa personalizada",
+    "foto": "1b/1be2db27fc454be8ea3f3ada29b9bc25.jpg"
+   }
+  ],
+  "extras": [
+   "Porta documentos",
+   "Certificado",
+   "Planner",
+   "Comandas",
+   "Envelope de segurança",
+   "Carimbo de bolso",
+   "Projeto arquitetônico (A0 a A3)",
+   "Ficha de cadastro",
+   "Apostila"
+  ]
+ },
+ {
+  "id": "divulgacao",
+  "produtos": [
+   {
+    "nome": "Panfleto",
+    "linha": "Couchê 90g a 150g, frente ou frente e verso",
+    "foto": "d8/d8969ce28c609e9ccf933d448873289b.jpg"
+   },
+   {
+    "nome": "Folder 2 Dobras",
+    "linha": "Couchê ou apergaminhado, dobrado e pronto",
+    "foto": "76/76f0962b5de0b313f6026cda05cc85c7.jpg"
+   },
+   {
+    "nome": "Folder 3 Dobras",
+    "linha": "Mais espaço para contar a sua história",
+    "foto": "1a/1ae79851e3dad0f831eb574e29e535f7.jpg"
+   },
+   {
+    "nome": "Filipeta",
+    "linha": "Formato alongado para eventos e promoções",
+    "foto": "41/41ac70f41ac366081b20c3ebceefb696.jpg"
+   },
+   {
+    "nome": "Revista",
+    "linha": "Couchê ou apergaminhado de 8 a 32 páginas",
+    "foto": "0a/0a7f0e5db2bf237a0b5dab53877ce42d.jpg"
+   },
+   {
+    "nome": "Catálogo de Produtos",
+    "linha": "Capa couchê 250g ou 300g, grampo ou wire-o",
+    "foto": "1a/1a9f1a94374571b685ecd72cb157d8f8.jpg"
+   },
+   {
+    "nome": "Cartaz",
+    "linha": "Couchê ou apergaminhado em formatos grandes",
+    "foto": "03/0307ae08f4db3f920bf9071bc2a50cf0.jpg"
+   },
+   {
+    "nome": "Ímã de Geladeira",
+    "linha": "Couchê com verniz, corte reto ou especial",
+    "foto": "39/39fc63fc1f7ffef2f1070c5d6b949481.jpg"
+   },
+   {
+    "nome": "Calendário de Mesa",
+    "linha": "Base em pé com 12 páginas, wire-o",
+    "foto": "13/1311292568ef141cb7588781dbbb3516.jpg"
+   },
+   {
+    "nome": "Folhinha de Parede",
+    "linha": "Calendário para a casa e o escritório do cliente",
+    "foto": "08/08bf5bfc089972a3ad3d9270514c7fa4.jpg"
+   },
+   {
+    "nome": "Marcador de Página",
+    "linha": "Kraft, couchê ou papéis especiais",
+    "foto": "7c/7c31342527796d4f1402c550f785da70.jpg"
+   },
+   {
+    "nome": "Postal",
+    "linha": "Couchê ou kraft para agradecer e divulgar",
+    "foto": "2e/2e6cdb9e22e2e6146883c5143ede83c3.jpg"
+   }
+  ],
+  "extras": [
+   "Ventarola",
+   "Ímã flexível",
+   "Flyer reciclato",
+   "Jornal e encarte de ofertas",
+   "Calendário de bolso",
+   "Pôster",
+   "Cartão de vacina"
+  ]
+ },
+ {
+  "id": "adesivos",
+  "produtos": [
+   {
+    "nome": "Etiqueta Adesiva",
+    "linha": "Cartelas em papel ou vinil, corte reto ou especial",
+    "foto": "74/74c1ad72df5b5516069597dc1adab688.jpg"
+   },
+   {
+    "nome": "Rótulo BOPP",
+    "linha": "Plástico resistente à água, branco ou transparente",
+    "foto": "f2/f2844aefbe81708efabc5aa6aade1967.jpg"
+   },
+   {
+    "nome": "Rótulo Metalizado",
+    "linha": "BOPP metalizado com tinta branca",
+    "foto": "be/be0343910f89c3bd442c55bcdff8f20c.jpg"
+   },
+   {
+    "nome": "Rótulo em Bobina",
+    "linha": "Para aplicação manual ou automática",
+    "foto": "51/5175b0f1170adc4fc07a106bbdfaadd0.jpg"
+   },
+   {
+    "nome": "Rótulo para Congelados",
+    "linha": "Resiste ao frio e à umidade do freezer",
+    "foto": "e7/e7474f7f3de5f918fda525cf93a99fdd.jpg"
+   },
+   {
+    "nome": "Rótulo de Cerveja",
+    "linha": "Para garrafas de cerveja artesanal",
+    "foto": "27/279d607a17b2e152efee0e86ef2d51eb.jpg"
+   },
+   {
+    "nome": "Adesivo Resinado",
+    "linha": "Efeito gota com relevo e brilho",
+    "foto": "21/21ea6fc4ed63cfb88b58277e1e696d21.jpg"
+   },
+   {
+    "nome": "DTF UV",
+    "linha": "Adesivo de transferência para copos e brindes",
+    "foto": "b3/b3f5fe8ef9bcdfb34a7d8735f5d8832e.jpg"
+   },
+   {
+    "nome": "Adesivo por Metro",
+    "linha": "Vinil para vitrine, parede e veículo",
+    "foto": "34/3463f50545fb3152686005803cf27af1.jpg"
+   },
+   {
+    "nome": "Lacre de Segurança",
+    "linha": "Para delivery e embalagens invioláveis",
+    "foto": "11/119f5a5ae37daae4eba772fbf6ac48db.jpg"
+   },
+   {
+    "nome": "Adesivo de Piso",
+    "linha": "Antiderrapante para sinalização no chão",
+    "foto": "56/56dd7493d60625aaaf4f7864bc6f5c3e.jpg"
+   },
+   {
+    "nome": "Adesivo em Recorte",
+    "linha": "Letras e logos recortados no vinil",
+    "foto": "14/14ec56bbb97aef9688f927569b02112a.jpg"
+   }
+  ],
+  "extras": [
+   "Adesivo de para-choque",
+   "Adesivo termocolante",
+   "Adesivo casca de ovo",
+   "Adesivo de troca de óleo",
+   "Tatuagem temporária",
+   "Adesivo holográfico",
+   "Adesivo blackout",
+   "Microperfurado para vitrine"
+  ]
+ },
+ {
+  "id": "visual",
+  "produtos": [
+   {
+    "nome": "Wind Banner",
+    "linha": "Bandeira de vento completa com base",
+    "foto": "17/172bc50272b5585a8cfafdb3fa4bc122.jpg"
+   },
+   {
+    "nome": "Roll Up",
+    "linha": "Estrutura retrátil com lona, monta em segundos",
+    "foto": "84/8408217ad273288c0766856fe261cd02.jpg"
+   },
+   {
+    "nome": "Banner",
+    "linha": "Lona com bastão e cordão, pronto para pendurar",
+    "foto": "6d/6de8659464aea8b385bed17ed38477a9.jpg"
+   },
+   {
+    "nome": "Faixa",
+    "linha": "Lona com ilhós para fachadas e eventos",
+    "foto": "30/30400563e8699a01fb203b8bc1bdba7c.jpg"
+   },
+   {
+    "nome": "Lona",
+    "linha": "Front light em qualquer medida",
+    "foto": "c8/c8965e15270de434d0e9a7f853b1bd78.jpg"
+   },
+   {
+    "nome": "Banner em Tecido",
+    "linha": "Impressão em tecido, leve e sem reflexo",
+    "foto": "2b/2b33b6a51efb14fab00db0c14f19ca7a.jpg"
+   },
+   {
+    "nome": "X-Banner",
+    "linha": "Suporte em X leve, ideal para feiras e lojas",
+    "foto": "81/81df199da648f9c5ef7b80907272fdf0.jpg"
+   },
+   {
+    "nome": "Backdrop",
+    "linha": "Painel de fundo para fotos, feiras e eventos",
+    "foto": "1a/1a27d19e646bbd7ca20f94b429fbbe49.jpg"
+   },
+   {
+    "nome": "Bandeira",
+    "linha": "Oxford, cacharrel ou elastano",
+    "foto": "32/324d0a85292e536092df75149b443c3f.jpg"
+   },
+   {
+    "nome": "Bandeira para Carro",
+    "linha": "Com haste para carreatas e eventos",
+    "foto": "91/913e4633b9268893ffd403ac458482ad.jpg"
+   },
+   {
+    "nome": "Placa de Polionda",
+    "linha": "Leve e resistente, para obra, evento e área externa",
+    "foto": "a7/a765845f6f005737cd13a3dfcf895d88.jpg"
+   },
+   {
+    "nome": "Placa Imobiliária",
+    "linha": "Vende e aluga com a sua marca, dupla face",
+    "foto": "d6/d6d45c6495ccf6d5449e550d6ae03ab7.jpg"
+   },
+   {
+    "nome": "Placa QR Code Pix",
+    "linha": "Para o caixa receber Pix sem erro",
+    "foto": "9d/9d2ed31ce97d4f805a1b4410668d54e2.jpg"
+   },
+   {
+    "nome": "Placa em Acrílico",
+    "linha": "Recepção, Wi-Fi e Pix com acabamento elegante",
+    "foto": "6b/6b7ee26df2ef2dcdf7dc4f5ab9b92296.jpg"
+   },
+   {
+    "nome": "Placa Pirulito",
+    "linha": "Com haste para jardins e canteiros",
+    "foto": "f8/f8837eb70796e21e4b7940ceff77a813.jpg"
+   },
+   {
+    "nome": "Letra Caixa",
+    "linha": "Em PVC, ACM, acrílico ou MDF",
+    "foto": "58/587d7b9ad0f983ff2444b222df00c1e0.jpg"
+   },
+   {
+    "nome": "Cavalete",
+    "linha": "Polionda dupla face para calçada",
+    "foto": "af/af90d8f6c5bfdcb0a7c71054075195e5.jpg"
+   },
+   {
+    "nome": "Quadro Iluminado",
+    "linha": "Estrutura com LED para fachada e balcão",
+    "foto": "fe/fe46eddc2bed5fae5fb765ef6660f26e.jpg"
+   },
+   {
+    "nome": "Placa para Ambientes",
+    "linha": "Banheiro, setores e salas em PVC ou acrílico",
+    "foto": "d8/d8d45ba2c427dc0f248871b05828a11b.jpg"
+   },
+   {
+    "nome": "Placa de Sinalização",
+    "linha": "Avisos de segurança e sinalização em PVC",
+    "foto": "0c/0c4d75ca71ec2f16de7e48c033c231bf.jpg"
+   }
+  ],
+  "extras": [
+   "Lona back light",
+   "Lona perfurada",
+   "Painel em ACM",
+   "Bandeira de mesa e de mão",
+   "Placa em PS"
+  ]
+ },
+ {
+  "id": "pdv",
+  "produtos": [
+   {
+    "nome": "Totem de Polionda",
+    "linha": "Display de chão com a sua campanha",
+    "foto": "01/01e5ab9c182db4a01b5c1875da86cc2f.jpg"
+   },
+   {
+    "nome": "Totem Silhueta",
+    "linha": "Recortado no formato de pessoa ou produto",
+    "foto": "c8/c884e46fa4c541e0aba0ee8236ffe09b.jpg"
+   },
+   {
+    "nome": "Display de Mesa",
+    "linha": "Triângulo para balcão e mesa",
+    "foto": "9b/9b7e2b12537f34448df252d58aaf6a99.jpg"
+   },
+   {
+    "nome": "Display com Porta-folheto",
+    "linha": "Em L, com bolso para folhetos",
+    "foto": "6b/6bf1b27668252568d2d2ae6c3bad64c8.jpg"
+   },
+   {
+    "nome": "Splash de Gôndola",
+    "linha": "Destaque o produto na prateleira",
+    "foto": "07/07c5336faef7614a932998928adc0082.jpg"
+   },
+   {
+    "nome": "Wobbler",
+    "linha": "Balança com o movimento e chama a atenção",
+    "foto": "7c/7ce8647b848202f2f555db9f11b8f3b6.jpg"
+   },
+   {
+    "nome": "Móbile",
+    "linha": "Pendurado no teto da loja",
+    "foto": "34/346a424f8017ebd180240638811a3c23.jpg"
+   },
+   {
+    "nome": "Expositor de Produtos",
+    "linha": "Displays e expositores para o ponto de venda",
+    "foto": "7e/7e2930b07fae97d9e5c8c21a498ed38b.jpg"
+   },
+   {
+    "nome": "Balcão Promocional",
+    "linha": "Balcão desmontável para ações e degustação",
+    "foto": "d1/d1bbb7be6f62d6f60356285fe66f02df.jpg"
+   },
+   {
+    "nome": "Display de Retrovisor",
+    "linha": "Pendurado no carro do cliente",
+    "foto": "f3/f34860ac0e7ebcb6fc8be30f2cfe4c52.jpg"
+   },
+   {
+    "nome": "Aviso de Porta",
+    "linha": "Não perturbe e avisos para hotéis",
+    "foto": "b1/b1c0d66065302212d68d1a8ba13d1899.jpg"
+   },
+   {
+    "nome": "Cobre Caixa",
+    "linha": "Luva impressa que veste caixas e embalagens",
+    "foto": "bb/bb045b1c1c03bdd51e1ab8950f7887b1.jpg"
+   }
+  ],
+  "extras": [
+   "Topo de bomba",
+   "Cobre placa",
+   "Stopper",
+   "Porta-folhetos de balcão",
+   "Display recortado tamanho real",
+   "Cartão de retrovisor",
+   "Adesivo de vitrine"
+  ]
+ },
+ {
+  "id": "restaurantes",
+  "produtos": [
+   {
+    "nome": "Cardápio Personalizado",
+    "linha": "Couchê, PVC ou plastificado, com wire-o",
+    "foto": "69/697084c6370e9acc7a67a46d1c566424.jpg"
+   },
+   {
+    "nome": "Embalagem para Delivery",
+    "linha": "Kraft com laminação interna para lanches e porções",
+    "foto": "96/9694b3d2aea675f9110b5d78bb24454b.jpg"
+   },
+   {
+    "nome": "Caixa de Hambúrguer",
+    "linha": "Kraft ou branca com a sua marca",
+    "foto": "2c/2ca30581296498d0afa679785a9a23da.jpg"
+   },
+   {
+    "nome": "Papel para Hambúrguer",
+    "linha": "Papel acoplado para embrulhar o lanche",
+    "foto": "4f/4ff0ba81aa48761ef1039351949c37e0.jpg"
+   },
+   {
+    "nome": "Cardápio Descartável",
+    "linha": "Jogo americano e cardápio de mesa",
+    "foto": "c3/c3a47ca3d82b2166f6909fea15a3f864.jpg"
+   },
+   {
+    "nome": "Cardápio em PVC",
+    "linha": "Lavável e resistente para delivery",
+    "foto": "c5/c56857c512dab62bc0fce41acc8f7206.jpg"
+   },
+   {
+    "nome": "Ímã de Delivery",
+    "linha": "Seu telefone na geladeira do cliente",
+    "foto": "fb/fbe9b301a32a274d63f670c4003565b5.jpg"
+   },
+   {
+    "nome": "Caixa Personalizada",
+    "linha": "Para presentes, roupas, bijuterias e canetas",
+    "foto": "e3/e32761e97ab1f3d9a38e79dd8e3e169b.jpg"
+   },
+   {
+    "nome": "Sacola de Papel",
+    "linha": "Duplex ou kraft, com alça",
+    "foto": "91/9142605be484613d11bd950633285dc7.jpg"
+   },
+   {
+    "nome": "Ecobag",
+    "linha": "Sacola de tecido reutilizável",
+    "foto": "eb/ebbef2fe6b79097b0cb8cf6a30e51c98.jpg"
+   },
+   {
+    "nome": "Saco Kraft para Delivery",
+    "linha": "Do P ao GG para entregas",
+    "foto": "3e/3e9e803e729ab0a3c6c5b8fb2172c0ee.jpg"
+   },
+   {
+    "nome": "Tag Personalizada",
+    "linha": "Com furo para roupas e presentes",
+    "foto": "e2/e2de59224da468bee916afdf2ac8d895.jpg"
+   },
+   {
+    "nome": "Tag Especial",
+    "linha": "Corte especial no formato da sua marca",
+    "foto": "7b/7bf67d2d89925ac7a49f9263531ba959.jpg"
+   },
+   {
+    "nome": "Tag para Garrafa",
+    "linha": "Gola para vinhos, azeites e bebidas",
+    "foto": "92/92a1bb5ca05780a25576d4897ff3196f.jpg"
+   },
+   {
+    "nome": "Solapa",
+    "linha": "Fecha saquinhos com elegância",
+    "foto": "da/daa5e1a85111e2303e13d4c7bbc00f65.jpg"
+   },
+   {
+    "nome": "Forro de Bandeja",
+    "linha": "Papel para bandejas de lanchonete",
+    "foto": "76/76d294dd1b0eb88f99754f8766d9b092.jpg"
+   },
+   {
+    "nome": "Porta-copos",
+    "linha": "Acrílico, neoplex ou papel",
+    "foto": "a2/a237531021baf262158b27c01cfaa3f0.jpg"
+   },
+   {
+    "nome": "Cinta para Pote de Sorvete",
+    "linha": "Duplex 191g para potes de sorvete e açaí",
+    "foto": "6a/6a99a00fc511362e19082fbc39dd1ff1.jpg"
+   },
+   {
+    "nome": "Pote de Papel",
+    "linha": "Para doces, pipoca e porções",
+    "foto": "e4/e498d48208bbf805f557d69be9797ae9.jpg"
+   },
+   {
+    "nome": "Bandeja de Degustação",
+    "linha": "Para ações em supermercados e eventos",
+    "foto": "03/0375b848aa7d24c965b2e1006908a784.jpg"
+   }
+  ],
+  "extras": [
+   "Fita de cetim personalizada",
+   "Papel de presente",
+   "Caixa de pizza e de fatia",
+   "Comandas de mesa",
+   "Lacre de delivery"
+  ]
+ },
+ {
+  "id": "eventos",
+  "produtos": [
+   {
+    "nome": "Crachá em PVC",
+    "linha": "PVC 0,75mm vertical ou horizontal, impressão nítida",
+    "foto": "fc/fc417ca9f97bfcdfb72aad42a252defc.jpg"
+   },
+   {
+    "nome": "Cordão Personalizado",
+    "linha": "Com argola, mosquetão ou fecho click",
+    "foto": "df/df43f3fbbf89a501d9c2573cbb88a810.jpg"
+   },
+   {
+    "nome": "Crachá Magnético",
+    "linha": "Fixa sem furar a roupa",
+    "foto": "7e/7ed5156e662628cd09c55ebe7ed3094b.jpg"
+   },
+   {
+    "nome": "Credencial",
+    "linha": "Couchê ou PVC com cordão para feiras e eventos",
+    "foto": "96/96e7c4aba85f2f7fb39aa603d0972d3c.jpg"
+   },
+   {
+    "nome": "Porta Crachá Retrátil",
+    "linha": "Chaveiro retrátil para crachá",
+    "foto": "c0/c013844f94f15962c54ca27feb57becf.jpg"
+   },
+   {
+    "nome": "Pulseira de Identificação",
+    "linha": "Para festas, eventos e controle de acesso",
+    "foto": "f3/f3cbf6fa1146847ed88139317afd2a8f.jpg"
+   },
+   {
+    "nome": "Pulseira de LED",
+    "linha": "Ilumina a festa com a sua marca",
+    "foto": "d5/d58911be978117c7d5ee4508ce16a1e0.jpg"
+   },
+   {
+    "nome": "Ingresso de Segurança",
+    "linha": "Numerado, com canhoto e picote",
+    "foto": "80/80e5dfbbcfe49576e7eb15374eed3913.jpg"
+   },
+   {
+    "nome": "Convite",
+    "linha": "Couchê, perolizado ou com hot stamping",
+    "foto": "5a/5aa7add089aab5b9d4328874a0906ad6.jpg"
+   },
+   {
+    "nome": "Painel de Festa",
+    "linha": "Redondo ou retangular em tecido sublimado",
+    "foto": "64/643cec276853b9aa9cce1839d69b843d.jpg"
+   },
+   {
+    "nome": "Bandeirola",
+    "linha": "Varal de bandeirinhas personalizado",
+    "foto": "e8/e867fd0f98952f7cc2457d20fb224d17.jpg"
+   },
+   {
+    "nome": "Kit Festa",
+    "linha": "Caixinhas, topos e lembrancinhas personalizadas",
+    "foto": "10/10fdf514e689ceeafe08fb0f3035b575.jpg"
+   }
+  ],
+  "extras": [
+   "Botton",
+   "Capa de cilindro",
+   "Urna personalizada",
+   "Rifa numerada",
+   "Bastão de LED",
+   "Certificados",
+   "Topos e tags de festa",
+   "Caixinhas e forminhas"
+  ]
+ },
+ {
+  "id": "brindes",
+  "produtos": [
+   {
+    "nome": "Copo Térmico",
+    "linha": "Inox com gravação a laser, mantém a bebida gelada",
+    "foto": "95/956268afe95fbb6b6706304d717f67d9.jpg"
+   },
+   {
+    "nome": "Caneca Personalizada",
+    "linha": "Porcelana, plástica ou térmica",
+    "foto": "d6/d653698be14f3255cffe0035244b1c9e.jpg"
+   },
+   {
+    "nome": "Squeeze de Alumínio",
+    "linha": "Leve, com mosquetão",
+    "foto": "3c/3cc208081390d429dc1ea36ae3ef2b5d.jpg"
+   },
+   {
+    "nome": "Caneta Personalizada",
+    "linha": "Plástica colorida com a sua marca, a mais pedida",
+    "foto": "68/6831c7546107d6f0e84d385ce28f1200.jpg"
+   },
+   {
+    "nome": "Caneta Executiva",
+    "linha": "Metálica com gravação a laser, visual sofisticado",
+    "foto": "b8/b8515df4e340b3bcc87a9e586e9d5db8.jpg"
+   },
+   {
+    "nome": "Garrafa Térmica Inox",
+    "linha": "Mantém a bebida gelada por horas",
+    "foto": "67/67ddabcf1299c56f5b2622f4df85795d.jpg"
+   },
+   {
+    "nome": "Squeeze Inox",
+    "linha": "Aço inox com gravação a laser",
+    "foto": "98/986242e35e98bb917bfed2267c461463.jpg"
+   },
+   {
+    "nome": "Copo Personalizado",
+    "linha": "Acrílico, plástico ou ecológico",
+    "foto": "c3/c33ac3c2d7475d94df92cb7373ff4c39.jpg"
+   },
+   {
+    "nome": "Chaveiro Gravado a Laser",
+    "linha": "Metal, madeira ou couro",
+    "foto": "76/76597d49a5fb12de83b1ed60f07ee68d.jpg"
+   },
+   {
+    "nome": "Chaveiro Resinado",
+    "linha": "Colorido com efeito gota",
+    "foto": "f0/f0ada766352a9d25c01dfe2ce84fb655.jpg"
+   },
+   {
+    "nome": "Abridor de Garrafa",
+    "linha": "Gravado a laser ou com ímã",
+    "foto": "9a/9aa7b6740647bcc06026b699ab07aa24.jpg"
+   },
+   {
+    "nome": "Tapete Capacho",
+    "linha": "Na entrada da sua empresa, com a sua marca",
+    "foto": "f8/f8738e66a6c6a97b9fa66e463cbf211a.jpg"
+   },
+   {
+    "nome": "Mousepad",
+    "linha": "Com ou sem apoio de punho",
+    "foto": "45/459b6cac3b4f36a3334e3200e3ee8f75.jpg"
+   },
+   {
+    "nome": "Pen Card",
+    "linha": "Pen drive no formato de cartão",
+    "foto": "cb/cbf1d09a70d555399ba0f354eb3e7c74.jpg"
+   },
+   {
+    "nome": "Baralho",
+    "linha": "Simples ou duplo com a sua arte",
+    "foto": "b5/b55920f897f26b8514b2f9025579a718.jpg"
+   },
+   {
+    "nome": "Lápis Personalizado",
+    "linha": "Lápis e giz de cera para escolas e eventos",
+    "foto": "10/10011730d5ac8fbc4d182fa8d305b837.jpg"
+   },
+   {
+    "nome": "Nécessaire e Estojo",
+    "linha": "Para kits de boas-vindas",
+    "foto": "be/befd73f18b0bfe7a42bfc37bcf8c2da3.jpg"
+   },
+   {
+    "nome": "Sacochila",
+    "linha": "Mochila de tecido com cordão",
+    "foto": "15/159206a94a69c8d0f0cfc3f5207da1f8.jpg"
+   },
+   {
+    "nome": "Capa de Celular",
+    "linha": "Personalizada para vários modelos",
+    "foto": "ee/ee2c2526b9e83ce8ad63ff9e03dd4146.jpg"
+   },
+   {
+    "nome": "Kit Churrasco",
+    "linha": "Estojos e maletas com gravação",
+    "foto": "d2/d229b33239c061cfb600932c644617cf.jpg"
+   }
+  ],
+  "extras": [
+   "Luminária personalizada",
+   "Almofada personalizada",
+   "Squeeze plástico",
+   "Coqueteleira",
+   "Kit queijo",
+   "Régua",
+   "Trena",
+   "Canudo reutilizável",
+   "Tapete para carro",
+   "Lixeira para carro",
+   "Suporte de celular",
+   "Lixa de unha"
+  ]
+ },
+ {
+  "id": "foto",
+  "produtos": [
+   {
+    "nome": "Fotolivro",
+    "linha": "Suas fotos em álbum com capa dura",
+    "foto": "23/23a1ebd28793584b29bf906b37613894.jpg"
+   },
+   {
+    "nome": "Quadro Decorativo",
+    "linha": "Madeira face branca, pronto para pendurar",
+    "foto": "ba/bac9562e9cd946d7f32b09416bb54699.jpg"
+   },
+   {
+    "nome": "Foto Cubo",
+    "linha": "Cubo com fotos nas seis faces",
+    "foto": "8a/8afcf5906eec1dda7102bc44fc6db541.jpg"
+   },
+   {
+    "nome": "Foto Ímã",
+    "linha": "Suas fotos na geladeira",
+    "foto": "b5/b5e18a6a5b23778ea8ff1b9c4564082e.jpg"
+   },
+   {
+    "nome": "Moldura com Acetato",
+    "linha": "Madeira branca, preta ou carvalho",
+    "foto": "dc/dcd8837e80cb8f0880d1726c9a187bac.jpg"
+   },
+   {
+    "nome": "Azulejo Decorativo",
+    "linha": "Com foto, suporte ou ímã",
+    "foto": "2c/2c9b253822fef71025f25420192c57f8.jpg"
+   },
+   {
+    "nome": "Camiseta Personalizada",
+    "linha": "Algodão ou dry fit, impressão colorida",
+    "foto": "2e/2e25dc5d909dd1daaf19d2d405a09d40.jpg"
+   },
+   {
+    "nome": "Abadá e Regata",
+    "linha": "Para eventos, blocos e corridas",
+    "foto": "66/66535118c5402127bbf60e6c9df7b3d4.jpg"
+   },
+   {
+    "nome": "Camisa Pesca e Agro",
+    "linha": "Dry fit com proteção UV",
+    "foto": "66/6631bb15dfba24e6cfbb16dea63c37ba.jpg"
+   },
+   {
+    "nome": "Agasalho e Jaqueta",
+    "linha": "Uniforme de inverno com a sua marca",
+    "foto": "16/16b678347690fcfcbb80261410d7b279.jpg"
+   },
+   {
+    "nome": "Uniforme Profissional",
+    "linha": "Jalecos e uniformes para a equipe",
+    "foto": "dc/dc484941cf42bfd3a51912968782a0fb.jpg"
+   },
+   {
+    "nome": "Avental",
+    "linha": "Tecido oxford para cozinha e salão",
+    "foto": "93/931d3c2d59c09b83d6cd8aa73f55ec7b.jpg"
+   }
+  ],
+  "extras": [
+   "Viseira",
+   "DTF têxtil",
+   "Foto com suporte",
+   "Quadro canvas",
+   "Coletes",
+   "Calças e bermudas",
+   "Impressão de fotos",
+   "Bonés"
+  ]
+ }
+]
