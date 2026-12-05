@@ -4,7 +4,7 @@
   "produtos": [
    {
     "nome": "Cartão com Verniz Localizado",
-    "linha": "Couchê 300g, brilho com relevo só no logo e nos detalhes",
+    "linha": "Brilho em relevo só no logo",
     "foto": "9b/9b9c2576a80dcfaac67fe68d839c24f6.jpg"
    },
    {
@@ -20,7 +20,7 @@
    {
     "nome": "Cartão Soft Touch",
     "linha": "Laminação aveludada ao toque, visual sofisticado",
-    "foto": "95/953e5c04ce44381a5a4b886632610388.jpg"
+    "foto": "b5/b57f9a127dd3533a7c777c841ec67bc9.jpg"
    },
    {
     "nome": "Cartão em Papel Especial",
@@ -40,7 +40,7 @@
    {
     "nome": "Cartão PVC Cristal",
     "linha": "PVC transparente, efeito vidro",
-    "foto": "76/76219ff712296d2c7b9648c246e5753d.jpg"
+    "foto": "1d/1d375e54ce3431d0de90de7577ebe3ca.jpg"
    },
    {
     "nome": "Cartão Europeu",
@@ -489,7 +489,7 @@
    {
     "nome": "Cardápio Personalizado",
     "linha": "Couchê, PVC ou plastificado, com wire-o",
-    "foto": "69/697084c6370e9acc7a67a46d1c566424.jpg"
+    "foto": "83/83e204e17079781143e0ac81778c0f97.jpg"
    },
    {
     "nome": "Embalagem para Delivery",
@@ -504,17 +504,17 @@
    {
     "nome": "Papel para Hambúrguer",
     "linha": "Papel acoplado para embrulhar o lanche",
-    "foto": "4f/4ff0ba81aa48761ef1039351949c37e0.jpg"
+    "foto": "e4/e4b27bc568e41f10d52bab0e15c786ad.jpg"
    },
    {
     "nome": "Cardápio Descartável",
-    "linha": "Jogo americano e cardápio de mesa",
-    "foto": "c3/c3a47ca3d82b2166f6909fea15a3f864.jpg"
+    "linha": "Cardápio de mesa em kraft, couchê ou reciclato",
+    "foto": "9c/9ceefcb301be1e4570528982709b370a.jpg"
    },
    {
     "nome": "Cardápio em PVC",
     "linha": "Lavável e resistente para delivery",
-    "foto": "c5/c56857c512dab62bc0fce41acc8f7206.jpg"
+    "foto": "e7/e792179e9b5d2146f7993d490eee3936.jpg"
    },
    {
     "nome": "Ímã de Delivery",

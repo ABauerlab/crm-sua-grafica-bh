@@ -436,6 +436,15 @@ async function main() {
       // card: nome e linha precisam caber inteiros (o card corta o que sobra)
       pg.querySelectorAll('.card figcaption').forEach((el) => {
         if (el.scrollHeight > el.clientHeight + 1) ruins.push(`página ${i + 1}: texto cortado no card "${el.querySelector('b')?.textContent}"`)
+        // a linha curta é limitada a 2 linhas: se o texto passa disso, ou se a
+        // 2ª linha encosta na borda de baixo do card, ela sai cortada
+        const span = el.querySelector('span')
+        if (span) {
+          const st = getComputedStyle(el)
+          const fundo = el.getBoundingClientRect().bottom - parseFloat(st.paddingBottom) - parseFloat(st.borderBottomWidth)
+          if (span.scrollHeight > span.clientHeight + 1 || span.getBoundingClientRect().bottom > fundo + 0.5)
+            ruins.push(`página ${i + 1}: linha cortada no card "${el.querySelector('b')?.textContent}"`)
+        }
       })
     })
     return ruins
