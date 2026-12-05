@@ -100,9 +100,15 @@ Deno.serve(async (req) => {
   if (!doc) return json({ error: 'Orçamento não encontrado.' }, 404)
   if (['pago', 'cancelado', 'perdido'].includes(doc.status)) return json({ error: 'Este orçamento já foi encerrado.' }, 409)
 
+  // Comparativo (opções x tiragens): sem total, sem pedido e sem link até o cliente escolher uma opção
+  const comparativo = doc.modo === 'comparativo'
+  if (comparativo && (doc.vencido || doc.status === 'expirado')) {
+    return json({ error: 'O comparativo venceu. Use "Recalcular preços" no CRM antes de gerar o PDF.', motivo: 'comparativo_vencido' }, 422)
+  }
+
   // Vencido: gera um orçamento novo com tudo recalculado (preço, prazo e frete) e o antigo expira
   let renovado = false
-  if (doc.vencido || doc.status === 'expirado') {
+  if (!comparativo && (doc.vencido || doc.status === 'expirado')) {
     const { data: r, error } = await db.rpc('orcamento_renovar', { p_orcamento: id })
     if (error || !r || r.status !== 'ok') return json({ error: 'O orçamento venceu e não foi possível renovar automaticamente. Chame o dono.', motivo: r?.motivo ?? null }, 422)
     id = r.orcamento_id as string
@@ -121,7 +127,10 @@ Deno.serve(async (req) => {
       console.error('Falha ao validar a margem:', valErr.message)
       return json({ error: 'Não foi possível validar a margem do orçamento. Tente de novo ou chame o dono.' }, 500)
     }
-    if (!val || val.status !== 'ok') return json({ error: 'Orçamento recusado pela trava de lucro. Chame o dono.', motivo: val?.motivo ?? null }, 422)
+    if (!val || val.status !== 'ok') {
+      if (val?.motivo === 'comparativo_desatualizado') return json({ error: 'Os preços do comparativo mudaram. Use "Recalcular preços" no CRM antes de enviar.', motivo: val.motivo }, 422)
+      return json({ error: 'Orçamento recusado pela trava de lucro. Chame o dono.', motivo: val?.motivo ?? null }, 422)
+    }
   }
 
   // PDF: reaproveita quando nada mudou (mesmo hash do documento público)
@@ -179,7 +188,8 @@ Deno.serve(async (req) => {
     return json({ ...resposta, status: 'janela_fechada', tag: 'reabrir_janela', error: 'A janela de atendimento está fechada. O PDF foi gerado; a conversa foi marcada para reabrir a janela.', code: 'window_closed' }, 409)
   }
 
-  if (row.status === 'rascunho') {
+  // comparativo continua em rascunho (o banco recusa "enviado"): o pedido só nasce quando o cliente escolhe a opção
+  if (row.status === 'rascunho' && !comparativo) {
     const { data: marcado, error } = await db.rpc('orcamento_marcar_enviado', { p_orcamento: id })
     if (error) {
       console.error('Falha ao marcar o orçamento como enviado:', error.message)
@@ -189,7 +199,7 @@ Deno.serve(async (req) => {
   }
 
   // legenda curta: o cliente recebe o PDF, não um resumo
-  const legenda = (texto ?? `Orçamento ${doc.numero} em PDF. Qualquer dúvida, é só responder por aqui.`).slice(0, 1000)
+  const legenda = (texto ?? (comparativo ? legendaComparativo(doc.numero) : `Orçamento ${doc.numero} em PDF. Qualquer dúvida, é só responder por aqui.`)).slice(0, 1000)
   // Envio só do PDF. Se a Meta recusar, não manda nada no lugar (sem texto com resumo ou link sem o usuário ler).
   let res: Response
   try {
@@ -210,13 +220,21 @@ Deno.serve(async (req) => {
   const agora = new Date().toISOString()
   await db.from('messages').insert({ conversation_id: conv.id, wa_message_id: result?.messages?.[0]?.id ?? null, direction: 'out', type: 'document', body: `[Orçamento ${doc.numero} em PDF] ${legenda}`, status: 'sent', created_at: agora, media_path: path ? `orcamentos/${path}` : null, meta: { mime_type: 'application/pdf', filename: nomeArquivo, orcamento_id: id } })
   await db.from('conversations').update({ last_message_at: agora, last_message_preview: `Orçamento ${doc.numero} (PDF)` }).eq('id', conv.id)
-  await db.from('orcamentos').update({ pdf_enviado_em: agora }).eq('id', id)
+  await db.from('orcamentos').update(comparativo ? { pdf_enviado_em: agora, comparativo_enviado_em: agora } : { pdf_enviado_em: agora }).eq('id', id)
+
+  // Comparativo: nada de link. O link sai no fluxo normal depois que o cliente escolhe uma opção.
+  if (comparativo) return json({ ...resposta, enviado: true, link_enviado: false, link_motivo: 'orcamento_comparativo' })
 
   // Decisão do dono (18/11/2026): todo orçamento enviado já leva o link de pagamento na mensagem seguinte
   // (o cliente está quente) e não depende de APROVADO. A trava de lucro vale dentro de preparar_link_pagamento.
   const link = await enviarLinkDePagamento(db, env, { id, numero: doc.numero, conversationId: conv.id, waId })
   return json({ ...resposta, enviado: true, ...link })
 })
+
+/** Legenda do PDF comparativo no WhatsApp (o cliente escolhe a opção antes de receber o link). */
+function legendaComparativo(numero: string): string {
+  return `Orçamento ${numero} com as opções lado a lado. Me diz qual opção e quantidade ficam melhor pra você que eu já preparo o pedido e o link de pagamento.`
+}
 
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
