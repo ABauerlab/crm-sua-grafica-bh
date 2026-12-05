@@ -53,7 +53,7 @@ function CartaoPerdido({ o }: { o: OrcamentoPerdido }) {
         <p className="truncate font-bold">{nome}</p>
         <span className="shrink-0 text-xs tabular text-muted-foreground">{dataCurta(o.motivo_perda_em)}</span>
       </div>
-      <p className="text-xs text-muted-foreground tabular">{orcamentoNumero(o.numero)} · {formatBRL(o.total)}</p>
+      <p className="text-xs text-muted-foreground tabular">{orcamentoNumero(o.numero)} · {o.modo === 'comparativo' ? 'Comparativo' : formatBRL(o.total)}</p>
       <p className="mt-1.5 text-xs">
         <strong>Motivo:</strong> {o.motivo_perda ? MOTIVO_PERDA[o.motivo_perda] : 'não informado'}
       </p>

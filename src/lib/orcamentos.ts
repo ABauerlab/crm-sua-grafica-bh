@@ -29,6 +29,56 @@ export interface Orcamento {
   motivo_perda: MotivoPerda | null
   motivo_perda_em: string | null
   motivo_perda_obs: string | null
+  /** padrao: soma dos itens. comparativo: opções x tiragens em orcamento_cenarios, sem total (nunca soma cenários). */
+  modo?: 'padrao' | 'comparativo'
+  comparativo_enviado_em?: string | null
+}
+
+/** Uma tiragem de uma opção do orçamento comparativo (orcamento_cenarios). Lucro e piso só para o dono. */
+export interface OrcamentoCenario {
+  id: string
+  orcamento_id: string
+  grupo_opcao: number
+  titulo_opcao: string
+  ordem: number
+  recomendada: boolean
+  sku: string
+  descricao: string | null
+  especificacao: string | null
+  quantidade: number
+  unidades: number | null
+  valor_unitario: number | null
+  preco_total: number
+  lucro_liquido: number | null
+  lucro_bruto: number | null
+  piso: number | null
+  prazo_dias: number | null
+  data_pronto: string | null
+  escolhido_em: string | null
+}
+
+/** Aviso fixo do comparativo (o mesmo do PDF, em supabase/functions/_shared/orcamento-html.ts). */
+export const AVISO_COMPARATIVO = 'Valores por cenário. Escolha uma opção para gerarmos o pedido e o link de pagamento.'
+
+/** Faixa do comparativo para listas e cards: nunca "R$ 0,00". */
+export function faixaComparativo(valores: number[], fmt: (n: number) => string): string {
+  const v = valores.filter((n) => Number.isFinite(n) && n > 0)
+  if (!v.length) return 'Sem cenários'
+  const min = Math.min(...v)
+  const max = Math.max(...v)
+  return Math.abs(max - min) < 0.01 ? fmt(min) : `${fmt(min)} a ${fmt(max)}`
+}
+
+/** Agrupa os cenários por opção, na ordem da opção e da tiragem. */
+export function agruparCenarios(cenarios: OrcamentoCenario[]): { grupo: number; titulo: string; recomendada: boolean; tiragens: OrcamentoCenario[] }[] {
+  const mapa = new Map<number, OrcamentoCenario[]>()
+  for (const c of cenarios) mapa.set(c.grupo_opcao, [...(mapa.get(c.grupo_opcao) ?? []), c])
+  return [...mapa.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([grupo, t]) => {
+      const tiragens = [...t].sort((a, b) => a.ordem - b.ordem)
+      return { grupo, titulo: tiragens[0]?.titulo_opcao ?? `Opção ${grupo}`, recomendada: tiragens.some((x) => x.recomendada), tiragens }
+    })
 }
 
 export type MotivoPerda = 'preco' | 'prazo' | 'sumiu' | 'decidiu_depois' | 'abandonou_checkout' | 'sem_resposta_ciclo' | 'outro'

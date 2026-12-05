@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { invokeFunction } from '@/lib/api'
-import type { Orcamento } from '@/lib/orcamentos'
+import type { Orcamento, OrcamentoCenario } from '@/lib/orcamentos'
 import { supabase } from '@/lib/supabase'
 
 const COLUNAS =
-  'id, numero, order_id, contact_id, conversation_id, origem_id, status, subtotal, arte_modo, arte_valor, frete_modo, desconto_valor, total, validade_ate, data_prevista, regra_preco, confianca_preco, margem_liquida_pct, lucro_liquido, pdf_path, pdf_gerado_em, pdf_enviado_em, link_pagamento, teste, criado_em, motivo_perda, motivo_perda_em, motivo_perda_obs'
+  'id, numero, order_id, contact_id, conversation_id, origem_id, status, subtotal, arte_modo, arte_valor, frete_modo, desconto_valor, total, validade_ate, data_prevista, regra_preco, confianca_preco, margem_liquida_pct, lucro_liquido, pdf_path, pdf_gerado_em, pdf_enviado_em, link_pagamento, teste, criado_em, motivo_perda, motivo_perda_em, motivo_perda_obs, modo, comparativo_enviado_em'
 
 /** Orçamentos perdidos (sem teste) com o nome do contato, para a coluna Perdidos do Kanban. */
 export interface OrcamentoPerdido extends Orcamento {
@@ -126,5 +126,94 @@ export function useDefinirPrazosOrcamento() {
       if (error) throw new Error(error.message)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['orcamentos'] }),
+  })
+}
+
+/** Cenários dos orçamentos comparativos da lista (uma consulta só). */
+export function useCenariosComparativos(orcamentoIds: string[]) {
+  const ids = [...orcamentoIds].sort()
+  return useQuery({
+    queryKey: ['orcamento-cenarios', ids],
+    enabled: ids.length > 0,
+    queryFn: async (): Promise<OrcamentoCenario[]> => {
+      const { data, error } = await supabase
+        .from('orcamento_cenarios')
+        .select('id, orcamento_id, grupo_opcao, titulo_opcao, ordem, recomendada, sku, descricao, especificacao, quantidade, unidades, valor_unitario, preco_total, lucro_liquido, lucro_bruto, piso, prazo_dias, data_pronto, escolhido_em')
+        .in('orcamento_id', ids)
+        .order('grupo_opcao')
+        .order('ordem')
+      if (error) throw error
+      return data as OrcamentoCenario[]
+    },
+  })
+}
+
+export interface CenarioPrevia {
+  ok: boolean
+  motivo?: string
+  sku: string
+  descricao?: string
+  especificacao?: string
+  quantidade?: number
+  unidades?: number
+  preco_total?: number
+  valor_unitario?: number
+  lucro_liquido?: number
+  lucro_bruto?: number
+  piso?: number
+  prazo_dias?: number | null
+  data_pronto?: string | null
+}
+
+/** Prévia de uma tiragem pela regra oficial (planilha + travas de lucro), antes de salvar. */
+export function useCenarioPrevia(sku: string, quantidade: number) {
+  return useQuery({
+    queryKey: ['orcamento-cenario-previa', sku, quantidade],
+    enabled: !!sku && quantidade >= 1,
+    staleTime: 60_000,
+    queryFn: async (): Promise<CenarioPrevia> => {
+      const { data, error } = await supabase.rpc('orcamento_cenario_previa', { p_sku: sku, p_quantidade: quantidade })
+      if (error) throw new Error(error.message)
+      return data as CenarioPrevia
+    },
+  })
+}
+
+export interface OpcaoComparativoInput {
+  titulo: string
+  recomendada: boolean
+  tiragens: { sku: string; quantidade: number }[]
+}
+
+/** Cria (ou recalcula, com orcamentoId) o orçamento comparativo. Preço, prazo e lucro vêm do banco. */
+export function useSalvarComparativo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { contactId: string; opcoes: OpcaoComparativoInput[]; orcamentoId?: string | null }) => {
+      const { data, error } = await supabase.rpc('orcamento_comparativo_salvar', { p_contact: v.contactId, p_opcoes: v.opcoes, p_orcamento: v.orcamentoId ?? null })
+      if (error) throw new Error(error.message)
+      return data as { ok: boolean; orcamento_id: string; numero: string; cenarios: number; opcoes: number }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['orcamentos'] })
+      qc.invalidateQueries({ queryKey: ['orcamento-cenarios'] })
+    },
+  })
+}
+
+/** Escolhe um cenário: o comparativo vira orçamento padrão com 1 item e segue o fluxo normal (PDF final + link). */
+export function useEscolherCenario() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { orcamentoId: string; cenarioId: string }) => {
+      const { data, error } = await supabase.rpc('orcamento_comparativo_escolher', { p_orcamento: v.orcamentoId, p_cenario_id: v.cenarioId })
+      if (error) throw new Error(error.message)
+      return data as { ok: boolean; numero: string; total: number; preco_atualizado: boolean }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['orcamentos'] })
+      qc.invalidateQueries({ queryKey: ['orcamento-cenarios'] })
+      qc.invalidateQueries({ queryKey: ['orders'] })
+    },
   })
 }
