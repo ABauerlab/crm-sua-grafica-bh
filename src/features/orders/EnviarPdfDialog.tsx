@@ -7,11 +7,14 @@ import { orcamentoNumero } from '@/lib/orcamentos'
 
 /** Legenda que vai junto do PDF no WhatsApp. Única fonte: o que aparece aqui é exatamente o que é enviado. */
 export const legendaOrcamento = (numero: number) => `Orçamento ${orcamentoNumero(numero)} em PDF. Qualquer dúvida, é só responder por aqui.`
+/** Legenda do comparativo (a mesma de legendaComparativo em orcamento-pdf): o link só sai depois da escolha. */
+export const legendaComparativo = (numero: number) =>
+  `Orçamento ${orcamentoNumero(numero)} com as opções lado a lado. Me diz qual opção e quantidade ficam melhor pra você que eu já preparo o pedido e o link de pagamento.`
 
 interface Props {
   open: boolean
   onOpenChange: (o: boolean) => void
-  orcamento: { id: string; numero: number; pdf_enviado_em: string | null } | null
+  orcamento: { id: string; numero: number; pdf_enviado_em: string | null; comparativo?: boolean } | null
   /** a janela de 24 h precisa estar aberta; se não, o envio é recusado pelo servidor */
   janelaAberta: boolean
 }
@@ -24,7 +27,7 @@ export function EnviarPdfDialog({ open, onOpenChange, orcamento, janelaAberta }:
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [autorizado, setAutorizado] = useState(false)
-  const legenda = orcamento ? legendaOrcamento(orcamento.numero) : ''
+  const legenda = orcamento ? (orcamento.comparativo ? legendaComparativo(orcamento.numero) : legendaOrcamento(orcamento.numero)) : ''
 
   useEffect(() => {
     if (!open || !orcamento) return

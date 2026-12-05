@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { esc, nomeArquivoOrcamento, orcamentoHtml, type OrcamentoDoc } from '../supabase/functions/_shared/orcamento-html.ts'
+import { AVISO_COMPARATIVO, esc, nomeArquivoOrcamento, orcamentoHtml, type OrcamentoDoc } from '../supabase/functions/_shared/orcamento-html.ts'
 
 const base: OrcamentoDoc = {
   numero: 'SG-0007', versao: 1, data: '2026-10-29', validade_ate: '2026-10-31T18:00:00+00:00',
@@ -90,6 +90,47 @@ assert.ok(html({ alternativas: [{ titulo: '<b>x</b>', texto: 'a & b' }] }).inclu
 
 // PDFs de exemplo versionados: 6 arquivos, até 2 páginas, leves e sem dado interno (confere só se o pdftotext existir)
 const pasta = new URL('../docs/exemplos-orcamento/', import.meta.url).pathname
+
+// Orçamento comparativo (05/12/2026): 2 opções x 3 tiragens, valores por cenário e nunca um total somado
+const cmp: OrcamentoDoc = {
+  ...base, modo: 'comparativo', itens: [], subtotal: 0, total: 0, upsell: null, data_prevista: null,
+  faixa: { min: 89.9, max: 419.9 },
+  opcoes: [
+    { grupo: 1, titulo: 'Talão numerado', recomendada: true, tiragens: [
+      { sku: 'TAL-100', descricao: 'Talão numerado', especificacao: '50 x 2 vias · 15 x 7 cm', quantidade: 100, valor_unitario: 0.899, valor_total: 89.9, prazo_dias: 5 },
+      { sku: 'TAL-250', descricao: 'Talão numerado', especificacao: '50 x 2 vias · 15 x 7 cm', quantidade: 250, valor_unitario: 0.6796, valor_total: 169.9, prazo_dias: 5 },
+      { sku: 'TAL-500', descricao: 'Talão numerado', especificacao: '50 x 2 vias · 15 x 7 cm', quantidade: 500, valor_unitario: 0.5198, valor_total: 259.9, prazo_dias: 6 },
+    ] },
+    { grupo: 2, titulo: 'Folha avulsa', tiragens: [
+      { sku: 'FOL-100', descricao: 'Folha avulsa', especificacao: 'A5 · 75 g', quantidade: 100, valor_unitario: 1.199, valor_total: 119.9, prazo_dias: 1 },
+      { sku: 'FOL-250', descricao: 'Folha avulsa', especificacao: 'A5 · 75 g', quantidade: 250, valor_unitario: 0.9196, valor_total: 229.9, prazo_dias: 1 },
+      { sku: 'FOL-500', descricao: 'Folha avulsa', especificacao: 'A5 · 75 g', quantidade: 500, valor_unitario: 0.8398, valor_total: 419.9, prazo_dias: 2 },
+    ] },
+  ],
+}
+const hc = orcamentoHtml(cmp)
+for (const t of ['Orçamento SG-0007', 'Comparativo de opções', 'Opção 1 · Talão numerado', 'Opção 2 · Folha avulsa', 'Recomendada', 'Maria &lt;b&gt;Souza&lt;/b&gt;', 'CNPJ 58.481.181/0001-03', '31/10/2026'])
+  assert.ok(hc.includes(t), `comparativo: falta "${t}"`)
+for (const o of cmp.opcoes!) for (const t of o.tiragens) {
+  assert.ok(hc.includes(`Ref./SKU: <b>${t.sku}</b>`), `comparativo: falta o Ref./SKU ${t.sku}`)
+  assert.ok(hc.includes(`${t.quantidade} un.`), `comparativo: falta a tiragem de ${t.quantidade}`)
+}
+for (const v of ['R$ 89,90', 'R$ 169,90', 'R$ 259,90', 'R$ 119,90', 'R$ 229,90', 'R$ 419,90']) assert.ok(hc.includes(v), `comparativo: falta o valor ${v}`)
+assert.ok(hc.includes('5 dias úteis') && hc.includes('1 dia útil'), 'comparativo: prazo em dias úteis por tiragem')
+assert.ok(hc.includes(AVISO_COMPARATIVO) && AVISO_COMPARATIVO === 'Valores por cenário. Escolha uma opção para gerarmos o pedido e o link de pagamento.', 'comparativo: aviso de valores por cenário')
+// nada de total geral: nem a caixa "Total", nem subtotal, nem a soma dos 6 cenários (R$ 1.289,40), nem a soma de uma opção
+assert.ok(!/<div class="t"><span>Total<\/span>/.test(hc) && !hc.includes('Subtotal'), 'comparativo: sem linha de Total Geral')
+for (const soma of ['1.289,40', '519,70', '769,70', 'R$ 0,00']) assert.ok(!hc.includes(soma), `comparativo: soma indevida ${soma}`)
+assert.ok(!hc.includes('link que enviamos logo depois deste PDF'), 'comparativo: não promete link antes da escolha')
+assert.ok(!proibidos.test(hc) && !/fornecedor/i.test(hc), 'comparativo: sem custo, margem, piso, lucro, fornecedor nem endereço')
+assert.equal((hc.match(/<section class="opcao/g) ?? []).length, 2, 'comparativo: um bloco por opção')
+assert.equal((hc.match(/class="selo"/g) ?? []).length, 1, 'comparativo: selo só na recomendada')
+assert.ok(!orcamentoHtml({ ...cmp, opcoes: cmp.opcoes!.map((o) => ({ ...o, recomendada: false })) }).includes('class="selo"'), 'comparativo: sem selo quando nenhuma é recomendada')
+// regressão: o padrão (sem modo, como os históricos) segue com a mesma tabela e o total
+assert.equal(orcamentoHtml(base), orcamentoHtml({ ...base, modo: 'padrao' }), 'padrão: modo ausente = padrao (orçamentos históricos)')
+assert.ok(/<div class="t"><span>Total<\/span><b>R\$\s153,90<\/b>/.test(h), 'padrão: total segue no PDF')
+assert.ok(!h.includes('Comparativo de opções') && !h.includes(AVISO_COMPARATIVO), 'padrão: sem layout comparativo')
+assert.ok(html({ alternativas: [{ titulo: 'Papel 250 g', texto: 'Mais leve e mais barato.' }] }).includes('Opções e sugestões alternativas'), 'padrão: quadro de alternativas antigo intacto')
 const pdfs = existsSync(pasta) ? readdirSync(pasta).filter((f) => f.endsWith('.pdf')) : []
 assert.ok(pdfs.length >= 6, 'pelo menos 6 PDFs de exemplo em docs/exemplos-orcamento')
 let temPdftotext = true

@@ -26,7 +26,36 @@ export interface OrcamentoDoc {
   /** Quadro "Opções e sugestões alternativas" (orcamentos.alternativas): título e texto, sem custo, SKU nem fornecedor */
   alternativas?: { titulo: string; texto: string }[] | null
   empresa: { nome: string; cnpj: string; telefone?: string | null; email?: string | null; instagram?: string | null; site?: string | null }
+  /** padrao: soma dos itens (fluxo normal). comparativo: opções x tiragens, sem total geral. Orçamentos antigos vêm sem o campo (= padrao). */
+  modo?: 'padrao' | 'comparativo'
+  /** Só no comparativo: blocos por opção, cada um com as tiragens (valores por cenário, nunca somados) */
+  opcoes?: OpcaoComparativa[] | null
+  /** Só no comparativo: menor e maior valor entre os cenários */
+  faixa?: { min: number | null; max: number | null } | null
 }
+
+export interface TiragemComparativa {
+  id?: string
+  sku: string
+  descricao: string
+  especificacao?: string | null
+  /** unidades que o cliente recebe */
+  quantidade: number
+  valor_unitario: number
+  valor_total: number
+  prazo_dias?: number | null
+  data_pronto?: string | null
+}
+
+export interface OpcaoComparativa {
+  grupo: number
+  titulo: string
+  recomendada?: boolean
+  tiragens: TiragemComparativa[]
+}
+
+/** Aviso fixo do comparativo (no PDF e no CRM): os valores não se somam. */
+export const AVISO_COMPARATIVO = 'Valores por cenário. Escolha uma opção para gerarmos o pedido e o link de pagamento.'
 
 const TZ = 'America/Sao_Paulo'
 
@@ -124,6 +153,7 @@ footer b { color: #171717; }
 `
 
 export function orcamentoHtml(d: OrcamentoDoc): string {
+  if (d.modo === 'comparativo') return orcamentoComparativoHtml(d)
   const emp = d.empresa
   // Lote vendido como 1 linha ("5 un." na especificação ou no nome): mostra as unidades e o valor de cada uma, nunca "1 x total"
   const unidadesReais = (i: OrcamentoDoc['itens'][number]): { qtd: number; unit: number } => {
@@ -232,6 +262,105 @@ ${alternativas}${arredonda}
   <li><b>Receba ou retire</b>Avisamos assim que estiver pronto.</li>
 </ol></section>
 ${d.upsell ? `<p class="upsell">${esc(d.upsell.texto)}</p>` : ''}
+${d.politica ? `<p class="nota politica"><b>Condições:</b> ${esc(d.politica)}</p>` : ''}
+<footer><div><b>${esc(emp.nome)}</b> · CNPJ ${esc(emp.cnpj)}<br>${contato}</div><div style="text-align:right">Este orçamento vale até ${esc(validade)}.<br>Depois dessa data, os valores e o prazo são recalculados.</div></footer>
+</div></body></html>`
+}
+
+const CSS_COMPARATIVO = `
+.page.comp { min-height: 0; font-size: 11.5pt; }
+.page.comp .meta { margin: 12px 0 10px; }
+.page.comp .topbar { margin-bottom: 12px; }
+.page.comp .doc h1 { font-size: 22pt; }
+.page.comp .cols { margin-top: 8px; }
+.page.comp .nota { margin: 0 0 2px; }
+.page.comp footer { padding-top: 8px; font-size: 9.5pt; }
+.page.comp .box { padding: 8px 12px; }
+.page.comp .nota { font-size: 10.5pt; }
+.page.comp .aviso.arte { margin: 0 0 6px; padding: 6px 10px; font-size: 10.5pt; }
+.page.comp footer { margin-top: 10px; }
+.aviso-comp { margin: 0 0 12px; padding: 8px 12px; border-radius: 6px; background: #FFF6BF; border-left: 4px solid #FFD500; font-size: 11.5pt; }
+.aviso-comp b { display: block; font-size: 12pt; }
+section.opcao { margin: 0 0 12px; border: 1px solid #dedede; border-radius: 8px; overflow: hidden; page-break-inside: avoid; }
+section.opcao.rec { border-color: #00A6D6; border-width: 2px; }
+.opcao-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; background: #F7F7F4; }
+.opcao-cab h2 { margin: 0; font-family: 'Inter Display', 'Inter', sans-serif; font-size: 14pt; font-weight: 900; color: #1F2A86; }
+.opcao-cab p { margin: 2px 0 0; font-size: 10pt; color: #5c5c5c; }
+.selo { flex: none; font-size: 8.5pt; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #171717; background: #E5F6FB; border: 1px solid #00A6D6; border-radius: 999px; padding: 3px 9px; }
+section.opcao table th { background: #1F2A86; }
+section.opcao td { padding: 5px 8px; }
+.page.comp footer { line-height: 1.3; }
+.page.comp .opcao-cab p { margin: 0; }
+section.opcao td.q { font-weight: 600; }
+section.opcao td.q .ref { display: block; font-weight: 400; }
+section.opcao td.v { font-weight: 600; }
+`
+
+/** Layout executivo do orçamento comparativo: um bloco por opção com a tabela de tiragens. Nunca soma cenários. */
+export function orcamentoComparativoHtml(d: OrcamentoDoc): string {
+  const emp = d.empresa
+  const opcoes = (d.opcoes ?? []).filter((o) => o.tiragens?.length)
+  const unid = (n: number) => `${Number(n).toLocaleString('pt-BR')} un.`
+  const prazoTexto = (t: TiragemComparativa) => (t.prazo_dias ? `${t.prazo_dias} ${t.prazo_dias > 1 ? 'dias úteis' : 'dia útil'}` : t.data_pronto ? `pronto em ${ddmm(t.data_pronto)}` : 'a confirmar')
+  // especificação comum a todas as tiragens da opção vai no cabeçalho; a que muda fica na linha
+  const blocos = opcoes
+    .map((o, idx) => {
+      const especs = Array.from(new Set(o.tiragens.map((t) => (t.especificacao ?? '').trim()).filter(Boolean)))
+      const nomes = Array.from(new Set(o.tiragens.map((t) => t.descricao.trim())))
+      const sub = [nomes.length === 1 ? nomes[0] : '', especs.length === 1 ? especs[0] : ''].filter(Boolean).join(' · ')
+      const linhas = o.tiragens
+        .map((t) => {
+          const extra = [nomes.length > 1 ? t.descricao : '', especs.length > 1 ? t.especificacao ?? '' : ''].filter(Boolean).join(' · ')
+          return `<tr><td class="q">${esc(unid(t.quantidade))}${extra ? `<small>${esc(extra)}</small>` : ''}<span class="ref">Ref./SKU: <b>${esc(t.sku)}</b></span></td><td class="n">${brl(t.valor_unitario)}</td><td class="n v">${brl(t.valor_total)}</td><td class="n">${esc(prazoTexto(t))}</td></tr>`
+        })
+        .join('')
+      return `<section class="opcao${o.recomendada ? ' rec' : ''}"><div class="opcao-cab"><div><h2>Opção ${idx + 1}${o.titulo && !/^op[cç][aã]o\s*\d+$/i.test(o.titulo.trim()) ? ` · ${esc(o.titulo)}` : ''}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${o.recomendada ? '<span class="selo">Recomendada</span>' : ''}</div>
+<table><thead><tr><th>Quantidade</th><th class="n">Valor unitário</th><th class="n">Valor total</th><th class="n">Prazo</th></tr></thead><tbody>${linhas}</tbody></table></section>`
+    })
+    .join('')
+
+  const contato = [emp.telefone ? `WhatsApp ${esc(emp.telefone)}` : '', emp.instagram ? esc(emp.instagram) : '', emp.site ? esc(emp.site) : '', emp.email ? esc(emp.email) : '']
+    .filter(Boolean)
+    .join(' · ')
+  const validade = d.validade_ate ? soDia(d.validade_ate) : ''
+  const versao = d.versao > 1 ? ` · versão ${esc(d.versao)}` : ''
+  const faixa = d.faixa?.min != null ? (d.faixa.max != null && Math.abs(Number(d.faixa.max) - Number(d.faixa.min)) >= 0.01 ? `${brl(d.faixa.min)} a ${brl(d.faixa.max)}` : `${brl(d.faixa.min)}`) : ''
+  const arredondaComp = opcoes.some((o) => o.tiragens.some((t) => Math.abs(Math.round(Number(t.valor_unitario) * 100) / 100 * Number(t.quantidade) - Number(t.valor_total)) >= 0.01))
+    ? '<p class="arredonda">Valores unitários arredondados; vale o valor total de cada tiragem.</p>'
+    : ''
+  const opcoesArte =
+    d.arte.modo === 'nenhuma' && d.arte.opcoes?.length
+      ? `<div class="aviso arte"><b>Precisa de arte?</b> Fazemos a sua: ${d.arte.opcoes.map((o) => `${esc(o.texto).toLowerCase()} por <b>${brl(o.valor)}</b>`).join(' ou ')}.</div>`
+      : ''
+
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(nomeArquivoOrcamento(d.numero, d.data).replace(/\.pdf$/, ''))}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;900&display=swap">
+<style>${CSS}${CSS_COMPARATIVO}</style></head><body><div class="page comp">
+<div class="topbar"><i></i><i></i><i></i></div>
+<header>
+  <div class="marca">${LOGO}<div><b>${esc(emp.nome)}</b><span>Gráfica digital em Belo Horizonte</span></div></div>
+  <div class="doc"><h1>Orçamento ${esc(d.numero)}</h1><span>Comparativo de opções · emitido em ${esc(dmy(d.data))}${versao}</span></div>
+</header>
+<section class="meta">
+  <div class="box"><small>Cliente</small><strong>${esc(d.cliente.nome)}</strong></div>
+  <div class="box"><small>Válido até</small><strong>${esc(validade)}</strong></div>
+  <div class="box"><small>Opções</small><strong>${esc(opcoes.length)} ${opcoes.length === 1 ? 'opção' : 'opções'}</strong>${faixa ? `<small style="letter-spacing:0;text-transform:none;font-size:10pt">${faixa}</small>` : ''}</div>
+</section>
+<div class="aviso-comp"><b>Compare e escolha</b>${esc(AVISO_COMPARATIVO)}</div>
+${blocos}
+${arredondaComp}
+${opcoesArte}
+<section class="cols">
+  <div>
+    <p class="sec">Pagamento</p>
+    <p class="nota">Pix ou cartão em até 2x sem juros. Assim que você escolher a opção, enviamos o pedido e o link de pagamento no WhatsApp. O prazo conta da confirmação do pagamento e da aprovação da arte.</p>
+  </div>
+  <div>
+    <p class="sec">Retirada e entrega</p>
+    <p class="nota">Retirada grátis no centro de BH. O endereço e o horário de retirada são enviados depois da confirmação do pagamento.</p>
+  </div>
+</section>
 ${d.politica ? `<p class="nota politica"><b>Condições:</b> ${esc(d.politica)}</p>` : ''}
 <footer><div><b>${esc(emp.nome)}</b> · CNPJ ${esc(emp.cnpj)}<br>${contato}</div><div style="text-align:right">Este orçamento vale até ${esc(validade)}.<br>Depois dessa data, os valores e o prazo são recalculados.</div></footer>
 </div></body></html>`

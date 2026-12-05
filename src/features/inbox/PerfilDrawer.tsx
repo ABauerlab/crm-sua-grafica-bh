@@ -173,7 +173,7 @@ function AbaPerfilConteudo({ conversation, pedidos }: { conversation: Conversati
                 <>
                   <span className="min-w-0 truncate"><strong>{orcamentoNumero(x.numero)}</strong> <span className="text-muted-foreground">orçamento de {new Date(x.criado_em).toLocaleDateString('pt-BR')}</span></span>
                   <span className="flex shrink-0 items-center gap-2">
-                    <span className="tabular font-semibold">{formatBRL(x.total)}</span>
+                    {x.modo === 'comparativo' ? <Badge className="bg-brand-magenta/10 text-brand-magenta">Comparativo</Badge> : <span className="tabular font-semibold">{formatBRL(x.total)}</span>}
                     <Badge className={st?.chip}>{st?.label ?? x.status}</Badge>
                   </span>
                 </>

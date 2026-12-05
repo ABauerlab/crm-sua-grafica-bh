@@ -104,12 +104,12 @@ export function useOrcamentosDoContato(contactId: string, enabled: boolean) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orcamentos')
-        .select('id, numero, order_id, status, total, criado_em, validade_ate, teste')
+        .select('id, numero, order_id, status, total, criado_em, validade_ate, teste, modo')
         .eq('contact_id', contactId)
         .order('criado_em', { ascending: false })
         .limit(20)
       if (error) throw new Error(error.message)
-      return data as Pick<Orcamento, 'id' | 'numero' | 'order_id' | 'status' | 'total' | 'criado_em' | 'validade_ate' | 'teste'>[]
+      return data as Pick<Orcamento, 'id' | 'numero' | 'order_id' | 'status' | 'total' | 'criado_em' | 'validade_ate' | 'teste' | 'modo'>[]
     },
   })
 }

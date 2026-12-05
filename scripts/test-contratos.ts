@@ -782,5 +782,36 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   }
   if (!ler('n8n/GBH-FERRAMENTA-despachar.json').includes('catalogo-enviar')) falhas.push('despachar não chama catalogo-enviar')
 }
+// Orçamento comparativo (05/12/2026) + fallback comercial da Laura
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const mComp = ler('supabase/migrations/20261231000042_orcamento_comparativo.sql')
+  for (const marca of ["modo in ('padrao', 'comparativo')", 'orcamento_cenarios', 'orcamento_comparativo_salvar', 'orcamento_comparativo_escolher',
+    'Escolha uma opção do comparativo antes de gerar o link de pagamento.', 'orcamento_link_permitido_pre_comp', 'preparar_link_pagamento_pre_comp',
+    'orcamento_documento_pre_comp', "coalesce(q.modo, ''padrao'') = ''padrao''", 'lucro_bruto_minimo']) {
+    if (!mComp.includes(marca)) falhas.push(`migration do comparativo perdeu "${marca}"`)
+  }
+  // orcamento_opcao_escolher (opções da Laura) segue intacta: o comparativo tem tabela própria
+  if (/function public\.orcamento_opcao_escolher/i.test(mComp)) falhas.push('o comparativo não pode mexer em orcamento_opcao_escolher')
+  const edge = ler('supabase/functions/orcamento-pdf/index.ts')
+  for (const marca of ["doc.modo === 'comparativo'", "row.status === 'rascunho' && !comparativo", "link_motivo: 'orcamento_comparativo'", 'comparativo_vencido']) {
+    if (!edge.includes(marca)) falhas.push(`orcamento-pdf perdeu a trava do comparativo ("${marca}")`)
+  }
+  const i = edge.indexOf("if (comparativo) return json({ ...resposta, enviado: true, link_enviado: false")
+  if (i < 0 || i > edge.indexOf('const link = await enviarLinkDePagamento')) falhas.push('orcamento-pdf precisa sair antes do link de pagamento no comparativo')
+  if (!ler('supabase/tests/orcamento_comparativo.sql').includes('orcamento_link_permitido bloqueia comparativo')) falhas.push('teste SQL do comparativo sumiu')
+  const tab = ler('src/features/orders/OrcamentosTab.tsx')
+  for (const marca of ['Escolher esta opção', 'Comparativo', 'faixaComparativo', 'A partir de']) if (!tab.includes(marca)) falhas.push(`aba Orçamentos perdeu "${marca}"`)
+  // WF2: regra de fallback presente, na cadeia antes da ficha, sem mexer nas regras anteriores
+  const w = JSON.parse(wf2) as { nodes: { name: string; parameters: { jsCode?: string } }[]; connections: Record<string, { main: { node: string }[][] }> }
+  const fb = w.nodes.find((n) => n.name === 'Regra fallback comercial (fora do catálogo)')
+  if (!fb) falhas.push('WF2 sem o nó "Regra fallback comercial (fora do catálogo)"')
+  else {
+    for (const marca of ['UMA busca ampliada', 'no máximo 2 alternativas', 'Só chame chamar_dono', 'PROIBIDO inventar']) if (!fb.parameters.jsCode?.includes(marca)) falhas.push(`regra de fallback perdeu "${marca}"`)
+    if (w.connections['Regra catálogo em PDF']?.main?.[0]?.[0]?.node !== fb.name) falhas.push('fallback precisa vir logo depois de "Regra catálogo em PDF"')
+    if (w.connections[fb.name]?.main?.[0]?.[0]?.node !== 'Ficha do que o cliente já respondeu') falhas.push('fallback precisa ligar em "Ficha do que o cliente já respondeu"')
+  }
+  if (existsSync(join(raiz, 'supabase/functions/orcamento-anexo-manual')) || /orcamento-anexo-manual|orcamento_anexo_manual/.test(ler('supabase/config.toml'))) falhas.push('a função temporária orcamento-anexo-manual não pode voltar')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
