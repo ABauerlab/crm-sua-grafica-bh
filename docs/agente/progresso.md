@@ -3,7 +3,7 @@
 ## 05/12/2026: Catálogo em PDF, versão 2.1 (3 ajustes pontuais)
 - Página 4: a linha do card "Cartão com Verniz Localizado" ficava cortada na borda de baixo (nome em 2 linhas + linha em 2 linhas). Linha encurtada para "Brilho em relevo só no logo". O gerador agora também acusa linha cortada (texto além das 2 linhas ou encostando na borda), não só o card estourado.
 - Páginas 4 e 5: fotos do Cartão Soft Touch e do Cartão PVC Cristal trocadas por mockups neutros (esteticista e agência de viagens), sem texto impróprio.
-- Página 17: Papel para Hambúrguer trocado pela estampa de desenhos de lanche (sem "ZAP"); os 3 cardápios ganharam fotos mais nítidas (1000x1000): Personalizado (wire-o branco), Descartável (kraft "Food Menu", linha "Cardápio de mesa em kraft, couchê ou reciclato") e PVC (wire-o amarelo).
+- Página 17: Papel para Hambúrguer trocado pela estampa de desenhos de lanche (sem a palavra estampada no canto); os 3 cardápios ganharam fotos mais nítidas (1000x1000): Personalizado (wire-o branco), Descartável (kraft "Food Menu", linha "Cardápio de mesa em kraft, couchê ou reciclato") e PVC (wire-o amarelo).
 - Migration `20261231000041_catalogo_pdf_ajustes.sql` (`lock_timeout = '5s'`, aplicada): `sha256` 9a388fca…8736, 4.631.067 bytes, 28 páginas, 144 produtos, `versao` 3. Publicado na mesma URL; o arquivo servido confere com o SHA. Advisors sem ERROR. Inbox, WF2, n8n e Meta Ads não foram tocados.
 
 ## 05/12/2026: Catálogo em PDF, versão 2 (vitrine fotográfica)
