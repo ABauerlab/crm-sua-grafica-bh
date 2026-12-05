@@ -104,6 +104,7 @@ Extras além do pedido original: `conversations.last_message_preview` (prévia n
 | `checkout-dados` | não (público, o token do pedido é o comprovante) | Checkout próprio `/pagar/<token>`: carrega o resumo público, salva dados no contato, troca a arte, adiciona ou remove sugestões e informa o status |
 | `checkout-mp-processar` | não (público, valor e referência vêm do banco) | Cobra Pix (sem exigir e-mail/CPF antes, Lote 10) ou cartão (até 2x sem juros) por `/v1/payments` e grava pelo mesmo caminho do webhook; falhas viram alerta ao dono. Ver `docs/checkout-proprio.md` |
 | `audio-transcrever` | não (atendente logado, service role ou `x-cron-secret`) | Lote 5: transcreve áudio recebido (um por `message_id` ou os pendentes) e grava em `messages.meta.transcricao`, sem mudar o `body`; o webhook já transcreve todo áudio sozinho |
+| `catalogo-enviar` | não (service role; `?modo=publicar` só aceita o PDF com o SHA-256 aprovado) | Catálogo oficial em PDF (05/12/2026): envio da Laura (ferramenta `enviar_catalogo_pdf`, travas em `catalogo_envio_reservar`) e publicação no bucket público `catalogo`. O botão Catálogo da Inbox usa `whatsapp-send` com `catalogo: true` |
 | `meta-ads-sync` | sim + `profiles` | puxa campanhas, anúncios e gasto diário da conta de anúncios (segredos `META_ADS_TOKEN` e `META_AD_ACCOUNT_ID`) |
 | `previa-arte` | não (público, o token é o comprovante) | Página `/previa/<token>`: carrega o status, recebe o briefing e os uploads, pede nova geração ou ajuste, fecha para `/pagar/<token>` |
 | `previa-arte-upload` | não (público, o token é o comprovante) | Recebe o logo/referência do cliente (JPEG/PNG, até 8 MB) no bucket privado `previas-uploads` |
@@ -135,6 +136,9 @@ Decisão do dono: cada SKU é um produto (página, foto, descrição e URL `/pro
 
 ### Catálogo do fornecedor e SKU (Etapa 2)
 A tabela de preços do fornecedor é **privada**: PDF e derivados nunca entram no repositório (original no bucket privado `catalogo-fornecedor`). Só o dono lê `catalogo` e custo; o agente e o front de atendimento usam `buscar_produto`, `agente_preco` e `buscar_conhecimento`, que não devolvem custo. SKU é obrigatório em orçamento e pedido novos; é o código público da loja e do PDF do orçamento ("Ref./SKU", Lote 8), mas a Laura não o cita na conversa. `preco_base_custo` é só referência; o preço válido vem de `calcular_preco` (planilha oficial). Detalhes em `docs/catalogo-e-sku.md` e `docs/conhecimento.md`. Testes SQL locais: `supabase/tests/rodar-local.sh`.
+
+### Catálogo oficial em PDF (05/12/2026)
+`public/catalogo/Catalogo_Sua_Grafica_BH.pdf` (15 páginas, sem preço, gerado por `scripts/catalogo/gerar-catalogo-pdf.cjs`), público em https://bhlosshvwmlyzhbghsrc.supabase.co/storage/v1/object/public/catalogo/Catalogo_Sua_Grafica_BH.pdf. Enviado pelo botão Catálogo da Inbox ou pela Laura (`enviar_catalogo_pdf`: cliente pediu o catálogo/perguntou o que a gráfica faz, ou despedida amigável quando desiste por prazo, valor ou momento). Travas no banco (`catalogo_envio_reservar`): janela aberta, sem opt-out, sem cliente irritado, sem negociação ativa, 1 envio da Laura por conversa. Detalhes em `docs/agente/progresso.md`. Teste: `supabase/tests/catalogo_pdf.sql`.
 
 ### Cobertura de orçamento concorrente (19/11/2026)
 `public.cobrir_orcamento` (só service role, chamada pelo `despachar`) cobre orçamento de gráfica concorrente de BH e região com CNPJ válido e endereço, sem chamar o dono. Exceção decidida pelo dono: o piso da cobertura é custo + lucro bruto mínimo (R$ 65), respeitando o piso duro; o piso de tabela (custo x 1,5) segue valendo para o resto. Preço R$ 4,10 abaixo do concorrente, nunca abaixo desse piso; versão equivalente sem acabamento só com aviso ao cliente. Config em `app_settings.cobertura`, auditoria em `cobertura_log`. Imagem e PDF antes do pagamento são lidos com Gemini no WF1. Devolver a conversa para a IA limpa `needs_human` e reprocessa a última mensagem sem resposta. Lead de anúncio parado 5 min recebe opções e preços (`Q1_ANUNCIO`). Detalhes em `docs/agente/cobertura-orcamento.md`.
@@ -209,6 +213,7 @@ supabase functions deploy previa-arte --no-verify-jwt
 supabase functions deploy previa-arte-upload --no-verify-jwt
 supabase functions deploy previa-arte-processar --no-verify-jwt
 supabase functions deploy audio-transcrever --no-verify-jwt
+supabase functions deploy catalogo-enviar --no-verify-jwt
 supabase db push        # migrations
 ```
 (`supabase/config.toml` já fixa `verify_jwt` de cada função.) O deploy também pode ser feito pelo conector do Supabase.

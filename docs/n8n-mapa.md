@@ -160,3 +160,7 @@ O `GBH | WF2 | Agente` (`NKN7RgAJmRWZXRIT`) tinha o `systemMessage` fixo de 37 r
 - Novo tool workflow `GBH | FERRAMENTA | gerar_link_previa` (pasta Sua Gráfica BH, tag `gbh`): recebe `orcamento_id`, chama `previa_arte_criar` e devolve `{ ok, link_previa, status, reutilizado }` ou `{ ok: false, motivo, alternativa }`. Export em `n8n/GBH-FERRAMENTA-gerar_link_previa.json`.
 - `GBH | FERRAMENTA | despachar`: ganhou a 15ª rota (as 14 anteriores intactas) — novo caso no switch "Qual ferramenta?" e novo nó `gerar_link_previa` ligado a "Normalizar e proteger", igual às outras ferramentas. O output de fallback ("Ferramenta desconhecida") foi reconectado para o índice certo depois da nova rota entrar no meio da lista.
 - O prompt da Laura (WF2) **ainda não chama** essa ferramenta: fica para o dono decidir quando ligar, por ser uma geração paga por chamada de API oficial (Claude ou Gemini).
+
+### Catálogo em PDF (05/12/2026)
+- `GBH | FERRAMENTA | despachar` (versão `1a83abef`): nó "É enviar_catalogo_pdf?" no fim da cadeia de If (antes de "Qual ferramenta?") e nó HTTP `enviar_catalogo_pdf` (POST `functions/v1/catalogo-enviar`, credencial Supabase, `neverError`) ligado a "Normalizar e proteger". O cenário vem no campo `tipo` (`pedido` ou `despedida`). Em conversa de teste, "Resposta simulada (teste)" responde sem enviar.
+- `GBH | WF2 | Agente` (versão `55a4b236`, base `0dc1b5e1`): ferramenta `enviar_catalogo_pdf` e nó "Regra catálogo em PDF" entre "Regra oferta do anúncio (dez26)" e "Ficha do que o cliente já respondeu". Nenhum outro nó mudou.

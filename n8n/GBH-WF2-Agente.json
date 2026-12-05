@@ -1917,9 +1917,7 @@
       }
     },
     {
-      "parameters": {
-        "jsCode": "// Campanha de Dezembro 2026 (04/12/2026): oferta do anúncio vinda do banco (agente_contexto.oferta_anuncio).\n// Preço, prazo e itens vêm do banco; o modelo nunca calcula. Sem oferta, o prompt não muda.\nconst it = $input.first().json || {};\nlet of = null;\ntry { of = (($('Adaptar contexto').first().json || {}).contexto || {}).oferta_anuncio || null; } catch (e) { of = null; }\nif (!of) { try { of = (($('Entrada').first().json || {}).contexto || {}).oferta_anuncio || null; } catch (e) { of = null; } }\nif (of && typeof of === 'object') {\n  const brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');\n  const kits = (Array.isArray(of.kits) ? of.kits : []).map((k) => '- ' + k.nome + ': ' + (k.o_que_vem || '') + ' por ' + brl(k.preco) + ', ' + k.prazo_dias_uteis + ' dias úteis. Para cotar chame montar_orcamento com itens ' + JSON.stringify(k.itens_para_montar_orcamento || [])).join('\\n');\n  const opcoes = (Array.isArray(of.opcoes) ? of.opcoes : []).map((o) => '- ' + o.quantidade + ' unidades por ' + brl(o.preco) + ' (' + o.prazo_dias_uteis + ' dias úteis). Para cotar: montar_orcamento com {\"sku\":\"' + o.sku + '\",\"quantidade\":1}').join('\\n');\n  it.system = String(it.system || '') + '\\n\\nOFERTA DO ANÚNCIO (campanha de dezembro, dados do banco; vale sobre as regras antigas de anúncio):\\n' +\n    'Abertura sugerida (use com suas palavras, curta, só na primeira resposta): ' + String(of.abertura_sugerida || '') + '\\n' +\n    'Regras deste anúncio: ' + String(of.regras || '') + '\\n' +\n    (kits ? 'Kits:\\n' + kits + '\\n' : '') + (opcoes ? 'Opções:\\n' + opcoes + '\\n' : '') +\n    String(of.orientacao || '') + ' Nunca cite SKU, custo nem fornecedor. O valor final é sempre o de montar_orcamento.\\n';\n}\nreturn [{ json: it }];"
-      },
+      "id": "205df698-cb80-40bb-ab7b-6a3e06f50faf",
       "name": "Regra oferta do anúncio (dez26)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1927,7 +1925,9 @@
         1010,
         300
       ],
-      "id": "205df698-cb80-40bb-ab7b-6a3e06f50faf"
+      "parameters": {
+        "jsCode": "// Campanha de Dezembro 2026 (04/12/2026): oferta do anúncio vinda do banco (agente_contexto.oferta_anuncio).\n// Preço, prazo e itens vêm do banco; o modelo nunca calcula. Sem oferta, o prompt não muda.\nconst it = $input.first().json || {};\nlet of = null;\ntry { of = (($('Adaptar contexto').first().json || {}).contexto || {}).oferta_anuncio || null; } catch (e) { of = null; }\nif (!of) { try { of = (($('Entrada').first().json || {}).contexto || {}).oferta_anuncio || null; } catch (e) { of = null; } }\nif (of && typeof of === 'object') {\n  const brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');\n  const kits = (Array.isArray(of.kits) ? of.kits : []).map((k) => '- ' + k.nome + ': ' + (k.o_que_vem || '') + ' por ' + brl(k.preco) + ', ' + k.prazo_dias_uteis + ' dias úteis. Para cotar chame montar_orcamento com itens ' + JSON.stringify(k.itens_para_montar_orcamento || [])).join('\\n');\n  const opcoes = (Array.isArray(of.opcoes) ? of.opcoes : []).map((o) => '- ' + o.quantidade + ' unidades por ' + brl(o.preco) + ' (' + o.prazo_dias_uteis + ' dias úteis). Para cotar: montar_orcamento com {\"sku\":\"' + o.sku + '\",\"quantidade\":1}').join('\\n');\n  it.system = String(it.system || '') + '\\n\\nOFERTA DO ANÚNCIO (campanha de dezembro, dados do banco; vale sobre as regras antigas de anúncio):\\n' +\n    'Abertura sugerida (use com suas palavras, curta, só na primeira resposta): ' + String(of.abertura_sugerida || '') + '\\n' +\n    'Regras deste anúncio: ' + String(of.regras || '') + '\\n' +\n    (kits ? 'Kits:\\n' + kits + '\\n' : '') + (opcoes ? 'Opções:\\n' + opcoes + '\\n' : '') +\n    String(of.orientacao || '') + ' Nunca cite SKU, custo nem fornecedor. O valor final é sempre o de montar_orcamento.\\n';\n}\nreturn [{ json: it }];"
+      }
     },
     {
       "id": "dfb45aaa-097c-4dac-9974-dbe71fe79cea",
@@ -1942,6 +1942,84 @@
         "jsCode": "// Auditoria da Laura (04/12/2026): saudação decidida pela memória do banco (caso Mayara), conflitos de regra removidos,\n// prazo urgente e crachá + cordão. Valores, prazos e preços continuam vindo só das ferramentas.\nconst it = $input.first().json || {};\nlet ctx = {};\ntry { ctx = ($('Adaptar contexto').first().json || {}).contexto || {}; } catch (e) { ctx = {}; }\nconst mem = ctx.memoria || {};\nconst S = (v) => (v === undefined || v === null ? '' : String(v));\nlet s = String(it.system || '');\nconst tira = (a, b) => { if (s.indexOf(a) >= 0) s = s.split(a).join(b); };\n\n// 1) Uma regra de saudação só (antes eram 4, todas dependentes do histórico, que falhava em rajada)\ntira('Em mensagens seguintes no mesmo dia, nunca repita saudações formais.', 'Fora da primeira resposta, siga a regra SAUDAÇÃO do contexto.');\ntira(' Se já existe mensagem sua na conversa, não diga \"Oi\" nem se apresente de novo.', ' Saudação: siga a regra SAUDAÇÃO do contexto.');\ntira('- Saudação única: se você já se apresentou nesta conversa (há mensagem sua no histórico), nunca repita \"Oi, tudo bem? Aqui é a Laura\". Vá direto ao assunto.\\n', '- Saudação: siga a regra SAUDAÇÃO do contexto.\\n');\ntira('PRIMEIRA RESPOSTA DA CONVERSA (regra do Lote Final, vale sobre qualquer regra anterior de abertura):', 'PRIMEIRA RESPOSTA DA CONVERSA (regra do Lote Final, vale sobre qualquer regra anterior de abertura; só quando a regra SAUDAÇÃO do contexto disser que é a primeira resposta):');\nlet saud = 'SAUDAÇÃO: esta é a primeira resposta da conversa: siga a regra PRIMEIRA RESPOSTA DA CONVERSA.';\nif (mem.ja_respondeu_6h && mem.cliente_cumprimentou_agora) saud = 'SAUDAÇÃO: conversa em andamento e o cliente cumprimentou de novo: devolva só um cumprimento curto (ex.: \"Bom dia!\"), sem se apresentar, e siga direto ao assunto.';\nelse if (mem.ja_respondeu_6h) saud = 'SAUDAÇÃO: conversa em andamento (sua última mensagem foi às ' + S(mem.ultima_resposta_hora) + '). NÃO cumprimente, não diga Oi, bom dia ou tudo bem e não se apresente: responda direto ao que o cliente mandou.';\nelse if (mem.ja_respondeu) saud = 'SAUDAÇÃO: o cliente voltou depois de um tempo: um cumprimento curto, sem se apresentar de novo, e retome o assunto de onde parou.';\nif (mem.ja_respondeu) tira('ÚLTIMAS MENSAGENS:\\n(primeira mensagem)', 'ÚLTIMAS MENSAGENS:\\n(conversa em andamento; as mensagens anteriores não couberam aqui)');\nconst iUlt = s.indexOf('ÚLTIMAS MENSAGENS:\\n');\nconst iFim = iUlt >= 0 ? s.indexOf('\\n\\n', iUlt) : -1;\nif (iFim > 0) s = s.slice(0, iFim) + '\\n' + saud + s.slice(iFim); else s += '\\n\\n' + saud;\n\n// 2) Conflitos comprovados com o FECHAMENTO HÍBRIDO e o Lote Extra 2\ntira('Esclareça com total segurança que a prova digital personalizada com a arte/logo dele é montada pela equipe e enviada no WhatsApp logo após a confirmação do pagamento, antes de qualquer impressão física.', 'Esclareça com segurança que a arte dele é montada pela equipe e aparece no mesmo link de pagamento para ele conferir e aprovar antes de qualquer impressão (regra FECHAMENTO HÍBRIDO).');\ntira('Avise que já está pronto para retirada na Sala 2217 do Edifício Helena Passig (Praça Sete)!', 'Avise que já está pronto: retirada na Sala 2217 do Edifício Helena Passig (Praça Sete) ou envio pelo método do pedido (pedido com envio nunca recebe aviso de retirada).');\ntira('Pedido pronto: avise a retirada na Praça Sete.', 'Pedido pronto: avise que está pronto (retirada na Praça Sete ou envio pelo método do pedido).');\n\n// 3) Prazo: o ENCERRAMENTO não encerra seco quando o problema é a data\ntira('ENCERRAMENTO: cliente recusou, disse que não consegue agora ou que o prazo não atende (\"não daria\", \"vou olhar e te falo\", \"depois eu vejo\")', 'ENCERRAMENTO: cliente recusou ou disse que não consegue agora (\"não daria\", \"vou olhar e te falo\", \"depois eu vejo\")');\ntira('Se o prazo é o problema, só nesse caso diga em uma frase que ele pode voltar quando precisar.', 'Se o prazo é o problema, siga a regra PRAZO URGENTE (nunca encerre seco).');\n\ns += `\n\nPRAZO URGENTE (auditoria 04/12, vale mais que ENCERRAMENTO e CLIENTE ENCERROU): se o cliente precisa para uma data (hoje, amanhã, dia do evento), chame buscar_produto UMA vez com a pressa no termo (ex.: \"folha A4 couchê urgente\") e ofereça primeiro a opção de produção mais rápida que a ferramenta trouxer. Se nenhuma atende a data, diga com clareza a data mais rápida que a ferramenta deu (ex.: \"pra hoje não conseguimos, o mais rápido fica pronto na quarta (09/12)\"), diga que já avisou o responsável para ver se dá pra encaixar e pergunte se essa data serve. Nunca invente prazo nem prometa encaixe; o sistema avisa o dono sozinho.\n\nCRACHÁ + CORDÃO (auditoria 04/12): se o cliente quiser os dois juntos, chame montar_orcamento UMA vez com os dois itens (cordão no lote que a ferramenta indicar) e diga o total fechado do conjunto e o valor de cada item em uma frase. Nunca diga que o cordão sai \"pelo mesmo valor\" nem deixe o cliente somar.\n`;\nit.system = s;\nreturn [{ json: it }];\n",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "e5330927-5969-42a2-a6bd-63f3b6a83a13",
+      "name": "Regra catálogo em PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        520
+      ],
+      "parameters": {
+        "jsCode": "// Catálogo em PDF (05/12/2026): quando e como a Laura envia o catálogo oficial (ferramenta enviar_catalogo_pdf).\n// As travas reais (janela, opt-out, irritação, negociação ativa, 1 envio por conversa) ficam no banco.\nconst it = $input.first().json || {};\nit.system = String(it.system || '') + `\n\nCATÁLOGO EM PDF (05/12/2026, ferramenta enviar_catalogo_pdf; o arquivo e a legenda saem prontos, você não escreve o catálogo):\n1) PEDIDO DO CLIENTE: chame enviar_catalogo_pdf com tipo \"pedido\" quando o cliente pedir o catálogo, o portfólio ou a lista de produtos, ou perguntar de forma aberta o que a gráfica faz (\"o que vocês fazem?\", \"quais produtos vocês têm?\"). Depois do envio, responda em no máximo 2 linhas, sem repetir o que está no PDF, perguntando qual item ele quer orçar.\n2) DESPEDIDA AMIGÁVEL: quando o cliente desistir com educação por prazo, valor ou momento (\"não vai dar tempo\", \"vou deixar pra depois\", \"agora não vou fechar\", \"ficou caro pra agora\"), chame enviar_catalogo_pdf com tipo \"despedida\" e responda com uma despedida leve, por exemplo: \"Que pena que não deu pra agora! Deixei aqui nosso catálogo completo caso você ou sua empresa precisem de outro material no futuro, é só chamar por aqui!\". Esta despedida vale sobre o limite de 12 palavras da regra CLIENTE ENCERROU, mas continua SEM pergunta, SEM travessão, sem cobrar retorno e sem agendar_followup.\n3) NUNCA chame enviar_catalogo_pdf: durante a negociação de um produto específico (orçamento em andamento, cliente escolhendo quantidade, prazo ou pagamento) a não ser que ele peça o catálogo com essa palavra; se o cliente pediu para parar de receber mensagens (\"PARAR\", \"não me mande mais\", \"tire meu número\"); se ele estiver irritado ou reclamando; se o catálogo já foi enviado nesta conversa.\n4) Se a ferramenta devolver enviado false, NÃO diga que mandou o catálogo: siga o atendimento normal (no caso da despedida, só a despedida curta, sem citar catálogo). Nunca chame a ferramenta duas vezes na mesma rodada.\n`;\nreturn [{ json: it }];\n",
+        "language": "javaScript",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "bb7cd7db-5bb1-4a9a-b16e-f5a29f029371",
+      "name": "enviar_catalogo_pdf",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        416
+      ],
+      "parameters": {
+        "description": "Envia ao cliente o catálogo oficial da Sua Gráfica BH em PDF (documento com legenda pronta). Use SÓ em dois casos: tipo \"pedido\" (cliente pediu o catálogo ou perguntou de forma aberta o que a gráfica faz) ou tipo \"despedida\" (cliente desistiu com educação por prazo, valor ou momento). Máximo 1 vez por conversa; o banco bloqueia negociação ativa, opt-out, cliente irritado e janela fechada. Se enviado for false, não diga que mandou o catálogo.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1rm82046svIE1TLl"
+        },
+        "workflowInputs": {
+          "attemptToConvertTypes": false,
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [
+            {
+              "displayName": "ferramenta",
+              "id": "ferramenta",
+              "type": "string"
+            },
+            {
+              "displayName": "execucao_id",
+              "id": "execucao_id",
+              "type": "string"
+            },
+            {
+              "displayName": "conversation_id",
+              "id": "conversation_id",
+              "type": "string"
+            },
+            {
+              "displayName": "contact_id",
+              "id": "contact_id",
+              "type": "string"
+            },
+            {
+              "displayName": "teste",
+              "id": "teste",
+              "type": "string"
+            },
+            {
+              "displayName": "tipo",
+              "id": "tipo",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "contact_id": "={{ $(\"Montar prompt\").first().json.contact_id }}",
+            "conversation_id": "={{ $(\"Montar prompt\").first().json.conversation_id }}",
+            "execucao_id": "={{ $(\"Montar prompt\").first().json.execucao_id }}",
+            "ferramenta": "enviar_catalogo_pdf",
+            "teste": "={{ $(\"Montar prompt\").first().json.teste }}",
+            "tipo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('tipo', 'pedido (cliente pediu o catálogo ou perguntou o que a gráfica faz) ou despedida (cliente desistiu com educação por prazo, valor ou momento)', 'string', 'pedido') }}"
+          }
+        }
       }
     }
   ],
@@ -2432,17 +2510,6 @@
         ]
       ]
     },
-    "Regra oferta do anúncio (dez26)": {
-      "main": [
-        [
-          {
-            "node": "Ficha do que o cliente já respondeu",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Regras Lote Extra 1 (proibido perder venda)": {
       "main": [
         [
@@ -2460,6 +2527,39 @@
           {
             "node": "Regra oferta do anúncio (dez26)",
             "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regra oferta do anúncio (dez26)": {
+      "main": [
+        [
+          {
+            "node": "Regra catálogo em PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regra catálogo em PDF": {
+      "main": [
+        [
+          {
+            "node": "Ficha do que o cliente já respondeu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "enviar_catalogo_pdf": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente de atendimento",
+            "type": "ai_tool",
             "index": 0
           }
         ]

@@ -1404,7 +1404,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ $json.teste === 'true' && ['gerar_pdf_orcamento','enviar_foto_produto','gerar_link_pagamento','arte_receber','arte_baixa_ok'].includes($json.ferramenta) }}",
+              "leftValue": "={{ $json.teste === 'true' && ['gerar_pdf_orcamento','enviar_foto_produto','gerar_link_pagamento','arte_receber','arte_baixa_ok','enviar_catalogo_pdf'].includes($json.ferramenta) }}",
               "operator": {
                 "operation": "true",
                 "singleValue": true,
@@ -1430,7 +1430,7 @@
         100
       ],
       "parameters": {
-        "jsCode": "const f = $input.first().json.ferramenta;\nconst R = {\n  gerar_pdf_orcamento: { ok: true, enviado: true, simulado: true, numero: 'SG-TESTE' },\n  enviar_foto_produto: { enviadas: 2, legenda_sugerida: 'Olha como fica por aqui', simulado: true },\n  gerar_link_pagamento: { ok: true, link: 'https://exemplo.com.br/pagar/teste', valida_ate: 'amanhã', texto_curto: 'Link de pagamento pronto', simulado: true },\n  arte_receber: { ok: true, pedido: 'SG-TESTE', qualidade: 'indefinida', na_fila: true, baixa_qualidade: false, orientacao: 'Diga que recebeu e que a equipe vai conferir e mandar a arte para aprovar. Não prometa data nova nem diga que a arte está aprovada.', simulado: true },\n  arte_baixa_ok: { ok: true, registrado: true, simulado: true }\n};\nreturn [{ json: R[f] || { ok: true, simulado: true } }];",
+        "jsCode": "const f = $input.first().json.ferramenta;\nconst R = {\n  gerar_pdf_orcamento: { ok: true, enviado: true, simulado: true, numero: 'SG-TESTE' },\n  enviar_foto_produto: { enviadas: 2, legenda_sugerida: 'Olha como fica por aqui', simulado: true },\n  gerar_link_pagamento: { ok: true, link: 'https://exemplo.com.br/pagar/teste', valida_ate: 'amanhã', texto_curto: 'Link de pagamento pronto', simulado: true },\n  arte_receber: { ok: true, pedido: 'SG-TESTE', qualidade: 'indefinida', na_fila: true, baixa_qualidade: false, orientacao: 'Diga que recebeu e que a equipe vai conferir e mandar a arte para aprovar. Não prometa data nova nem diga que a arte está aprovada.', simulado: true },\n  arte_baixa_ok: { ok: true, registrado: true, simulado: true },\n  enviar_catalogo_pdf: { ok: true, enviado: true, simulado: true, orientacao: 'Catálogo enviado (simulado). Siga a regra do catálogo em PDF.' }\n};\nreturn [{ json: R[f] || { ok: true, simulado: true } }];",
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
@@ -1755,6 +1755,66 @@
         "sendBody": true,
         "specifyBody": "json",
         "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/functions/v1/origem-consultar"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "939830b3-22ac-48fc-9651-db74c27701df",
+      "name": "É enviar_catalogo_pdf?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1400,
+        2900
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ferramenta === 'enviar_catalogo_pdf' }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          }
+        }
+      }
+    },
+    {
+      "id": "b3206c0f-8256-404a-9968-3532ab003a6e",
+      "name": "enviar_catalogo_pdf",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1620,
+        2900
+      ],
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "contentType": "json",
+        "jsonBody": "={{ { conversation_id: $json.conversation_id, cenario: String($json.tipo || '').trim().toLowerCase(), execucao_id: $json.execucao_id } }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/functions/v1/catalogo-enviar"
       },
       "onError": "continueRegularOutput"
     }
@@ -2319,7 +2379,7 @@
         ],
         [
           {
-            "node": "Qual ferramenta?",
+            "node": "É enviar_catalogo_pdf?",
             "type": "main",
             "index": 0
           }
@@ -2327,6 +2387,35 @@
       ]
     },
     "consultar_opcoes_fornecedor": {
+      "main": [
+        [
+          {
+            "node": "Normalizar e proteger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É enviar_catalogo_pdf?": {
+      "main": [
+        [
+          {
+            "node": "enviar_catalogo_pdf",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Qual ferramenta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "enviar_catalogo_pdf": {
       "main": [
         [
           {

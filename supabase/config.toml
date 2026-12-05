@@ -132,3 +132,6 @@ verify_jwt = false
 
 [functions.audio-transcrever]
 verify_jwt = false
+
+[functions.catalogo-enviar]
+verify_jwt = false
