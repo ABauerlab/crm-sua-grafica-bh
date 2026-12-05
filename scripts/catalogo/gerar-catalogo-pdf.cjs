@@ -7,7 +7,7 @@
  *
  * Identidade: Brandkit v1.0 (símbolo CMY, Inter Black, paleta de src/lib/brand.ts). A Inter vai embutida a partir dos
  * arquivos estáticos de fontes/ (OFL): fonte variável ou OTF do sistema viraria Type 3 no PDF, ruim em alguns leitores.
- * Fotos: mockups limpos do bucket PÚBLICO loja-produtos (lista em fotos.json, só nomes de hash).
+ * Fotos: mockups limpos do bucket PÚBLICO loja-produtos (capa em fotos.json; vitrine de 144 produtos em vitrine.json, só nomes de hash).
  * Sem preço, sem custo, sem SKU e sem qualquer menção à origem dos produtos: é a vitrine institucional.
  * As fotos são reduzidas no próprio Chromium (canvas -> JPEG) para o arquivo ficar leve no celular.
  */
@@ -29,106 +29,43 @@ const INSTA = '@suagraficabh'
 const C = { cyan: '#00A6D6', magenta: '#E6007E', yellow: '#FFD500', ink: '#171717', blue: '#1F2A86', green: '#0E8A3E', red: '#E3061E', gray: '#A7A7A7' }
 
 /* ---------------------------------------------------------------- conteúdo */
+// Vitrine (05/12/2026, v2): 144 produtos, cada um com foto real e única do bucket PÚBLICO loja-produtos.
+// A curadoria (nome, linha curta e foto) fica em vitrine.json, na mesma ordem desta lista; os campeões de venda vêm primeiro.
+const VITRINE = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(__dirname, 'vitrine.json'), 'utf8')).map((s) => [s.id, s]))
 const FAMILIAS = [
-  {
-    id: 'cartoes', cor: C.cyan, titulo: 'Cartões de Visita e Mini Cartões',
-    chamada: 'O primeiro contato com a sua marca, do clássico ao premium.',
-    fotos: [['cartao_metalizado', 'Hot stamping'], ['cartao_classico', 'Clássico'], ['cartao_kraft', 'Kraft'], ['cartao_fidelidade', 'Fidelidade']],
-    grupos: [
-      ['Papéis', ['Couchê 250g', 'Couchê 300g', 'Kraft', 'Reciclato', 'Papéis especiais (perolizado, texturizado, linho)']],
-      ['Acabamentos', ['Verniz localizado', 'Hot stamping (dourado, prata, rosé)', 'Laminação fosca ou brilho', 'Sem verniz', 'Cantos arredondados', 'Corte especial']],
-      ['Modelos', ['Cartão de visita tradicional', 'Mini cartão', 'Cartão europeu', 'Cartão duplo (dobrado)', 'Cartão fidelidade', 'PVC branco, transparente e cristal', 'Cartão de agradecimento', 'Tag de embalagem']],
-    ],
-  },
-  {
-    id: 'papelaria', dica: 'Kit da empresa: cartão, timbrado, envelope e pasta com a mesma identidade passam muito mais confiança.', cor: C.magenta, titulo: 'Papelaria Corporativa',
-    chamada: 'Tudo o que a sua empresa usa no dia a dia, com a sua identidade.',
-    fotos: [['pasta', 'Pastas'], ['timbrado', 'Papel timbrado'], ['bloco_vias', 'Talões com vias'], ['agenda', 'Agendas']],
-    grupos: [
-      ['Escritório', ['Pastas com bolsa', 'Papel timbrado', 'Envelopes (ofício, saco e meio saco)', 'Blocos de anotação', 'Receituários', 'Carimbos', 'Capas de carnê', 'Projeto arquitetônico (A0 a A3)']],
-      ['Talões e formulários', ['Talões de 1, 2 e 3 vias', 'Pedidos e orçamentos', 'Recibos e notas', 'Comandas', 'Numeração sequencial', 'Picote para destacar']],
-      ['Cadernos e encadernação', ['Cadernos personalizados', 'Agendas', 'Planners', 'Apostilas', 'Wire-o ou grampo', 'Capa dura ou flexível']],
-    ],
-  },
-  {
-    id: 'divulgacao', dica: 'Para panfletagem, papel mais leve rende mais unidades. Para entregar na mão, prefira papel mais encorpado.', cor: C.yellow, titulo: 'Divulgação e Impressos Promocionais',
-    chamada: 'Para espalhar a sua marca pela cidade e encher a sua loja.',
-    fotos: [['folder', 'Folders'], ['flyer', 'Flyers'], ['revista', 'Revistas'], ['ima', 'Ímãs de geladeira']],
-    grupos: [
-      ['Distribuição', ['Panfletos', 'Flyers', 'Folders (1, 2 ou 3 dobras)', 'Filipetas', 'Mini panfletos', 'Cartazes', 'Encartes e jornais de oferta']],
-      ['Editorial', ['Revistas', 'Catálogos de produtos', 'Livretos', 'Cardápios de evento']],
-      ['Lembrança da marca', ['Postais', 'Marcadores de página', 'Ímãs de geladeira', 'Calendários de mesa e parede', 'Folhinhas', 'Ventarolas']],
-    ],
-  },
-  {
-    id: 'adesivos', cor: C.green, titulo: 'Adesivos, Rótulos e Etiquetas',
-    chamada: 'Do lacre do delivery ao rótulo do seu produto na prateleira.',
-    fotos: [['adesivo_vinil', 'Adesivo em cartela'], ['rotulo', 'Rótulos'], ['bobina', 'Rótulos em bobina'], ['dtf_uv', 'DTF UV']],
-    grupos: [
-      ['Corte especial', ['Papel', 'Vinil', 'Transparente', 'Metalizado', 'Holográfico', 'Vinil invertido (para vidro)', 'Resinado (efeito gota)']],
-      ['Rótulos e etiquetas', ['Rótulos em bobina', 'Rótulos para frios e congelados', 'Etiquetas redondas e retangulares', 'Lacre de segurança', 'Etiqueta termocolante (tecido)']],
-      ['Grandes formatos', ['Adesivo por metro quadrado', 'Blackout', 'Automotivo', 'Microperfurado (vitrine)', 'Adesivo de piso', 'DTF UV (copos, canecas e brindes)', 'DTF têxtil (camisetas)']],
-    ],
-  },
-  {
-    id: 'visual', dica: 'Wind banner e roll up são leves, desmontam em minutos e vão com você para qualquer feira ou evento.', cor: C.cyan, titulo: 'Comunicação Visual',
-    chamada: 'Grandes formatos para fachada, evento, feira e ponto de venda.',
-    fotos: [['wind_banner', 'Wind banner'], ['roll_up', 'Roll up'], ['bandeira', 'Bandeiras'], ['placa', 'Placas']],
-    grupos: [
-      ['Lonas e banners', ['Banners com bastão e cordão', 'Faixas', 'Lona front light', 'Lona back light', 'Lona perfurada', 'Lona texturizada', 'Pôsteres']],
-      ['Estruturas', ['Wind banner (bandeira de vento)', 'Roll up', 'X-banner', 'Backdrop', 'Cavalete', 'Bandeiras de mão, mesa e mastro']],
-      ['Placas e sinalização', ['Placas em PVC', 'Placas em PS', 'Placas de polionda', 'Placa imobiliária', 'Sinalização interna', 'Letra caixa']],
-    ],
-  },
-  {
-    id: 'pdv', dica: 'Display e wobbler funcionam melhor perto do caixa e da prateleira do produto em promoção.', cor: C.magenta, titulo: 'Ponto de Venda (PDV)',
-    chamada: 'Chame a atenção na hora em que o cliente decide a compra.',
-    fotos: [['display', 'Display recortado'], ['totem', 'Totem de polionda'], ['splash', 'Splash de gôndola'], ['display_mesa', 'Display de mesa']],
-    grupos: [
-      ['Na loja', ['Totens de polionda', 'Displays de chão e de mesa', 'Displays recortados (tamanho real)', 'Móbiles', 'Wobblers', 'Splash de gôndola', 'Stopper e faixa de gôndola']],
-      ['No balcão', ['Display de mesa em L', 'Porta-folhetos', 'Placa de QR Code (Pix e cardápio)', 'Adesivo de vitrine', 'Cobre-caixa e cobre-placa']],
-    ],
-  },
-  {
-    id: 'restaurantes', cor: C.yellow, titulo: 'Restaurantes, Lojas, Caixas e Embalagens',
-    chamada: 'Cardápio, embalagem e delivery com a cara do seu negócio.',
-    fotos: [['papel_hamburguer', 'Papel para hambúrguer'], ['embalagem_delivery', 'Delivery'], ['cinta', 'Cintas e caixas'], ['tag', 'Tags']],
-    grupos: [
-      ['Restaurante e bar', ['Cardápios em couchê', 'Cardápios em PVC', 'Cardápios plastificados', 'Cardápios com wire-o', 'Comandas', 'Forro de bandeja', 'Porta-copos', 'Display de mesa']],
-      ['Delivery', ['Embalagens para delivery', 'Papel para hambúrguer', 'Caixa de pizza e de fatia', 'Lacre de segurança', 'Cinta para pote de sorvete', 'Adesivo para embalagem']],
-      ['Loja e presente', ['Caixas personalizadas', 'Cintas para embalagem', 'Tags de roupa', 'Solapas', 'Sacolas de papel e plásticas', 'Papel de presente']],
-    ],
-  },
-  {
-    id: 'eventos', dica: 'Crachá + cordão personalizado deixam a equipe e os convidados identificados com a sua marca.', cor: C.green, titulo: 'Eventos, Identificação e Festas',
-    chamada: 'Do congresso ao aniversário: identificação, convite e decoração.',
-    fotos: [['painel_festa', 'Painéis de festa'], ['cordao', 'Cordões'], ['credencial', 'Credenciais'], ['convite', 'Convites']],
-    grupos: [
-      ['Identificação', ['Crachás em PVC', 'Cordões personalizados', 'Credenciais', 'Pulseiras de identificação', 'Ingressos de segurança', 'Crachá magnético']],
-      ['Eventos', ['Convites', 'Certificados', 'Backdrops', 'Rifas', 'Porta-copos', 'Urnas personalizadas', 'Bandeirolas']],
-      ['Festas', ['Linha completa para festas', 'Painéis redondos e retangulares', 'Caixinhas e forminhas', 'Topos e tags', 'Cilindros e capas de mesa']],
-    ],
-  },
-  {
-    id: 'brindes', dica: 'Brinde útil fica com o cliente por anos. Copo térmico, squeeze e caneta estão entre os mais pedidos.', cor: C.cyan, titulo: 'Brindes Corporativos',
-    chamada: 'Presentes úteis que deixam a sua marca na mão do cliente.',
-    fotos: [['copo_termico', 'Copos térmicos'], ['squeeze', 'Squeezes'], ['caneta', 'Canetas'], ['chaveiro', 'Chaveiros']],
-    grupos: [
-      ['Copos e garrafas', ['Canecas', 'Copos térmicos', 'Copos long drink', 'Copos twister', 'Taças', 'Squeezes e garrafas']],
-      ['Escritório e dia a dia', ['Canetas', 'Lápis e giz de cera', 'Chaveiros', 'Abridores', 'Mousepads', 'Pen cards', 'Réguas e blocos adesivos']],
-      ['Lazer e casa', ['Tapetes e capachos', 'Baralhos', 'Porta-copos', 'Almofadas', 'Estojos e nécessaires', 'Sacochilas']],
-    ],
-  },
-  {
-    id: 'foto', dica: 'Fotolivro, canvas e quadro são presentes que emocionam. Camisetas para equipe, evento ou família.', cor: C.magenta, titulo: 'Foto Produtos e Vestuário',
-    chamada: 'Memórias e uniformes com acabamento de primeira.',
-    fotos: [['canvas', 'Quadros em canvas'], ['quadro', 'Quadros'], ['camiseta', 'Camisetas'], ['dtf_textil', 'Estampa DTF']],
-    grupos: [
-      ['Foto produtos', ['Fotolivros', 'Quadros em canvas', 'Quadros em MDF', 'Fotos estilo polaroid', 'Foto cubo', 'Quadros decorativos']],
-      ['Vestuário', ['Camisetas DTG (impressão digital)', 'Camisetas em silk', 'Camisetas dry fit', 'Uniformes e abadás', 'Aventais e viseiras', 'Bonés']],
-    ],
-  },
-]
+  { id: 'cartoes', cor: C.cyan, titulo: 'Cartões de Visita e Mini Cartões', chamada: 'O primeiro contato com a sua marca, do clássico ao premium.',
+    dica: 'Verniz localizado e hot stamping são os queridinhos: o cartão fica com cara de marca grande sem pesar no bolso.' },
+  { id: 'papelaria', cor: C.magenta, titulo: 'Papelaria Corporativa', chamada: 'Tudo o que a sua empresa usa no dia a dia, com a sua identidade.',
+    dica: 'Kit da empresa: cartão, timbrado, envelope e pasta com a mesma identidade passam muito mais confiança.' },
+  { id: 'divulgacao', cor: C.yellow, titulo: 'Divulgação e Editorial', chamada: 'Para espalhar a sua marca pela cidade e encher a sua loja.',
+    dica: 'Para panfletagem, papel mais leve rende mais unidades. Para entregar na mão, prefira papel mais encorpado.' },
+  { id: 'adesivos', cor: C.green, titulo: 'Adesivos, Rótulos e DTF', chamada: 'Do lacre do delivery ao rótulo do seu produto na prateleira.',
+    dica: 'Produto que vai à geladeira ou ao freezer pede rótulo em BOPP: não borra nem descola com a umidade.' },
+  { id: 'visual', cor: C.cyan, titulo: 'Comunicação Visual', chamada: 'Lonas, wind banner, roll up e placas para fachada, feira e evento.',
+    dica: 'Wind banner e roll up são leves, desmontam em minutos e vão com você para qualquer feira ou evento.' },
+  { id: 'pdv', cor: C.magenta, titulo: 'PDV, Totens e Displays', chamada: 'Chame a atenção na hora em que o cliente decide a compra.',
+    dica: 'Display e wobbler funcionam melhor perto do caixa e da prateleira do produto em promoção.' },
+  { id: 'restaurantes', cor: C.yellow, titulo: 'Restaurantes, Delivery, Caixas e Embalagens', chamada: 'Cardápio, embalagem e delivery com a cara do seu negócio.',
+    dica: 'Embalagem com a sua marca transforma cada entrega em propaganda na casa do cliente.' },
+  { id: 'eventos', cor: C.green, titulo: 'Eventos, Crachás, Cordões e Festas', chamada: 'Do congresso ao aniversário: identificação, convite e decoração.',
+    dica: 'Crachá em PVC + cordão personalizado deixam a equipe e os convidados identificados com a sua marca.' },
+  { id: 'brindes', cor: C.cyan, titulo: 'Brindes Corporativos', chamada: 'Copos, canecas, squeezes, canetas e presentes que ficam na mão do cliente.',
+    dica: 'Brinde útil fica com o cliente por anos. Copo térmico, caneca, squeeze e caneta estão entre os mais pedidos.' },
+  { id: 'foto', cor: C.magenta, titulo: 'Foto Produtos e Vestuário', chamada: 'Memórias, presentes e uniformes com acabamento de primeira.',
+    dica: 'Fotolivro, quadro e foto cubo são presentes que emocionam. Camisetas para equipe, evento ou família.' },
+].map((f) => ({ ...f, produtos: VITRINE[f.id].produtos, extras: VITRINE[f.id].extras }))
+const N_PRODUTOS = FAMILIAS.reduce((t, f) => t + f.produtos.length, 0)
+const CAPA_FOTOS = ['cartao_metalizado', 'copo_termico', 'wind_banner', 'painel_festa', 'rotulo', 'adesivo_vinil']
+
+// Paginação da vitrine: 1ª página com o cabeçalho da seção + 6 cards; páginas do meio com 8; a última com até 6 cards + a faixa
+// "E também produzimos". Seções de 12 produtos ocupam 2 páginas e as de 20 ocupam 3.
+function paginar(produtos) {
+  const pags = [produtos.slice(0, 6)]
+  let resto = produtos.slice(6)
+  while (resto.length > 6) { pags.push(resto.slice(0, 8)); resto = resto.slice(8) }
+  if (resto.length) pags.push(resto)
+  return pags
+}
 
 const ACABAMENTOS = [
   ['verniz', 'Verniz localizado', 'Brilho com relevo só onde você quer destacar: logo, nome ou detalhe.'],
@@ -196,31 +133,45 @@ const rodape = (n, escuro = false) => `
     <span class="rod-num">${String(n).padStart(2, '0')}</span>
   </footer>`
 
-function paginaFamilia(f, i, n, fotos) {
-  const [principal, ...outras] = f.fotos
-  const foto = (k) => fotos[k] ? `<img src="${fotos[k]}" alt="">` : ''
-  const grupos = f.grupos.map(([g, itens]) => `
-    <div class="grupo"><h3>${esc(g)}</h3><ul class="chips">${itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')
-  return `
+function card(p, fotos, destaque) {
+  return `<figure class="card">
+      <div class="card-foto">${fotos[p.foto] ? `<img src="${fotos[p.foto]}" alt="">` : ''}${destaque ? '<span class="selo">Mais pedido</span>' : ''}</div>
+      <figcaption><b>${esc(p.nome)}</b><span>${esc(p.linha)}</span></figcaption>
+    </figure>`
+}
+
+// Páginas de uma seção da vitrine (devolve o HTML e quantas páginas usou)
+function paginasFamilia(f, i, n0, fotos) {
+  const pags = paginar(f.produtos)
+  const num = String(i + 1).padStart(2, '0')
+  const html = pags.map((itens, k) => {
+    const primeira = k === 0
+    const ultima = k === pags.length - 1
+    const topo = primeira
+      ? `<header class="fam-topo"><span class="fam-num">${num}</span><div><h2>${esc(f.titulo)}</h2><p class="fam-chamada">${esc(f.chamada)}</p></div></header>`
+      : `<header class="fam-cont"><span class="fam-num mini">${num}</span><b>${esc(f.titulo)}</b><span class="fam-pg">${k + 1}/${pags.length}</span></header>`
+    const grade = `<div class="grade${itens.length > 6 ? ' cheia' : ''}">${itens.map((p, j) => card(p, fotos, primeira && j < 2)).join('')}</div>`
+    const dica = primeira && f.dica ? `<p class="dica dica-fam"><b>Dica:</b> ${esc(f.dica)}</p>` : ''
+    const extras = ultima && f.extras?.length
+      ? `<div class="extras"><b>E também produzimos:</b> ${f.extras.map(esc).join(' · ')}</div>` : ''
+    return `
   <section class="pagina familia" style="--cor:${f.cor}">
-    <header class="fam-topo">
-      <span class="fam-num">${String(i + 1).padStart(2, '0')}</span>
-      <div><h2>${esc(f.titulo)}</h2><p class="fam-chamada">${esc(f.chamada)}</p></div>
-    </header>
-    <div class="fotos">
-      <figure class="foto-grande">${foto(principal[0])}<figcaption>${esc(principal[1])}</figcaption></figure>
-      <div class="fotos-peq">${outras.map(([k, leg]) => `<figure>${foto(k)}<figcaption>${esc(leg)}</figcaption></figure>`).join('')}</div>
-    </div>
-    <div class="grupos">${grupos}</div>
-    ${f.dica ? `<p class="dica dica-fam"><b>Dica:</b> ${esc(f.dica)}</p>` : ''}
-    ${rodape(n)}
+    ${topo}${grade}${dica}${extras}
+    ${rodape(n0 + k)}
   </section>`
+  }).join('')
+  return { html, paginas: pags.length }
 }
 
 /* ---------------------------------------------------------------- páginas */
 function montarHtml(fotos) {
   const N_INI = 3 // capa, índice, acabamentos
-  const capaFotos = ['cartao_metalizado', 'copo_termico', 'wind_banner', 'painel_festa', 'rotulo', 'adesivo_vinil']
+  // página inicial de cada seção (o índice mostra o número certo, qualquer que seja o tamanho da seção)
+  const inicio = []
+  let prox = N_INI + 1
+  for (const f of FAMILIAS) { inicio.push(prox); prox += paginar(f.produtos).length }
+  const nComo = prox
+  const capaFotos = CAPA_FOTOS
   const capa = `
   <section class="pagina capa">
     <div class="capa-bolhas"><span class="b c"></span><span class="b m"></span><span class="b y"></span></div>
@@ -242,12 +193,12 @@ function montarHtml(fotos) {
     <ol class="lista-indice">
       ${FAMILIAS.map((f, i) => `
       <li style="--cor:${f.cor}">
-        <span class="ind-thumb">${fotos[f.fotos[0][0]] ? `<img src="${fotos[f.fotos[0][0]]}" alt="">` : ''}</span>
-        <span class="ind-txt"><b>${esc(f.titulo)}</b><small>${esc(f.grupos.map((g) => g[0]).join(' · '))}</small></span>
-        <span class="ind-pag">${String(N_INI + i + 1).padStart(2, '0')}</span>
+        <span class="ind-thumb">${fotos[f.produtos[f.miniatura ?? 0].foto] ? `<img src="${fotos[f.produtos[f.miniatura ?? 0].foto]}" alt="">` : ''}</span>
+        <span class="ind-txt"><b>${esc(f.titulo)}</b><small>${esc(f.produtos.slice(0, 3).map((p) => p.nome).join(' · '))}</small></span>
+        <span class="ind-pag">${String(inicio[i]).padStart(2, '0')}</span>
       </li>`).join('')}
     </ol>
-    <p class="ind-extra">Acabamentos na página <b>03</b> · Como pedir na página <b>${String(N_INI + FAMILIAS.length + 1).padStart(2, '0')}</b></p>
+    <p class="ind-extra"><b>${N_PRODUTOS} produtos com foto</b> · Acabamentos: pág. <b>03</b> · Como pedir: pág. <b>${String(nComo).padStart(2, '0')}</b></p>
     ${rodape(2)}
   </section>`
 
@@ -259,9 +210,7 @@ function montarHtml(fotos) {
     ${rodape(3)}
   </section>`
 
-  const familias = FAMILIAS.map((f, i) => paginaFamilia(f, i, N_INI + i + 1, fotos)).join('')
-
-  const nComo = N_INI + FAMILIAS.length + 1
+  const familias = FAMILIAS.map((f, i) => paginasFamilia(f, i, inicio[i], fotos).html).join('')
   const passos = [
     ['Chame no WhatsApp', `Fale com a gente pelo ${WHATS} e conte o que você precisa: produto, quantidade e prazo.`],
     ['Orçamento na hora', 'Você recebe o valor, o prazo e o orçamento em PDF na mesma conversa, sem cadastro.'],
@@ -350,13 +299,13 @@ html, body { font-family: 'InterCat', sans-serif; color: ${C.ink}; -webkit-print
 .intro { font-size: 16px; line-height: 1.45; color: #3A3A3A; margin-top: 12px }
 
 /* índice */
-.lista-indice { list-style: none; margin-top: 16px; display: grid; gap: 6px }
+.lista-indice { list-style: none; margin-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px }
 .lista-indice li { display: flex; align-items: center; gap: 12px; padding: 5px 12px 5px 5px; border-radius: 12px; background: #F5F6F8; border-left: 6px solid var(--cor) }
 .ind-thumb { width: 46px; height: 46px; border-radius: 10px; overflow: hidden; background: #fff; flex: none }
 .ind-thumb img { width: 100%; height: 100%; object-fit: cover }
-.ind-txt { flex: 1; display: flex; flex-direction: column; gap: 2px }
+.ind-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
 .ind-txt b { font-size: 15px; font-weight: 800; line-height: 1.15 }
-.ind-txt small { font-size: 12px; color: #6A6A6A }
+.ind-txt small { font-size: 12px; color: #6A6A6A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .ind-pag { font-size: 20px; font-weight: 900; color: ${C.ink} }
 .ind-extra { margin-top: 10px; font-size: 14px; color: #555 }
 
@@ -372,21 +321,23 @@ html, body { font-family: 'InterCat', sans-serif; color: ${C.ink}; -webkit-print
 .fam-num { flex: none; width: 54px; height: 54px; border-radius: 16px; background: var(--cor); color: ${C.ink}; font-size: 24px; font-weight: 900; display: flex; align-items: center; justify-content: center }
 .fam-topo h2 { font-size: 29px; line-height: 1.06; font-weight: 900; letter-spacing: -.02em }
 .fam-chamada { font-size: 15.5px; color: #4A4A4A; margin-top: 6px; line-height: 1.35 }
-.fotos { margin-top: 14px; display: grid; gap: 10px }
-figure { position: relative; background: #fff; border-radius: 18px; overflow: hidden; border: 1px solid #ECECEC }
-figure img { width: 100%; height: 100%; object-fit: contain; display: block }
-figcaption { position: absolute; left: 10px; bottom: 10px; background: ${C.ink}; color: #fff; font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px }
-.foto-grande { height: 236px }
-.foto-grande img { object-fit: contain; padding: 6px }
-.fotos-peq { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px }
-.fotos-peq figure { height: 122px }
-.fotos-peq img { padding: 4px }
-.fotos-peq figcaption { font-size: 11px; padding: 4px 8px; left: 6px; bottom: 6px }
-.grupos { margin-top: 12px; display: grid; gap: 9px }
-.grupo h3 { font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #6A6A6A; display: flex; align-items: center; gap: 8px }
-.grupo h3::before { content: ''; width: 14px; height: 4px; border-radius: 2px; background: var(--cor) }
-.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px }
-.chips li { font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: #F2F3F5; color: ${C.ink}; line-height: 1.15 }
+.fam-cont { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 3px solid var(--cor) }
+.fam-num.mini { width: 30px; height: 30px; border-radius: 9px; font-size: 14px }
+.fam-cont b { flex: 1; font-size: 16px; font-weight: 900; letter-spacing: -.01em }
+.fam-pg { font-size: 12px; font-weight: 700; color: #8A8A8A }
+
+/* vitrine: grade de cards (2 colunas, até 4 linhas) */
+.grade { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 206px; gap: 10px }
+.grade.cheia { grid-auto-rows: 190px }
+.card { display: flex; flex-direction: column; background: #fff; border: 1px solid #E8E8EC; border-radius: 16px; overflow: hidden }
+.card-foto { position: relative; flex: 1; min-height: 0; background: #fff; display: flex; align-items: center; justify-content: center; padding: 6px 8px 0 }
+.card-foto img { max-width: 100%; max-height: 100%; object-fit: contain; display: block }
+.selo { position: absolute; left: 8px; top: 8px; background: var(--cor); color: ${C.ink}; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px }
+.card figcaption { flex: none; height: 70px; padding: 6px 12px 6px; border-top: 3px solid var(--cor); display: flex; flex-direction: column; gap: 2px }
+.card figcaption b { font-size: 14.5px; font-weight: 800; line-height: 1.15; color: ${C.ink} }
+.card figcaption span { font-size: 11.5px; line-height: 1.35; padding-bottom: 1px; color: #555; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.extras { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #F5F6F8; font-size: 13px; line-height: 1.5; color: #3A3A3A; border-left: 5px solid var(--cor) }
+.extras b { color: ${C.ink}; font-weight: 800 }
 
 /* rodapé */
 .rodape { position: absolute; left: 32px; right: 32px; bottom: 24px; display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid #E6E6E6; font-size: 13px; color: #555 }
@@ -426,21 +377,45 @@ async function main() {
   const ctx = await browser.newContext()
   const page = await ctx.newPage()
 
-  // reduz cada foto no Chromium (lado maior 560 px, JPEG 0,74): o PDF fica leve e nítido no celular
+  // reduz cada foto no Chromium (lado maior 460 px, JPEG 0,8): nítida na tela do celular e o PDF segue leve com 144 fotos.
+  // A chave é o nome da foto na capa (fotos.json) ou o caminho no bucket para os cards da vitrine.
   await page.setContent('<html><body></body></html>')
+  const fontesFoto = [...CAPA_FOTOS.map((k) => [k, FOTOS[k]]), ...FAMILIAS.flatMap((f) => f.produtos.map((p) => [p.foto, p.foto]))]
+  const repetidas = fontesFoto.slice(CAPA_FOTOS.length).map(([k]) => k).filter((k, i, a) => a.indexOf(k) !== i)
+  if (repetidas.length) throw new Error('Foto repetida na vitrine: ' + repetidas.join(', '))
   const fotos = {}
-  for (const [k, caminho] of Object.entries(FOTOS)) {
-    fotos[k] = await page.evaluate(async ({ url, lado }) => {
-      const r = await fetch(url)
-      if (!r.ok) throw new Error('foto ' + r.status)
-      const bmp = await createImageBitmap(await r.blob())
-      const esc = Math.min(1, lado / Math.max(bmp.width, bmp.height))
-      const cv = document.createElement('canvas')
-      cv.width = Math.round(bmp.width * esc); cv.height = Math.round(bmp.height * esc)
-      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bmp, 0, 0, cv.width, cv.height)
-      return cv.toDataURL('image/jpeg', 0.74)
-    }, { url: BASE_FOTOS + caminho, lado: 560 })
+  for (let i = 0; i < fontesFoto.length; i += 8) {
+    await Promise.all(fontesFoto.slice(i, i + 8).map(async ([k, caminho]) => {
+      fotos[k] = await page.evaluate(async ({ url, lado, recortar }) => {
+        const r = await fetch(url)
+        if (!r.ok) throw new Error('foto ' + r.status)
+        const bmp = await createImageBitmap(await r.blob())
+        // corta a margem branca do mockup (o produto ocupa o card inteiro), deixando 4% de respiro
+        const t = document.createElement('canvas'); t.width = bmp.width; t.height = bmp.height
+        const tg = t.getContext('2d'); tg.fillStyle = '#fff'; tg.fillRect(0, 0, t.width, t.height); tg.drawImage(bmp, 0, 0)
+        let x0 = t.width, y0 = t.height, x1 = -1, y1 = -1
+        if (recortar) {
+          const px = tg.getImageData(0, 0, t.width, t.height).data
+          for (let y = 0; y < t.height; y += 2) for (let x = 0; x < t.width; x += 2) {
+            const o = (y * t.width + x) * 4
+            if (px[o] < 236 || px[o + 1] < 236 || px[o + 2] < 236) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+          }
+        }
+        if (x1 < 0) { x0 = 0; y0 = 0; x1 = t.width - 1; y1 = t.height - 1 }
+        const m = Math.round(Math.max(x1 - x0, y1 - y0) * 0.04)
+        x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(t.width - 1, x1 + m); y1 = Math.min(t.height - 1, y1 + m)
+        const w = x1 - x0 + 1, h = y1 - y0 + 1
+        const esc = Math.min(1, lado / Math.max(w, h))
+        const cv = document.createElement('canvas')
+        cv.width = Math.round(w * esc); cv.height = Math.round(h * esc)
+        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(t, x0, y0, w, h, 0, 0, cv.width, cv.height)
+        return cv.toDataURL('image/jpeg', 0.8)
+      }, { url: BASE_FOTOS + caminho, lado: 460, recortar: !CAPA_FOTOS.includes(k) })
+    }))
   }
+  // a mesma imagem com nomes diferentes também conta como repetida
+  const iguais = Object.entries(fotos).filter(([k]) => !CAPA_FOTOS.includes(k)).map(([, v]) => v).filter((v, i, a) => a.indexOf(v) !== i)
+  if (iguais.length) throw new Error(`${iguais.length} foto(s) idêntica(s) na vitrine`)
 
   await page.setContent(montarHtml(fotos), { waitUntil: 'load' })
   await page.evaluate(() => document.fonts.ready)
@@ -452,25 +427,29 @@ async function main() {
     document.querySelectorAll('.pagina').forEach((pg, i) => {
       const lim = pg.querySelector('.rodape')?.getBoundingClientRect().top ?? pg.getBoundingClientRect().bottom
       const borda = pg.getBoundingClientRect()
-      pg.querySelectorAll('li, p, h1, h2, h3, figure, .dica, .cta, .grupo').forEach((el) => {
+      pg.querySelectorAll('li, p, h1, h2, h3, figure, .dica, .cta, .grupo, .extras').forEach((el) => {
         if (el.closest('.rodape') || el.closest('.capa-mosaico')) return
         const r = el.getBoundingClientRect()
         if (r.bottom > lim + 0.5 || r.right > borda.right + 0.5) ruins.push(`página ${i + 1}: ${el.tagName} "${(el.textContent || '').trim().slice(0, 30)}"`)
       })
       pg.querySelectorAll('img').forEach((img) => { if (!img.complete || !img.naturalWidth) ruins.push(`página ${i + 1}: imagem quebrada`) })
+      // card: nome e linha precisam caber inteiros (o card corta o que sobra)
+      pg.querySelectorAll('.card figcaption').forEach((el) => {
+        if (el.scrollHeight > el.clientHeight + 1) ruins.push(`página ${i + 1}: texto cortado no card "${el.querySelector('b')?.textContent}"`)
+      })
     })
     return ruins
   })
-  if (estouros.length) throw new Error('Layout com estouro:\n' + estouros.join('\n'))
-  fs.mkdirSync(path.dirname(SAIDA), { recursive: true })
-  await page.pdf({ path: SAIDA, width: '540px', height: '960px', printBackground: true, preferCSSPageSize: true })
-
   if (pngDir) {
     fs.mkdirSync(pngDir, { recursive: true })
     await page.setViewportSize({ width: 540, height: 960 })
     const n = await page.locator('.pagina').count()
     for (let i = 0; i < n; i++) await page.locator('.pagina').nth(i).screenshot({ path: path.join(pngDir, `pagina-${String(i + 1).padStart(2, '0')}.png`) })
   }
+  if (estouros.length) throw new Error('Layout com estouro:\n' + estouros.join('\n'))
+  fs.mkdirSync(path.dirname(SAIDA), { recursive: true })
+  await page.pdf({ path: SAIDA, width: '540px', height: '960px', printBackground: true, preferCSSPageSize: true })
+
   await browser.close()
   const kb = Math.round(fs.statSync(SAIDA).size / 1024)
   console.log(`OK: ${path.relative(RAIZ, SAIDA)} (${kb} KB)`)

@@ -739,14 +739,30 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!existsSync(pdfPath)) falhas.push('catálogo em PDF sumiu de public/catalogo')
   else {
     const pdf = readFileSync(pdfPath)
-    if (pdf.byteLength >= 4 * 1024 * 1024) falhas.push(`catálogo em PDF passou de 4 MB (${pdf.byteLength} bytes)`)
+    // v2 (vitrine fotográfica): até 5 MB, o limite do bucket público `catalogo`
+    if (pdf.byteLength >= 5 * 1024 * 1024) falhas.push(`catálogo em PDF passou de 5 MB (${pdf.byteLength} bytes)`)
     const txt = pdf.toString('latin1')
     const paginas = (txt.match(/\/Type\s*\/Page[^s]/g) ?? []).length
-    if (paginas < 12 || paginas > 16) falhas.push(`catálogo em PDF com ${paginas} páginas (o combinado é 12 a 16)`)
+    if (paginas < 26 || paginas > 34) falhas.push(`catálogo em PDF com ${paginas} páginas (o combinado é 22 a 28 de vitrine + 5 fixas)`)
+  }
+  // vitrine: 120 a 160 produtos, todos com foto própria (sem repetir), nome e linha curta, nas 10 seções
+  {
+    const vit = JSON.parse(ler('scripts/catalogo/vitrine.json')) as { id: string; produtos: { nome: string; linha: string; foto: string }[]; extras: string[] }[]
+    const prods = vit.flatMap((s) => s.produtos)
+    if (vit.length !== 10) falhas.push(`vitrine do catálogo com ${vit.length} seções (são 10)`)
+    if (prods.length < 120 || prods.length > 160) falhas.push(`vitrine do catálogo com ${prods.length} produtos (o combinado é 120 a 160)`)
+    if (new Set(prods.map((p) => p.foto)).size !== prods.length) falhas.push('vitrine do catálogo com foto repetida')
+    if (new Set(prods.map((p) => p.nome)).size !== prods.length) falhas.push('vitrine do catálogo com produto repetido')
+    for (const p of prods) {
+      if (!p.nome || !p.linha || !/^[0-9a-f]{2}\/[0-9a-f]{32}\.jpg$/.test(p.foto)) falhas.push(`card do catálogo incompleto: ${p.nome}`)
+      if (/r\$|\d+,\d{2}\b|revend|seu cliente|\b20(1[7-9]|2[0-5])\b|sku/i.test(`${p.nome} ${p.linha}`)) falhas.push(`card do catálogo com preço, SKU, data velha ou revenda: ${p.nome}`)
+    }
+    const camp = vit.find((s) => s.id === 'eventos')?.produtos.slice(0, 2).map((p) => p.nome).join(' + ')
+    if (camp !== 'Crachá em PVC + Cordão Personalizado') falhas.push(`abertura de Eventos deve ser Crachá + Cordão (está "${camp}")`)
   }
   const gerador = ler('scripts/catalogo/gerar-catalogo-pdf.cjs').toLowerCase()
   for (const proibido of ['revenda', 'revender', 'oferecer ao seu cliente', 'arte do seu cliente', 'r$ ']) {
-    if (gerador.includes(proibido)) falhas.push(`gerador do catálogo contém "${proibido}" (linguagem de cliente final, sem preço)`)
+    if (gerador.includes(proibido) || ler('scripts/catalogo/vitrine.json').toLowerCase().includes(proibido)) falhas.push(`gerador do catálogo contém "${proibido}" (linguagem de cliente final, sem preço)`)
   }
   const mCat = ler('supabase/migrations/20261231000039_catalogo_pdf_envio.sql')
   for (const marca of ["lock_timeout = '5s'", 'catalogo_envios_laura_unico', 'catalogo_envio_reservar', 'catalogo_envio_concluir', "'negociacao_ativa'", "'opt_out'", "'cliente_irritado'", "'sem_despedida'", "'janela_fechada'", 'private.msg_desistencia_educada']) {
