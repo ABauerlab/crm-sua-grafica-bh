@@ -1,11 +1,11 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { GRAPH } from './midia.ts'
 
 // Catálogo oficial em PDF (05/12/2026). Um só caminho de envio para a Inbox (botão "Catálogo") e para a Laura
 // (ferramenta enviar_catalogo_pdf). As travas (janela, opt-out, modo humano, negociação ativa, 1 envio da Laura por
 // conversa) ficam no banco, em `catalogo_envio_reservar`; aqui só se fala com a Meta e se registra a mensagem.
 // O arquivo é público no bucket `catalogo` (não tem preço nem dado interno) e vai por link, sem subir na Meta.
 
+const GRAPH = 'https://graph.facebook.com/v21.0'
 export const CATALOGO_BUCKET = 'catalogo'
 export const CATALOGO_ARQUIVO = 'Catalogo_Sua_Grafica_BH.pdf'
 

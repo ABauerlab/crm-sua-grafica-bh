@@ -639,3 +639,10 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 - **n8n:** WF2 versão `0dc1b5e1`: "Adaptar contexto" usa `memoria`; nó novo "Regra saudação e conflitos (auditoria)" antes de "Regra oferta do anúncio (dez26)".
 - **Teste:** `supabase/tests/auditoria_laura.sql` e bloco da auditoria em `scripts/test-contratos.ts`.
 
+## Catálogo oficial em PDF (05/12/2026)
+- **Arquivo:** `public/catalogo/Catalogo_Sua_Grafica_BH.pdf` (gerador `scripts/catalogo/gerar-catalogo-pdf.cjs`), público em https://bhlosshvwmlyzhbghsrc.supabase.co/storage/v1/object/public/catalogo/Catalogo_Sua_Grafica_BH.pdf. `app_settings.catalogo` guarda arquivo, SHA-256, tamanho, páginas e legenda.
+- **Tabela:** `catalogo_envios` (RLS: leitura para a equipe; escrita só pelas funções). Funções `catalogo_envio_reservar` e `catalogo_envio_concluir` (só service role); detectores `private.msg_pede_catalogo_explicito`, `private.msg_pergunta_aberta_produtos`, `private.msg_cliente_irritado`, `private.msg_pede_parar`, `private.msg_desistencia_educada`.
+- **Edge:** `catalogo-enviar` (Laura e modo `publicar` com hash), `whatsapp-send` modo `catalogo: true` (Inbox), `_shared/catalogo.ts`; bucket `catalogo` em `BUCKETS_PERMITIDOS`.
+- **Tela:** botão Catálogo na barra de ações da conversa (`CatalogoBotao.tsx`).
+- **n8n:** ferramenta `enviar_catalogo_pdf` (WF2) -> despachar -> `catalogo-enviar`; regra "Regra catálogo em PDF".
+- **Teste:** `supabase/tests/catalogo_pdf.sql` e bloco do catálogo em `scripts/test-contratos.ts`.
