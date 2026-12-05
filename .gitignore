@@ -35,6 +35,8 @@ supabase/.env*
 *.pdf
 # exceção: PDFs de exemplo do orçamento, gerados com catálogo FICTÍCIO (scripts/gerar-exemplos-orcamento.ts)
 !docs/exemplos-orcamento/*.pdf
+# exceção: catálogo oficial da Sua Gráfica BH (vitrine pública, sem preço nem dado do fornecedor; gerado por scripts/catalogo/gerar-catalogo-pdf.cjs)
+!public/catalogo/Catalogo_Sua_Grafica_BH.pdf
 catalogo-fornecedor/
 tabela-fornecedor*
 tabela-de-precos*
