@@ -2021,6 +2021,21 @@
           }
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fallback comercial (05/12/2026): item fora do catálogo exato. Antes de chamar o dono, 1 busca ampliada e até 2 alternativas reais.\n// Preço e prazo vêm só das ferramentas. As travas de busca (agente_tool_inicio: 3 por item) e de saída continuam no banco.\nconst it = $input.first().json || {};\nit.system = String(it.system || '') + `\n\nITEM FORA DO CATÁLOGO EXATO (fallback comercial, 05/12/2026; vale sobre o item 1 de PROIBIDO PERDER VENDA e sobre qualquer regra que mande chamar o dono logo de cara):\n1) Quando buscar_produto não trouxer o item exato que o cliente pediu (formato, montagem ou quantidade especial, por exemplo \"carnê 15x7 cm com 12 folhas numeradas\"), NÃO chame chamar_dono ainda e NÃO diga que vai passar para outra pessoa.\n2) Faça UMA busca ampliada com buscar_produto pela família ou sinônimo mais próximo (por exemplo: carnê -> talão, bloco, comanda, rifa ou folha avulsa; crachá especial -> crachá em PVC; adesivo especial -> adesivo em vinil ou BOPP). Só uma busca extra por item.\n3) Se a busca trouxer 1 ou 2 produtos reais próximos:\n   a) diga com transparência, em 1 frase, o que não fazemos naquela montagem exata (sem \"não fazemos\" seco: \"nesse formato exato com 12 folhas eu não tenho, mas tenho duas opções bem próximas\");\n   b) apresente no máximo 2 alternativas, a mais parecida primeiro, cada uma com a diferença clara em relação ao pedido, o preço e o prazo exatamente como vieram de buscar_produto ou montar_orcamento (nada calculado por você);\n   c) termine perguntando se alguma delas atende.\n4) Só chame chamar_dono (gravidade alta, motivo \"item fora do catálogo\") se o cliente recusar as alternativas ou se a busca ampliada (e consultar_opcoes_fornecedor, quando couber) não trouxer nenhum produto próximo. Nesse caso diga \"Vou confirmar com a produção se conseguimos fazer do jeito que você precisa e já te retorno\".\n5) PROIBIDO inventar especificação, acabamento, numeração, quantidade de folhas, preço ou prazo que a ferramenta não devolveu. Se a ferramenta não trouxe preço, não diga valor.\n6) Mantém todas as outras regras: saudação pela memória, sem repetir pergunta já respondida, fechamento híbrido, catálogo em PDF, trava de recusa e pergunta objetiva de avanço no fim.`;\nreturn [{ json: it }];\n",
+        "language": "javaScript",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "dccce685-7b54-4981-a487-127a78bf46d8",
+      "name": "Regra fallback comercial (fora do catálogo)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        720
+      ]
     }
   ],
   "connections": {
@@ -2547,7 +2562,7 @@
       "main": [
         [
           {
-            "node": "Ficha do que o cliente já respondeu",
+            "node": "Regra fallback comercial (fora do catálogo)",
             "type": "main",
             "index": 0
           }
@@ -2560,6 +2575,17 @@
           {
             "node": "Agente de atendimento",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regra fallback comercial (fora do catálogo)": {
+      "main": [
+        [
+          {
+            "node": "Ficha do que o cliente já respondeu",
+            "type": "main",
             "index": 0
           }
         ]
