@@ -36,6 +36,7 @@ import { AvatarContato } from './AvatarContato'
 import { DestaqueContext } from './destaque'
 import { PerfilDrawer, type AbaPerfil } from './PerfilDrawer'
 import { IconeRaio, PainelRespostas } from './RespostasRapidas'
+import { CatalogoBotao } from './CatalogoBotao'
 
 const PAGE = 60
 
@@ -708,6 +709,7 @@ export function ChatPanel({ conversation }: { conversation: ConversationWithCont
               </button>
             </>
           )}
+          {mode === 'reply' && <CatalogoBotao conversationId={conversation.id} janelaAberta={win.open} />}
           {mode === 'reply' && openOrder && !['perdido', 'entregue', 'recompra'].includes(openOrder.stage) && (
             <PixDiretoAcoes order={openOrder} total={openOrder.fin.total} />
           )}

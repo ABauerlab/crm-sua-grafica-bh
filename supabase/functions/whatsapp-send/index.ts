@@ -1,5 +1,6 @@
 import { corsHeaders, json, requireEnv, requireStaff, serviceClient } from '../_shared/http.ts'
 import { caminhoMidia, guardarMidia } from '../_shared/midia.ts'
+import { enviarCatalogo } from '../_shared/catalogo.ts'
 
 const WINDOW_MS = 24 * 60 * 60 * 1000
 const GRAPH = 'https://graph.facebook.com/v21.0'
@@ -43,6 +44,8 @@ interface SendBody {
   /** Envio de REATIVAÇÃO (modal "Reativar pedidos parados"): passa pela trava global (1 proativa por dia,
    * sem opt-out, orcamento_pronto só até 24 h) e fica registrado em reativacoes_enviadas. */
   proativo?: { order_id?: string }
+  /** Botão "Catálogo" da Inbox: envia o catálogo oficial em PDF (travas em catalogo_envio_reservar). */
+  catalogo?: boolean
 }
 
 const META_ERRORS: Record<number, string> = {
@@ -85,6 +88,19 @@ Deno.serve(async (req) => {
     }
   } catch {
     return json({ error: 'Corpo da requisição inválido.' }, 400)
+  }
+
+  // ---- catálogo oficial em PDF (botão da Inbox): mesmo caminho da Laura, com janela e opt-out conferidos no banco
+  if (input.catalogo === true) {
+    if (!UUID.test(input.conversation_id ?? '')) return json({ error: 'Conversa inválida.' }, 400)
+    const r = await enviarCatalogo(db, env as { WHATSAPP_TOKEN: string; WHATSAPP_PHONE_NUMBER_ID: string }, {
+      conversationId: input.conversation_id!,
+      origem: 'inbox',
+      por: staff.userId,
+    })
+    if (r.ok) return json({ ok: true, wa_message_id: r.wa_message_id ?? null })
+    const status = r.motivo === 'opt_out' ? 403 : r.motivo === 'conversa_nao_encontrada' ? 404 : r.motivo?.startsWith('meta') || r.motivo === 'erro_banco' ? 502 : 409
+    return json({ error: r.mensagem ?? 'Não foi possível enviar o catálogo.', code: r.motivo === 'janela_fechada' ? 'window_closed' : r.motivo ?? null }, status)
   }
 
   // ---- ações sobre uma mensagem já existente (apagar no CRM, restaurar, reagir)

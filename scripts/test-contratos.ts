@@ -732,5 +732,39 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   }
   if (!readFileSync(join(raiz, 'supabase/tests/auditoria_laura.sql'), 'utf8').includes('Mayara')) falhas.push('teste SQL da auditoria perdeu o cenário Mayara')
 }
+// Catálogo oficial em PDF (05/12/2026): arquivo no repositório, botão da Inbox, envio único da Laura e travas no banco
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const pdfPath = join(raiz, 'public/catalogo/Catalogo_Sua_Grafica_BH.pdf')
+  if (!existsSync(pdfPath)) falhas.push('catálogo em PDF sumiu de public/catalogo')
+  else {
+    const pdf = readFileSync(pdfPath)
+    if (pdf.byteLength >= 4 * 1024 * 1024) falhas.push(`catálogo em PDF passou de 4 MB (${pdf.byteLength} bytes)`)
+    const txt = pdf.toString('latin1')
+    const paginas = (txt.match(/\/Type\s*\/Page[^s]/g) ?? []).length
+    if (paginas < 12 || paginas > 16) falhas.push(`catálogo em PDF com ${paginas} páginas (o combinado é 12 a 16)`)
+  }
+  const gerador = ler('scripts/catalogo/gerar-catalogo-pdf.cjs').toLowerCase()
+  for (const proibido of ['revenda', 'revender', 'oferecer ao seu cliente', 'arte do seu cliente', 'r$ ']) {
+    if (gerador.includes(proibido)) falhas.push(`gerador do catálogo contém "${proibido}" (linguagem de cliente final, sem preço)`)
+  }
+  const mCat = ler('supabase/migrations/20261231000039_catalogo_pdf_envio.sql')
+  for (const marca of ["lock_timeout = '5s'", 'catalogo_envios_laura_unico', 'catalogo_envio_reservar', 'catalogo_envio_concluir', "'negociacao_ativa'", "'opt_out'", "'cliente_irritado'", "'sem_despedida'", "'janela_fechada'", 'private.msg_desistencia_educada']) {
+    if (!mCat.includes(marca)) falhas.push(`migration do catálogo perdeu "${marca}"`)
+  }
+  const botao = ler('src/features/inbox/CatalogoBotao.tsx')
+  for (const marca of ['Disponível apenas com janela aberta', 'catalogo: true', 'min-h-11', 'Enviar o catálogo?']) {
+    if (!botao.includes(marca)) falhas.push(`botão Catálogo da Inbox perdeu "${marca}"`)
+  }
+  if (!ler('src/features/inbox/ChatPanel.tsx').includes('<CatalogoBotao')) falhas.push('ChatPanel perdeu o botão Catálogo')
+  if (!ler('supabase/functions/whatsapp-send/index.ts').includes('input.catalogo === true')) falhas.push('whatsapp-send perdeu o modo catálogo')
+  if (!existsSync(join(raiz, 'supabase/functions/catalogo-enviar/index.ts'))) falhas.push('Edge Function catalogo-enviar não existe')
+  if (!ler('supabase/functions/_shared/midia.ts').includes("'catalogo'")) falhas.push('whatsapp-media não aceita o bucket catalogo (MediaView não abriria o PDF)')
+  if (!ler('supabase/config.toml').includes('[functions.catalogo-enviar]')) falhas.push('config.toml sem catalogo-enviar')
+  for (const marca of ['Regra catálogo em PDF', 'enviar_catalogo_pdf', 'CATÁLOGO EM PDF (05/12']) {
+    if (!wf2.includes(marca)) falhas.push(`WF2 perdeu a ferramenta do catálogo ("${marca}")`)
+  }
+  if (!ler('n8n/GBH-FERRAMENTA-despachar.json').includes('catalogo-enviar')) falhas.push('despachar não chama catalogo-enviar')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

@@ -2,16 +2,17 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 
 // Lote 5 (dezembro): toda mídia da conversa fica guardada no CRM.
 //
-// `messages.media_path` guarda "<bucket>/<caminho>". Buckets aceitos (todos privados):
+// `messages.media_path` guarda "<bucket>/<caminho>". Buckets aceitos (privados, exceto catalogo):
 //   chat-midias   -> cópia da mídia recebida e dos anexos enviados pelo CRM
 //   orcamentos    -> PDF do orçamento enviado ao cliente
 //   produto-fotos -> foto de produto enviada pela Laura
+//   catalogo      -> catálogo oficial em PDF (bucket público; a tela usa a mesma URL assinada)
 // A tela nunca lê o bucket direto: pede a `whatsapp-media` uma URL assinada (só para quem está em `profiles`).
 // Logs nunca incluem o conteúdo das mensagens nem das transcrições.
 
 export const GRAPH = 'https://graph.facebook.com/v21.0'
 export const BUCKET_MIDIAS = 'chat-midias'
-export const BUCKETS_PERMITIDOS = ['chat-midias', 'orcamentos', 'produto-fotos'] as const
+export const BUCKETS_PERMITIDOS = ['chat-midias', 'orcamentos', 'produto-fotos', 'catalogo'] as const
 /** Acima disso a mídia recebida não é copiada (continua acessível pelo media_id enquanto a Meta guardar, 30 dias). */
 export const LIMITE_COPIA_BYTES = 50 * 1024 * 1024
 /** Áudio maior que isso não é transcrito (limite prático dos provedores e do tempo da função). */
