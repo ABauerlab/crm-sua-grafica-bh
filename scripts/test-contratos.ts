@@ -482,6 +482,15 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   const mv = readFileSync(join(raiz, 'src/features/inbox/MediaView.tsx'), 'utf8')
   for (const marca of ['fetchMediaLink', 'Lightbox', 'transcricao', 'VELOCIDADES', 'application/pdf']) if (!mv.includes(marca)) falhas.push(`MediaView perdeu "${marca}"`)
 }
+// Retorno combinado (06/12/2026): cliente marca o dia de fechar e a gente chama no início dele, na IA ou no modo manual
+{
+  const mr = readFileSync(join(raiz, 'supabase/migrations/20261231000044_retorno_agendado.sql'), 'utf8')
+  for (const marca of ['retornos_agendados', 'retorno_extrair_data', 'messages_retorno_auto', 'followup_montar_retorno', "'RETORNO'", 'retorno_combinado',
+    'alertado_', 'retorno_agendar', 'retorno_cancelar', 'retornos_agendados_um_pendente']) {
+    if (!mr.includes(marca)) falhas.push(`migration do retorno combinado perdeu "${marca}"`)
+  }
+  if (!readFileSync(join(raiz, 'src/features/inbox/ChatPanel.tsx'), 'utf8').includes('RetornoBotao')) falhas.push('ChatPanel perdeu o botão Marcar retorno')
+}
 // Lote 6 (dezembro): recuperação com no máximo 3 toques, motivo da trava e limpeza sem_resposta_ciclo
 {
   const m6 = ['20261231000023_lote6_recuperacao_3_toques.sql', '20261231000024_lote6_ajustes_sequencia.sql', '20261231000025_lote6_trava_palavras_inteiras.sql']

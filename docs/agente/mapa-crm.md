@@ -656,3 +656,6 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 - **Front:** `src/features/orders/ComparativoEditor.tsx`, `OrcamentosTab.tsx` (`CenariosComparativo`), `EnviarPdfDialog.tsx` (`legendaComparativo`), `src/hooks/orcamentos.ts` (`useCenariosComparativos`, `useCenarioPrevia`, `useSalvarComparativo`, `useEscolherCenario`), `src/lib/orcamentos.ts` (`faixaComparativo`, `agruparCenarios`).
 - **n8n:** WF2 nó "Regra fallback comercial (fora do catálogo)".
 - **Teste:** `supabase/tests/orcamento_comparativo.sql`, `scripts/test-orcamento.ts` (comparativo + regressão do padrão) e bloco do comparativo em `scripts/test-contratos.ts`.
+
+## Retorno combinado (06/12/2026)
+Tabela `retornos_agendados`; regra `RETORNO` em `followup_regras` (família cadência do WF6); funções `private.retorno_extrair_data`, `private.retorno_criar`, `private.retorno_auto_trg` (gatilho `messages_retorno_auto`), `private.retorno_sync_fila`, `private.followup_montar_retorno`; RPCs `retorno_agendar`, `retorno_cancelar`, `agente_agendar_retorno`; alerta `retorno_combinado`; template Meta `retorno_combinado` (UTILITY). Front: `src/features/inbox/RetornoBotao.tsx` (barra de ações do `ChatPanel`). Detalhes em `docs/agente/progresso.md`.
