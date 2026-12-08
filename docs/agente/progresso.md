@@ -1944,3 +1944,8 @@ Escopo fechado: só `/painel` (`src/pages/Dashboard.tsx` e o que ele usa) e as n
 - **Correção (migration `20261231000048`):** a composição só combina SKUs com as MESMAS tags de acabamento e o SKU pedido tem prioridade no próprio tamanho de lote (`private.tags_acabamento`). Teste real em transação desfeita: GVLF1 1000 un. = R$ 144,99 (antes R$ 131,99), hot stamping 1500 = CFHF500 + CFHF1000.
 - **Rede de segurança para as chamadas da Laura (service role):** `montar_orcamento` DESCARTA o orçamento (`status = cancelado`) e devolve `bloqueado` com o caminho de volta, sem total para citar, quando (a) o total não é um dos valores oferecidos antes da escolha do cliente, (b) algum SKU não veio de `buscar_produto` nas últimas 48 h ou (c) um item saiu com acabamento diferente do pedido (`private.itens_trocados`). PDF e link repetem a conferência. O dono logado (edição manual) segue só com aviso. Logs `orcamento_errado_descartado`, `valor_diferente_do_oferecido_bloqueado`, `sku_nao_conferido_bloqueado`.
 - **Alcance medido (60 dias):** só 2 orçamentos com a troca: SG-0866 Rodrigo (R$ 13,00 a menos, pago) e SG-0836 Claudinei (hot stamping 500 un. R$ 331,06 virou cartão simples R$ 120,99, ENVIADO e NÃO pago, R$ 210,07 a menos).
+
+## 08/12/2026 (fim da rodada): alerta de orçamento descartado repetido
+- Migration 49: quando a Laura tem 2 orçamentos descartados em 24 h na mesma conversa, `alerta_criar` avisa o dono (gravidade baixa, chave por conversa). Nunca bloqueia o atendimento.
+- Conferência: grupos de SKUs gêmeos sem tag de acabamento não trocam entre si nem com SKU tagueado (tags diferentes). Nada a marcar.
+- Pendências do dono: SG-0836 (Claudinei, enviado, R$ 120,99 contra R$ 331,06), SG-0660 e SG-0698 (pagos abaixo do dito), planilha de preços.
