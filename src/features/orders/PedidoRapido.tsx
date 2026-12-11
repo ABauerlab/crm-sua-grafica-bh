@@ -27,7 +27,7 @@ export function PedidoRapidoCampos({ value, onChange, dono }: { value: PedidoRap
   return (
     <div className="space-y-2 rounded-md border border-dashed p-3" data-pedido-rapido>
       <label className="flex items-center justify-between gap-3 text-sm font-semibold">
-        <span>Pedido rápido (sem SKU)</span>
+        <span>Pedido rápido (sem SKU)<span className="block text-xs font-normal text-muted-foreground">Desligue para o pedido completo, com produto do catálogo</span></span>
         <Switch aria-label="Pedido rápido sem SKU" checked={!!value} onCheckedChange={(on) => onChange(on ? RAPIDO_VAZIO : null)} />
       </label>
       {value && (

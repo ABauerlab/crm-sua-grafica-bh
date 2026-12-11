@@ -32,6 +32,8 @@ import {
   useOrderItems,
   useOrderItemUnits,
   useOrders,
+  useOrdersEncerrados,
+  pedidoSomenteLeitura,
   useSettings,
   useUpdateOrder,
 } from '@/hooks/orders'
@@ -1002,9 +1004,13 @@ function FactoryTab({ order }: { order: OrderCard }) {
 
 /* ---------- Gaveta ---------- */
 export default function OrderDrawer({ orderId, onClose }: { orderId: string; onClose: () => void }) {
-  const { data: orders } = useOrders()
+  const { data: orders, isSuccess: ativosOk } = useOrders()
   const qc = useQueryClient()
-  const order = useMemo(() => orders?.find((o) => o.id === orderId), [orders, orderId])
+  const ativo = useMemo(() => orders?.find((o) => o.id === orderId), [orders, orderId])
+  // Lote 3: pedido cancelado/excluído/arquivado não está na lista ativa; abre em modo leitura
+  const { data: encerrados } = useOrdersEncerrados(ativosOk && !ativo)
+  const order = ativo ?? encerrados?.find((o) => o.id === orderId)
+  const somenteLeitura = !!order && pedidoSomenteLeitura(order)
   const [params, setParams] = useSearchParams()
   const [aba, setAba] = useState(params.get('aba') === 'arte' ? 'arte' : 'resumo')
   useEffect(() => {
@@ -1041,6 +1047,12 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string; onC
             <Button size="sm" onClick={() => setAba('arte')}><FileUp className="h-4 w-4" /> Subir arte no checkout</Button>
           </div>
         )}
+        {somenteLeitura && (
+          <p data-somente-leitura className="mx-4 mt-2 rounded-md border border-ink/20 bg-muted p-2 text-xs">
+            Pedido {order.cancelado_em ? 'cancelado' : order.arquivado_em ? 'arquivado' : 'excluído'}
+            {order.cancelado_motivo || order.excluido_motivo ? `: ${order.cancelado_motivo ?? order.excluido_motivo}` : ''}. Modo leitura: nada pode ser alterado aqui.
+          </p>
+        )}
         <Tabs value={aba} onValueChange={setAba} className="flex min-h-0 flex-1 flex-col">
           <TabsList>
             <TabsTrigger value="resumo">Resumo</TabsTrigger>
@@ -1052,14 +1064,14 @@ export default function OrderDrawer({ orderId, onClose }: { orderId: string; onC
             {(order.payment_status === 'aprovado' || order.payment_manual) && <TabsTrigger value="fabrica">Pedido para a fábrica</TabsTrigger>}
             <TabsTrigger value="historico">Histórico</TabsTrigger>
           </TabsList>
-          <TabsContent value="resumo"><SummaryTab key={order.id} order={order} /></TabsContent>
-          <TabsContent value="itens"><ItemsTab key={order.id} order={order} /></TabsContent>
-          <TabsContent value="orcamentos"><OrcamentosTab key={order.id} order={order} /></TabsContent>
-          <TabsContent value="pagamento"><PaymentTab key={order.id} order={order} /></TabsContent>
-          <TabsContent value="arte"><ArtTab key={order.id} order={order} /></TabsContent>
-          <TabsContent value="entrega"><DeliveryTab key={order.id} order={order} /></TabsContent>
-          {(order.payment_status === 'aprovado' || order.payment_manual) && <TabsContent value="fabrica"><FactoryTab key={order.id} order={order} /></TabsContent>}
-          <TabsContent value="historico"><HistoryTab order={order} /></TabsContent>
+          <TabsContent value="resumo"><fieldset disabled={somenteLeitura} className="contents"><SummaryTab key={order.id} order={order} /></fieldset></TabsContent>
+          <TabsContent value="itens"><fieldset disabled={somenteLeitura} className="contents"><ItemsTab key={order.id} order={order} /></fieldset></TabsContent>
+          <TabsContent value="orcamentos"><fieldset disabled={somenteLeitura} className="contents"><OrcamentosTab key={order.id} order={order} /></fieldset></TabsContent>
+          <TabsContent value="pagamento"><fieldset disabled={somenteLeitura} className="contents"><PaymentTab key={order.id} order={order} /></fieldset></TabsContent>
+          <TabsContent value="arte"><fieldset disabled={somenteLeitura} className="contents"><ArtTab key={order.id} order={order} /></fieldset></TabsContent>
+          <TabsContent value="entrega"><fieldset disabled={somenteLeitura} className="contents"><DeliveryTab key={order.id} order={order} /></fieldset></TabsContent>
+          {(order.payment_status === 'aprovado' || order.payment_manual) && <TabsContent value="fabrica"><fieldset disabled={somenteLeitura} className="contents"><FactoryTab key={order.id} order={order} /></fieldset></TabsContent>}
+          <TabsContent value="historico"><fieldset disabled={somenteLeitura} className="contents"><HistoryTab order={order} /></fieldset></TabsContent>
         </Tabs>
         </>
       )}

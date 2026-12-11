@@ -10,7 +10,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
-import { Eye, Filter, Plus, Save, Search, Trash2 } from 'lucide-react'
+import { Archive, Eye, Filter, Plus, Save, Search, Trash2 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -29,8 +29,9 @@ import { AvisoCliente } from '@/features/orders/AvisoCliente'
 import { ReativarClientes } from '@/features/orders/ReativarClientes'
 import { countStalled, desdeDoPeriodo, EMPTY_FILTERS, PRESET_VIEWS, temFiltroLocal, useEtapasOcultas, useFilteredOrders, usePreferenciaUsuario, useSavedViews, type OrderFilters } from '@/features/orders/useOrderFilters'
 import { PrimeiroItem, type NovoItem } from '@/features/orders/PrimeiroItem'
-import { PedidoRapidoCampos, rapidoValido, type PedidoRapidoInput } from '@/features/orders/PedidoRapido'
-import { CLIENTE_VAZIO, useAddOrderEvent, useCreateOrder, type ClienteManual, useMoveOrder, useSettings } from '@/hooks/orders'
+import { PedidoRapidoCampos, RAPIDO_VAZIO, rapidoValido, type PedidoRapidoInput } from '@/features/orders/PedidoRapido'
+import { CLIENTE_VAZIO, useAddOrderEvent, useCreateOrder, type ClienteManual, useMoveOrder, useOrdersEncerrados, useSettings } from '@/hooks/orders'
+import { pedidoNumero } from '@/lib/pedidos-hub'
 import { useKanbanPedidos, useKanbanResumo } from '@/hooks/kanban'
 import { useAuth } from '@/auth/AuthProvider'
 import { contagemCanais, ETAPAS_ABERTAS, ETAPAS_FINAIS, etapasDoFunil, FUNIS, funilMostraPerdidos, kpisDoResumo, ORDENS, ordenarPedidos, PAGINA_FINAL, resumoPorEtapa, type Funil, type Ordem } from '@/lib/kanban'
@@ -298,6 +299,14 @@ export default function Kanban() {
   }
 
   const active = orders?.find((o) => o.id === activeId)
+  // Lote 3: resumo (KPIs) recolhido no celular e lista de pedidos cancelados/arquivados em modo leitura
+  const [resumoAberto, setResumoAberto] = useState(false)
+  const [verEncerrados, setVerEncerrados] = useState(false)
+  const encerrados = useOrdersEncerrados(verEncerrados)
+  const encerradosFiltrados = useMemo(() => {
+    const q = filters.q.trim().toLowerCase()
+    return (encerrados.data ?? []).filter((o) => !q || [pedidoNumero(o), String(o.number), o.contact.name ?? '', o.contact.wa_id, o.title ?? ''].some((x) => x.toLowerCase().includes(q))).slice(0, 100)
+  }, [encerrados.data, filters.q])
   const set = <K extends keyof OrderFilters>(k: K, v: OrderFilters[K]) => setFilters((f) => ({ ...f, [k]: v }))
   const hasFilters = JSON.stringify(filters) !== JSON.stringify(EMPTY_FILTERS)
 
@@ -305,10 +314,13 @@ export default function Kanban() {
     <div className="flex h-full flex-col">
       <PerderPedido order={perda} onClose={() => setPerda(null)} />
       <AvisoCliente order={aviso} titulo="Avisar o cliente que o pedido está pronto?" onClose={() => setAviso(null)} />
-      <header className="space-y-3 border-b px-4 py-3">
+      <header className="max-h-[38dvh] space-y-3 overflow-y-auto border-b px-4 py-3 md:max-h-none md:overflow-visible">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-black">Pedidos</h1>
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
+          <div className="flex w-full items-center gap-2 overflow-x-auto [scrollbar-width:none] sm:w-auto sm:flex-wrap [&>*]:shrink-0">
+            <Button variant="outline" size="sm" className="md:hidden" onClick={() => setResumoAberto((v) => !v)} aria-expanded={resumoAberto}>
+              Resumo
+            </Button>
             <ReativarClientes />
             {etapasOcultas.size > 0 && (
               <Button
@@ -323,13 +335,13 @@ export default function Kanban() {
             <Button variant="outline" size="sm" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
               <Filter className="h-4 w-4" /> Filtros{hasFilters ? ' (ativos)' : ''}
             </Button>
-            <Button size="sm" onClick={() => setNewOrder({ contactId: '', title: '', metodo: '', parcelas: 1, cliente: CLIENTE_VAZIO, origem: '', origemDetalhe: '', item: null, rapido: null })}>
+            <Button size="sm" onClick={() => setNewOrder({ contactId: '', title: '', metodo: '', parcelas: 1, cliente: CLIENTE_VAZIO, origem: '', origemDetalhe: '', item: null, rapido: RAPIDO_VAZIO })}>
               <Plus className="h-4 w-4" /> Novo pedido
             </Button>
           </div>
         </div>
 
-        <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-5 md:gap-x-4 md:gap-y-3 md:px-0 [&>*]:shrink-0 [&>*]:basis-40 md:[&>*]:basis-auto">
+        <div data-kpis className={cn('-mx-4 gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-5 md:gap-x-4 md:gap-y-3 md:px-0 [&>*]:shrink-0 [&>*]:basis-40 md:[&>*]:basis-auto', resumoAberto ? 'flex' : 'hidden')}>
           <Kpi label="Faturamento" value={formatBRL(revenue)} hint={`${k.pagos} pedido(s) pago(s)`} />
           <Kpi label="Lucro líquido" value={formatBRL(profit)} hint={revenue > 0 ? `${formatPct((profit / revenue) * 100)} de margem` : undefined} />
           <Kpi label="Ticket médio" value={formatBRL(k.pagos ? revenue / k.pagos : 0)} />
@@ -362,12 +374,12 @@ export default function Kanban() {
               onChange={(e) => set('q', e.target.value)}
             />
           </div>
-          <Select aria-label="Ordenar cards" className="md:w-48" value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
+          <Select aria-label="Ordenar cards" className={cn('md:block md:w-48', !showFilters && 'hidden')} value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
             {ORDENS.map((o) => <option key={o.value} value={o.value}>Ordenar: {o.label}</option>)}
           </Select>
         </div>
 
-        <nav aria-label="Origem dos pedidos" className="flex gap-1.5 overflow-x-auto rounded-md border bg-card p-1.5">
+        <nav aria-label="Origem dos pedidos" className={cn('gap-1.5 overflow-x-auto rounded-md border bg-card p-1.5 md:flex', showFilters ? 'flex' : 'hidden')}>
           {ABAS_ORIGEM.map((origem) => (
             <button key={origem.value} type="button" onClick={() => setOrigemPedidos(origem.value)} aria-pressed={origemPedidos === origem.value}
               className={cn('flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md px-3 text-xs font-bold md:text-sm', origemPedidos === origem.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground')}>
@@ -435,6 +447,10 @@ export default function Kanban() {
                 <input type="checkbox" className="h-5 w-5 accent-[var(--brand-blue)] md:h-4 md:w-4" checked={!!filters.travadosGrandes} onChange={(e) => set('travadosGrandes', e.target.checked)} />
                 Tickets grandes travados
               </label>
+              <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-0" title="Pedidos cancelados, excluídos ou arquivados, só para consulta">
+                <input type="checkbox" data-ver-encerrados className="h-5 w-5 accent-[var(--brand-blue)] md:h-4 md:w-4" checked={verEncerrados} onChange={(e) => setVerEncerrados(e.target.checked)} />
+                Ver cancelados/arquivados
+              </label>
               <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>Limpar filtros</Button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t pt-3">
@@ -469,6 +485,29 @@ export default function Kanban() {
           </div>
         )}
       </header>
+      {verEncerrados && (
+        <section aria-label="Pedidos cancelados e arquivados" className="max-h-[40dvh] overflow-y-auto border-b bg-muted/40 px-4 py-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-sm font-black"><Archive className="h-4 w-4" aria-hidden /> Cancelados, excluídos e arquivados {encerrados.data ? `(${encerradosFiltrados.length})` : ''}</p>
+            <Button variant="ghost" size="sm" onClick={() => setVerEncerrados(false)}>Fechar</Button>
+          </div>
+          {encerrados.isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
+          {encerrados.data && !encerradosFiltrados.length && <p className="text-sm text-muted-foreground">Nenhum pedido encerrado{filters.q ? ' com essa busca' : ''}.</p>}
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {encerradosFiltrados.map((o) => (
+              <li key={o.id}>
+                <button type="button" onClick={() => setParams((p) => { p.set('pedido', o.id); return p }, { replace: true })}
+                  className="w-full rounded-md border bg-card p-2 text-left text-sm hover:bg-secondary">
+                  <span className="font-black tabular">{pedidoNumero(o)}</span> · {o.contact.name || o.contact.wa_id}
+                  <span className="block text-xs text-muted-foreground">
+                    {o.cancelado_em ? 'Cancelado' : o.arquivado_em ? 'Arquivado' : 'Excluído'}{o.cancelado_motivo || o.excluido_motivo ? `: ${o.cancelado_motivo ?? o.excluido_motivo}` : ''} · {formatBRL(o.fin.total)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {error ? (
         <ErrorState message="Não foi possível carregar os pedidos." onRetry={() => refetch()} />
@@ -481,7 +520,7 @@ export default function Kanban() {
           {!!resumo.data && resumo.data.length === 0 && !buscaServidor.trim() && filters.period === 'all' && (
             <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-brand-cyan/40 bg-brand-cyan/10 px-3 py-2 text-sm">
               <p><strong>Nenhum pedido ainda.</strong> Cada pedido nasce de uma conversa e anda por estas etapas até a entrega.</p>
-              <Button size="sm" onClick={() => setNewOrder({ contactId: '', title: '', metodo: '', parcelas: 1, cliente: CLIENTE_VAZIO, origem: '', origemDetalhe: '', item: null, rapido: null })}><Plus className="h-4 w-4" /> Criar primeiro pedido</Button>
+              <Button size="sm" onClick={() => setNewOrder({ contactId: '', title: '', metodo: '', parcelas: 1, cliente: CLIENTE_VAZIO, origem: '', origemDetalhe: '', item: null, rapido: RAPIDO_VAZIO })}><Plus className="h-4 w-4" /> Criar primeiro pedido</Button>
             </div>
           )}
           {/* Desktop e tablet: quadro com arrastar e soltar */}
@@ -569,7 +608,7 @@ export default function Kanban() {
         </div>
       </Modal>
 
-      <Modal open={!!newOrder} onOpenChange={(o) => !o && setNewOrder(null)} title="Novo pedido" description="Escolha um contato ou cadastre um cliente novo. Os dados preenchidos são salvos no cadastro. A origem do anúncio é copiada quando existir.">
+      <Modal open={!!newOrder} onOpenChange={(o) => !o && setNewOrder(null)} title="Novo pedido" description="Pedido rápido: cliente, o que é, valor e forma de pagamento. Desligue o pedido rápido para o pedido completo (produto do catálogo, dados fiscais e origem).">
         <div className="space-y-3">
           <Select aria-label="Contato" value={newOrder?.contactId ?? ''} onChange={(e) => {
             const c = (contacts ?? []).find((x) => x.id === e.target.value)
@@ -585,15 +624,15 @@ export default function Kanban() {
           <div className="grid gap-2 sm:grid-cols-2">
             <Input aria-label="Nome" placeholder="Nome ou razão social" value={newOrder?.cliente.name ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, cliente: { ...n.cliente, name: e.target.value } })} />
             <Input aria-label="WhatsApp" inputMode="tel" placeholder="WhatsApp com DDD" disabled={!!newOrder?.contactId} value={newOrder?.cliente.whatsapp ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, cliente: { ...n.cliente, whatsapp: e.target.value } })} />
-            <Input aria-label="E-mail" type="email" placeholder="E-mail" value={newOrder?.cliente.email ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, cliente: { ...n.cliente, email: e.target.value } })} />
-            <Input aria-label="CPF ou CNPJ" inputMode="numeric" placeholder="CPF ou CNPJ" value={newOrder?.cliente.document ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, cliente: { ...n.cliente, document: e.target.value } })} />
+            {!newOrder?.rapido && <Input aria-label="E-mail" type="email" placeholder="E-mail" value={newOrder?.cliente.email ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, cliente: { ...n.cliente, email: e.target.value } })} />}
+            {!newOrder?.rapido && <Input aria-label="CPF ou CNPJ" inputMode="numeric" placeholder="CPF ou CNPJ" value={newOrder?.cliente.document ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, cliente: { ...n.cliente, document: e.target.value } })} />}
           </div>
-          <Input aria-label="Endereço" placeholder="Endereço completo com CEP" value={newOrder?.cliente.address ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, cliente: { ...n.cliente, address: e.target.value } })} />
+          {!newOrder?.rapido && <Input aria-label="Endereço" placeholder="Endereço completo com CEP" value={newOrder?.cliente.address ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, cliente: { ...n.cliente, address: e.target.value } })} />}
           <PedidoRapidoCampos dono={dono} value={newOrder?.rapido ?? null} onChange={(rapido) => setNewOrder((n) => n && { ...n, rapido })} />
           {!newOrder?.rapido && <PrimeiroItem value={newOrder?.item ?? null} onChange={(item) => setNewOrder((n) => n && { ...n, item })} />}
-          <Input aria-label="Título do pedido" placeholder="Título (opcional; padrão: o produto)" value={newOrder?.title ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, title: e.target.value })} />
+          {!newOrder?.rapido && <Input aria-label="Título do pedido" placeholder="Título (opcional; padrão: o produto)" value={newOrder?.title ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, title: e.target.value })} />}
           <MetodoPagamentoField label="Como o cliente vai pagar" value={{ metodo: newOrder?.metodo ?? '', parcelas: newOrder?.parcelas ?? 1 }} onChange={(m) => setNewOrder((n) => n && { ...n, ...m })} />
-          {precisaOrigem ? (
+          {newOrder?.rapido ? null : precisaOrigem ? (
             <div className="space-y-2">
               <Select aria-label="Como o cliente conheceu a Sua Gráfica (opcional)" value={newOrder?.origem ?? ''} onChange={(e) => setNewOrder((n) => n && { ...n, origem: e.target.value })}>
                 <option value="">Como o cliente conheceu a Sua Gráfica? (opcional)</option>
