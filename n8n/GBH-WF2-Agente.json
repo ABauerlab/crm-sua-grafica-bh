@@ -1444,7 +1444,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "await new Promise((resolve) => setTimeout(resolve, 3500));\n// Lote 3: parte do prompt já com as regras (fechamento híbrido etc.), não só do Montar prompt\nconst j = $('Regra fechamento híbrido').first().json;\nconst aviso = '\\n\\nATENÇÃO (repetição): a sua resposta anterior não pôde ser enviada porque veio vazia, citou um valor que nenhuma ferramenta confirmou nesta rodada, prometeu desconto, brinde ou benefício que só a ferramenta pode dar, ou repetiu uma pergunta que o cliente já respondeu (veja a ficha do que o cliente já respondeu). Chame buscar_produto ou montar_orcamento agora e escreva SOMENTE os valores que elas devolverem, sem somar, arredondar nem usar valor de memória, e sem prometer desconto ou brinde. Use a quantidade e as respostas que o cliente já deu e vá direto para o que falta: valor, opção ou orçamento. Se não der para confirmar um valor, mostre o que já foi confirmado e faça a próxima pergunta de avanço, sem citar valor. NÃO refaça orçamento, PDF nem link que já foram enviados nesta rodada: se o sistema devolver ja_enviado_na_rodada, só confirme o que foi enviado em uma frase.';\nreturn [{ json: { ...j, system: String(j.system || '') + aviso } }];"
+        "jsCode": "await new Promise((resolve) => setTimeout(resolve, 3500));\n// Lote 2: parte do prompt já com todas as regras (até o Lote 2), não só do Montar prompt\nconst j = $('Regras Lote 2 (dez26)').first().json;\nlet orient = '';\ntry { const t = $(\"Trava de saída (estilo, vazamento, valor)\").first().json || {}; if (t.orientacao) orient = '\\n\\nORIENTAÇÃO DA TRAVA (siga sem dizer ao cliente que houve bloqueio): ' + String(t.orientacao); } catch (e) { orient = ''; }\nconst aviso = '\\n\\nATENÇÃO (repetição): a sua resposta anterior não pôde ser enviada porque veio vazia, citou um valor que nenhuma ferramenta confirmou nesta rodada, prometeu desconto, brinde ou benefício que só a ferramenta pode dar, disse \"a confirmar\" ou \"vou ver com a produção/dono\" sem chamar o dono, citou prazo de um produto que não está mais no pedido, somou itens avulsos de um kit, ou repetiu uma pergunta que o cliente já respondeu (veja a ficha do que o cliente já respondeu). Chame buscar_produto ou montar_orcamento agora e escreva SOMENTE os valores e prazos que elas devolverem, sem somar, arredondar nem usar valor de memória, e sem prometer desconto ou brinde. Use a quantidade e as respostas que o cliente já deu e vá direto para o que falta: valor, opção ou orçamento. Se não der para confirmar um valor, mostre o que já foi confirmado e faça a próxima pergunta de avanço, sem citar valor. NÃO refaça orçamento, PDF nem link que já foram enviados nesta rodada: se o sistema devolver ja_enviado_na_rodada, só confirme o que foi enviado em uma frase.';\nreturn [{ json: { ...j, system: String(j.system || '') + aviso + orient } }];"
       }
     },
     {
@@ -1512,7 +1512,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ (() => { const t = $(\"Trava de saída (estilo, vazamento, valor)\").first().json || {}; const m = Array.isArray(t.motivos) ? t.motivos : []; return t.soft_only === true && $runIndex < 1 && m.some((x) => x === 'preco_nao_verificado' || String(x).startsWith('promessa:')); })() }}",
+              "leftValue": "={{ (() => { const t = $(\"Trava de saída (estilo, vazamento, valor)\").first().json || {}; const m = (Array.isArray(t.motivos) ? t.motivos : []).map((x) => String(x)); if ($runIndex >= 1) return false; const leve = t.soft_only === true && m.some((x) => (x === 'preco_nao_verificado' || x.startsWith('promessa:')) && x !== 'promessa:pergunta_apos_encerramento'); const l2 = m.some((x) => x === 'promessa:a_confirmar' || x === 'prazo:sku_fora_do_pedido' || x === 'preco:soma_avulsa_do_kit'); return leve || l2; })() }}",
               "operator": {
                 "operation": "true",
                 "singleValue": true,
@@ -2036,6 +2036,18 @@
         "language": "javaScript",
         "mode": "runOnceForAllItems"
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lote 2 (11/12/2026): confirmar pedido, prazo e valor antes da arte; sem \"a confirmar\"; orientação humana; kit; NF; foto por SKU.\nconst it = $input.first().json || {};\nlet s = String(it.system || '');\n// Troca o passo 3 do Fechamento Híbrido: a arte só depois da concordância do cliente\ns = s.replace(/\\n3\\) Na mesma resposta, peça o material da arte UMA ÚNICA VEZ[^\\n]*/, '\\n3) Na mesma resposta do PDF e do link, pergunte de forma objetiva: \"Tá de acordo com o pedido, o prazo (diga a data) e o valor?\". SÓ depois do sim do cliente (ou se ele já mandar o logo ou o arquivo) peça o material da arte UMA ÚNICA VEZ (logo em boa qualidade, textos, telefone/WhatsApp, cores) e chame abrir_arte_sem_pagamento com o orcamento_id (material_recebido \"sim\" se ele já mandou, senão \"nao\"). Explique que a arte aparece no MESMO link para ele conferir e aprovar antes da impressão; ele pode pagar já ou depois de ver a arte.');\ns += `\n\nREGRAS DO LOTE 2 (11/12/2026, valem mais que regras anteriores sobre os mesmos temas):\n- Confirmação antes da arte: se abrir_arte_sem_pagamento devolver confirmar_pedido_primeiro, faça a pergunta da orientacao dela (pedido, prazo com a data e valor) e espere o sim. Não peça material antes disso.\n- Nunca diga \"a confirmar\", \"vou verificar com a produção\", \"vou ver com o dono\" ou \"vou confirmar com o responsável\" sem chamar chamar_dono na mesma rodada. Se o produto, o acabamento ou o prazo não atenderem, ofereça você mesma a alternativa real mais próxima: chame buscar_produto (tiragem vizinha ou produto equivalente, por exemplo cartão de visita no lugar de tag quando o prazo aperta) e diga o prazo que a ferramenta devolver. Só chame o dono quando o cliente recusar todas as opções reais.\n- Orientação humana: se o contexto trouxer orientacao_humana, o que o dono ou a equipe combinou depois da sua última oferta (produto, prazo, valor, orcamento_vigente) VALE MAIS que as suas ofertas antigas. Não volte ao produto, prazo ou valor antigos; siga a regra dela. Se uma ferramenta devolver orientacao, siga-a sem dizer ao cliente que houve bloqueio.\n- Kit promocional: se buscar_produto devolver kit_promocional, cite SÓ o preço do kit (preco_kit) e o que vem nele. Nunca some os preços dos itens avulsos para montar o valor do kit.\n- Nota fiscal: siga nota_fiscal do contexto. Antes do pagamento, diga que os dados da nota (nome ou razão social, CPF/CNPJ, endereço e e-mail) são preenchidos na própria tela de pagamento do link, sem pedir na conversa. Depois de pago, peça só o que estiver em faltando e salve com salvar_contato e nota_fiscal \"true\".\n- Fotos: se enviar_foto_produto devolver sem_foto, não mande foto de outro produto: diga que a equipe já separa um exemplo certinho desse modelo e siga com a próxima pergunta de avanço.\n`;\nit.system = s;\nreturn [{ json: it }];\n"
+      },
+      "name": "Regras Lote 2 (dez26)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        730,
+        560
+      ]
     }
   ],
   "connections": {
@@ -2507,7 +2519,7 @@
       "main": [
         [
           {
-            "node": "Regra opções do fornecedor e manobras (Lote 4)",
+            "node": "Regras Lote 2 (dez26)",
             "type": "main",
             "index": 0
           }
@@ -2585,6 +2597,17 @@
         [
           {
             "node": "Ficha do que o cliente já respondeu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regras Lote 2 (dez26)": {
+      "main": [
+        [
+          {
+            "node": "Regra opções do fornecedor e manobras (Lote 4)",
             "type": "main",
             "index": 0
           }

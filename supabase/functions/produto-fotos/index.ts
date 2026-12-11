@@ -250,14 +250,14 @@ Deno.serve(async (req) => {
   const tem = async () => ((await db.rpc('foto_aprovadas', { p_grupo: grupo, p_quantidade: quer, p_sku: sku })).data ?? []) as { arquivo: string; bytes: number; aproximada: boolean }[]
   let lista = await tem()
   if (sku) {
-    // pediu um item específico: a foto dele (uma só); se o item não está no mapa, cai em fotos do grupo
+    // pediu um item específico: a foto dele (uma só); se o item não está no mapa, não há foto (nunca a do grupo)
     if (!lista.some((f) => !f.aproximada) && origemBase) {
       const { data: c1 } = await db.rpc('foto_candidatas', { p_grupo: grupo, p_sku: sku, p_termo: null, p_limite: 1 })
       const c = (c1 ?? [])[0] as { imagem: string; exato: boolean } | undefined
       if (c?.exato && /^https:\/\//.test(c.imagem)) { via = 'busca'; await guardarImagem(db, grupo, c.imagem, sku, false, 0, verificar); lista = await tem() }
     }
   }
-  if (lista.length < quer && origemBase && !lista.some((f) => !f.aproximada && sku)) {
+  if (!sku && lista.length < quer && origemBase) {
     // sem foto suficiente guardada: busca só a quantidade pedida (itens que combinam com o termo; senão variedade do grupo)
     const cands = await candidatas(db, grupo, sku, sku ? null : termo, origemBase)
     let faltam = quer - lista.length
@@ -270,8 +270,9 @@ Deno.serve(async (req) => {
     }
     lista = await tem()
   }
-  // item específico com foto própria: manda só a dele (as outras do grupo seriam apenas ilustrativas)
-  if (sku && lista.some((f) => !f.aproximada)) lista = lista.filter((f) => !f.aproximada).slice(0, quer)
+  // Lote 2 (11/12/2026): pedido por SKU só leva a foto PRÓPRIA do SKU. Foto do grupo para um SKU confundia o
+  // cliente (ex.: cartão de agradecimento recebendo foto de postal). Sem foto própria: sem_foto e a equipe é avisada.
+  if (sku) lista = lista.filter((f) => !f.aproximada).slice(0, quer)
   if (!lista.length) return await semFoto(grupo)
 
   const env = requireEnv('WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID')

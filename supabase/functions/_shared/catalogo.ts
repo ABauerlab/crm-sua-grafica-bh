@@ -37,14 +37,17 @@ interface Reserva {
 export async function enviarCatalogo(
   db: SupabaseClient,
   env: { WHATSAPP_TOKEN: string; WHATSAPP_PHONE_NUMBER_ID: string },
-  p: { conversationId: string; origem: 'inbox' | 'laura'; cenario?: string; por?: string | null },
+  p: { conversationId: string; origem: 'inbox' | 'laura'; cenario?: string; por?: string | null; filaId?: string },
 ): Promise<EnvioCatalogo> {
-  const { data, error } = await db.rpc('catalogo_envio_reservar', {
-    p_conversation: p.conversationId,
-    p_origem: p.origem,
-    p_cenario: p.cenario ?? 'manual',
-    p_por: p.por ?? null,
-  })
+  // Lote 2: a despedida automática (fila `catalogo_despedida_fila`) reserva por outra função, com as mesmas travas
+  const { data, error } = p.filaId
+    ? await db.rpc('catalogo_despedida_reservar', { p_fila: p.filaId })
+    : await db.rpc('catalogo_envio_reservar', {
+        p_conversation: p.conversationId,
+        p_origem: p.origem,
+        p_cenario: p.cenario ?? 'manual',
+        p_por: p.por ?? null,
+      })
   if (error) {
     console.error('catalogo_envio_reservar falhou:', error.code)
     return { ok: false, motivo: 'erro_banco', mensagem: 'Não foi possível conferir o envio do catálogo. Tente novamente.' }
