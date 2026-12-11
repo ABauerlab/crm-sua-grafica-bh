@@ -22,10 +22,12 @@ interface Props {
   onRestaurar: (m: Message) => void
   onDados: (m: Message) => void
   onIrPara: (waId: string) => void
+  /** Lote 3: reenviar mensagem que falhou (texto ou anexo) */
+  onReenviar?: (m: Message) => void
 }
 
 /** Uma mensagem da conversa: citação da resposta, conteúdo por tipo, reações e o menu de ações (como no WhatsApp). */
-export function MessageBubble({ m, todas, reacoes, podeReagir, onResponder, onReagir, onApagar, onRestaurar, onDados, onIrPara }: Props) {
+export function MessageBubble({ m, todas, reacoes, podeReagir, onResponder, onReagir, onApagar, onRestaurar, onDados, onIrPara, onReenviar }: Props) {
   const out = m.direction === 'out'
   const apagada = !!m.deleted_at
   const alvoNaJanela = m.reply_to_wa_id ? todas.find((x) => x.wa_message_id === m.reply_to_wa_id) : undefined
@@ -119,6 +121,11 @@ export function MessageBubble({ m, todas, reacoes, podeReagir, onResponder, onRe
           {out && <MessageStatusIcon status={m.status} error={m.error} />}
         </div>
         {m.status === 'failed' && m.error && <p className="mt-1 text-[11px] text-destructive">Falha no envio: {m.error}</p>}
+        {out && m.status === 'failed' && !apagada && onReenviar && ['text', 'image', 'audio', 'document', 'video'].includes(m.type) && (
+          <button type="button" onClick={() => onReenviar(m)} className="mt-1 inline-flex items-center gap-1 rounded border border-destructive/40 px-2 py-0.5 text-[11px] font-medium text-destructive hover:bg-destructive/10">
+            <RotateCcw className="h-3 w-3" /> Reenviar
+          </button>
+        )}
         {reacoes && (reacoes.in || reacoes.out) && (
           <span className={cn('absolute -bottom-3 flex gap-0.5 rounded-full border bg-background px-1.5 py-0.5 text-sm shadow-sm', out ? 'right-2' : 'left-2')} aria-label="Reações">
             {reacoes.in}

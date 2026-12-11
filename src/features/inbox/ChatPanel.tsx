@@ -15,7 +15,8 @@ import { PixDiretoAcoes } from '@/features/orders/PixDireto'
 import { useNotes, useQuickReplies } from '@/hooks/crm'
 import { useMessages } from '@/hooks/queries'
 import { useSetting } from '@/hooks/settings'
-import { invokeFunction } from '@/lib/api'
+import { fetchMedia, invokeFunction } from '@/lib/api'
+import { normalizarAnexo } from '@/lib/midia-normalizar'
 import { contactLabel, formatDay, formatPhone, formatTime } from '@/lib/format'
 import { formatBRL } from '@/lib/money'
 import { supabase } from '@/lib/supabase'
@@ -207,10 +208,12 @@ export function ChatPanel({ conversation }: { conversation: ConversationWithCont
   })
 
   const sendFile = useMutation({
-    mutationFn: (arg: { file: File; caption: string; replyTo?: string | null }) => {
+    mutationFn: async (arg: { file: File; caption: string; replyTo?: string | null }) => {
+      // Lote 3: imagem vira JPEG sRGB 8 bits e áudio fora de MP3/OGG vira MP3 (evita o 131053 da Meta)
+      const pronto = await normalizarAnexo(arg.file)
       const form = new FormData()
       form.append('conversation_id', conversation.id)
-      form.append('file', arg.file)
+      form.append('file', pronto)
       if (arg.caption) form.append('caption', arg.caption)
       if (arg.replyTo) form.append('reply_to', arg.replyTo)
       return invokeFunction('whatsapp-send', form)
@@ -248,6 +251,25 @@ export function ChatPanel({ conversation }: { conversation: ConversationWithCont
       qc.invalidateQueries({ queryKey: ['conversations'] })
     } catch {
       /* o erro já aparece no aviso acima */
+    }
+  }
+
+  /** Lote 3: reenvia uma mensagem que falhou. Anexo é baixado do CRM, normalizado de novo e sobe outra vez. */
+  async function reenviar(m: Message) {
+    setError(null)
+    try {
+      if (m.type === 'text') {
+        await send.mutateAsync({ text: m.body ?? '' })
+      } else {
+        const blob = await fetchMedia(m.id)
+        const meta = (m.meta ?? {}) as { filename?: string }
+        const nome = meta.filename || `${m.type}-${Date.now()}`
+        await sendFile.mutateAsync({ file: new File([blob], nome, { type: blob.type || 'application/octet-stream' }), caption: '' })
+      }
+      toast('ok', 'Mensagem reenviada.')
+      qc.invalidateQueries({ queryKey: ['messages', conversation.id] })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível reenviar.')
     }
   }
 
@@ -667,6 +689,7 @@ export function ChatPanel({ conversation }: { conversation: ConversationWithCont
                 onRestaurar={(x) => acaoMsg.mutate({ action: 'restore', message_id: x.id })}
                 onDados={setInfo}
                 onIrPara={irPara}
+                onReenviar={reenviar}
               />
             </div>
           )

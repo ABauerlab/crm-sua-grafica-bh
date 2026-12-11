@@ -54,7 +54,7 @@ const META_ERRORS: Record<number, string> = {
   131030: 'Número fora da lista de destinatários permitidos (modo de teste da Meta).',
   132000: 'Quantidade de variáveis do template não confere com o modelo aprovado.',
   132001: 'Template não encontrado ou não aprovado nesse idioma.',
-  131053: 'A Meta não aceitou o arquivo (formato ou tamanho).',
+  131053: 'A Meta não aceitou o arquivo (formato ou tamanho). Use o botão Reenviar: o CRM converte imagem para JPG e áudio para MP3.',
   190: 'Token do WhatsApp inválido ou expirado. Avise o administrador.',
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -188,7 +188,9 @@ Deno.serve(async (req) => {
     const upJson = await upRes.json().catch(() => ({}))
     if (!upRes.ok || !upJson?.id) {
       console.error('Erro da Meta ao subir o anexo:', upJson?.error?.code)
-      return json({ error: 'A Meta recusou o arquivo. Confira o tipo e o tamanho.' }, 502)
+      // Lote 3: devolve o motivo real da Meta (error_data.details), sem conteúdo do arquivo
+      const det = String(upJson?.error?.error_data?.details ?? upJson?.error?.message ?? '').slice(0, 200)
+      return json({ error: `A Meta recusou o arquivo${det ? ` (${det})` : ''}. Envie imagem em JPG/PNG ou áudio em MP3 e tente de novo.` }, 502)
     }
     mediaId = String(upJson.id)
     // Lote 5: cópia no bucket chat-midias para o CRM mostrar o anexo para sempre (falha não impede o envio)
