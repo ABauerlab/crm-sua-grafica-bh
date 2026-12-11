@@ -54,6 +54,35 @@ function Tile({ label, value, sub, state }: { label: string; value: string; sub?
   )
 }
 
+/** Lote 3: anúncios que trouxeram conversa mas não têm produto/kit mapeado (a Laura não sabe o que foi anunciado). */
+function AnunciosOrfaos() {
+  const { data } = useQuery({
+    queryKey: ['anuncios-orfaos'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('anuncios_orfaos', { p_dias: 14 })
+      if (error) throw new Error(error.message)
+      return (data ?? []) as { ad_id: string; conversas: number; ultima: string }[]
+    },
+  })
+  if (!data?.length) return null
+  return (
+    <section data-anuncios-orfaos className="mx-4 mt-4 rounded-md border border-brand-yellow/60 bg-brand-yellow/10 p-3">
+      <h2 className="text-sm font-black">Anúncios sem produto mapeado ({data.length})</h2>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        Trouxeram conversas nos últimos 14 dias, mas a Laura não sabe qual produto ou kit foi anunciado e pode somar SKUs avulsos. Peça o mapeamento (anúncio → produto/kit) ao responsável pelo catálogo.
+      </p>
+      <ul className="mt-2 divide-y text-sm">
+        {data.map((a) => (
+          <li key={a.ad_id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+            <span className="font-mono text-xs">{a.ad_id}</span>
+            <span className="text-xs text-muted-foreground">{a.conversas} conversa(s) · última em {new Date(a.ultima).toLocaleDateString('pt-BR')}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function CampanhasPainel() {
   const qc = useQueryClient()
   const toast = useToast()
@@ -185,6 +214,7 @@ function CampanhasPainel() {
           </Button>
         </div>
       </header>
+      <AnunciosOrfaos />
 
       {perf.error ? (
         <ErrorState message={(perf.error as Error).message} onRetry={() => perf.refetch()} />
