@@ -661,3 +661,10 @@ Gatilho `messages_arte_alertas` (alertas `cliente_enviou_arte` e `cliente_quer_v
 Tabela `retornos_agendados`; regra `RETORNO` em `followup_regras` (família cadência do WF6); funções `private.retorno_extrair_data`, `private.retorno_criar`, `private.retorno_auto_trg` (gatilho `messages_retorno_auto`), `private.retorno_sync_fila`, `private.followup_montar_retorno`; RPCs `retorno_agendar`, `retorno_cancelar`, `agente_agendar_retorno`; alerta `retorno_combinado`; template Meta `retorno_combinado` (UTILITY). Front: `src/features/inbox/RetornoBotao.tsx` (barra de ações do `ChatPanel`). Detalhes em `docs/agente/progresso.md`.
 
 - **Trava de valor (08/12/2026):** `orcamento_valor_confirmado` (banco) barra PDF e link quando o total do orçamento não é um dos valores oferecidos antes da escolha do cliente, ou quando o cliente não confirmou o valor citado. Migration `20261231000045`.
+
+## Lote 1 da auditoria (11/12/2026, migrations `20261231000050` e `20261231000051`)
+- `public.checkout_link_garantir(order, modo)` (service role): garante link ativo de 48 h pelo mesmo valor; usado por `checkout_carregar_base` e `checkout-mp-processar`. `private.checkout_trava_lucro` e `private.checkout_modo_atual` auxiliam.
+- `private.saida_travas_pagamento(conv, texto)`: travas de pagamento/frete da saída da Laura, chamadas por `public.agente_saida_segura` (corpo antigo em `private.agente_saida_segura_pre_l1`). Log `saida_trava_pagamento` em `agent_logs`.
+- `agente_contexto.pagamento_oficial` (chave Pix, titular, regras). Conhecimento `pagamento-100-antecipado`.
+- Gatilho `orders_orcamento_rascunho_pago` (`private.orcamento_rascunho_pago_sincronizar`); `precos_praticados_sincronizar` ignora item sem SKU.
+- Front: `MOTIVOS_PERDA_MANUAIS` em `src/lib/orcamentos.ts`; tela "expirado" do `/pagar` em `ecommerce/components/pagar/Estados.tsx`.

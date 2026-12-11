@@ -13,7 +13,7 @@ import { abrirPdfOrcamento, useCenariosComparativos, useDefinirPrazosOrcamento, 
 import { ComparativoEditor, opcoesDosCenarios, prazoTexto } from './ComparativoEditor'
 import { EnviarPdfDialog } from './EnviarPdfDialog'
 import { formatBRL, formatPct } from '@/lib/money'
-import { agruparCenarios, ARTE_LABEL, AVISO_COMPARATIVO, CONFIANCA_PRECO, faixaComparativo, MOTIVO_PERDA, type MotivoPerda, ORCAMENTO_STATUS, type OrcamentoCenario, orcamentoNumero, REGRA_PRECO } from '@/lib/orcamentos'
+import { agruparCenarios, ARTE_LABEL, AVISO_COMPARATIVO, CONFIANCA_PRECO, faixaComparativo, MOTIVO_PERDA, MOTIVOS_PERDA_MANUAIS, type MotivoPerda, ORCAMENTO_STATUS, type OrcamentoCenario, orcamentoNumero, REGRA_PRECO } from '@/lib/orcamentos'
 import { metodoLabel, type OrderCard } from '@/lib/orders'
 import { toSpDateInput } from '@/lib/period'
 import { supabase } from '@/lib/supabase'
@@ -76,7 +76,7 @@ function MarcarPerdido({ id, numero }: { id: string; numero: string }) {
       <Label htmlFor={`perda-${id}`}>Motivo da perda (obrigatório)</Label>
       <Select id={`perda-${id}`} value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoPerda | '')}>
         <option value="">Escolha o motivo</option>
-        {(Object.keys(MOTIVO_PERDA) as MotivoPerda[]).map((m) => (
+        {MOTIVOS_PERDA_MANUAIS.map((m) => (
           <option key={m} value={m}>{MOTIVO_PERDA[m]}</option>
         ))}
       </Select>

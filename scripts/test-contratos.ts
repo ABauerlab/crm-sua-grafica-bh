@@ -822,5 +822,42 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   }
   if (existsSync(join(raiz, 'supabase/functions/orcamento-anexo-manual')) || /orcamento-anexo-manual|orcamento_anexo_manual/.test(ler('supabase/config.toml'))) falhas.push('a função temporária orcamento-anexo-manual não pode voltar')
 }
+// Lote 1 (11/12/2026): link nunca vencido, orçamento sem SKU, Pix só no e-mail, sem pagamento na entrega
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m50 = ler('supabase/migrations/20261231000050_lote1_link_pix_sem_sku.sql')
+  for (const marca of ['function public.checkout_link_garantir', "grant execute on function public.checkout_link_garantir(uuid, text) to service_role",
+    'perform public.checkout_link_garantir(o.id, private.checkout_modo_atual(o.id))', 'oi.sku is not null', "value - 'documento'",
+    "'pagamento_oficial'", "'pagamento-100-antecipado'", 'pagamento:pix_chave_errada', 'pagamento:na_entrega', 'frete:valor_inventado',
+    'pagamento:confirmacao_sem_banco', 'private.agente_saida_segura_pre_l1', '\\m99 ?(pop|t[aá]xi|moto|entrega)\\M']) {
+    if (!m50.includes(marca)) falhas.push(`migration do Lote 1 perdeu "${marca}"`)
+  }
+  // o "99" sozinho casava com centavos (R$ 83,99) e barrava preço normal
+  if (/uber\|\\m99\\M/.test(m50)) falhas.push('trava de frete voltou a usar \\m99\\M (casa com centavos)')
+  const m51 = ler('supabase/migrations/20261231000051_lote1_orcamento_pago_e_trava_piso.sql')
+  for (const marca of ['orders_orcamento_rascunho_pago', 'v_receita >= v_min', "return 'Não foi possível conferir a trava de lucro.'"]) {
+    if (!m51.includes(marca)) falhas.push(`migration complementar do Lote 1 perdeu "${marca}"`)
+  }
+  const proc = ler('supabase/functions/checkout-mp-processar/index.ts')
+  if (!proc.includes("db.rpc('checkout_link_garantir'")) falhas.push('checkout-mp-processar precisa renovar o link por checkout_link_garantir')
+  if (proc.includes('Este link de pagamento venceu. Peça um novo no WhatsApp.')) falhas.push('checkout-mp-processar voltou a recusar link vencido sem renovar')
+  if (!ler('ecommerce/components/pagar/Estados.tsx').includes('Seu orçamento precisa de uma atualização')) falhas.push('tela /pagar voltou a dizer que o link venceu')
+  // Pix direto e resposta rápida: nada de CNPJ como chave
+  for (const f of ['src/features/orders/PixDireto.tsx', 'src/lib/aviso-operacional.ts']) if (existsSync(join(raiz, f)) && /chave[^\n]{0,40}cnpj/i.test(ler(f))) falhas.push(`${f} cita CNPJ como chave Pix`)
+  // motivos de perda: as telas só oferecem os que o banco aceita
+  const orc = ler('src/lib/orcamentos.ts')
+  if (!/MOTIVOS_PERDA_MANUAIS: MotivoPerda\[\] = \['preco', 'prazo', 'sumiu', 'decidiu_depois', 'abandonou_checkout', 'outro'\]/.test(orc)) falhas.push('MOTIVOS_PERDA_MANUAIS diverge da lista aceita pelo banco')
+  for (const f of ['src/features/orders/OrcamentosTab.tsx', 'src/features/orders/PerderPedido.tsx', 'src/features/inbox/PerderContato.tsx']) {
+    if (ler(f).includes('(Object.keys(MOTIVO_PERDA) as MotivoPerda[])')) falhas.push(`${f} voltou a oferecer sem_resposta_ciclo (motivo só automático)`)
+  }
+  // WF2: a regra antiga mandava "vou confirmar" + chamar o dono para entrada/pagar depois
+  const w = JSON.parse(wf2) as { nodes: { name: string; parameters: { jsCode?: string } }[] }
+  const aud = w.nodes.find((n) => n.name === 'Regra saudação e conflitos (auditoria)')?.parameters.jsCode ?? ''
+  for (const marca of ['PAGAMENTO OFICIAL', "tira('se pedirem entrada, pagar depois ou outra condição fora de Pix/2x", 'ctx.pagamento_oficial']) {
+    if (!aud.includes(marca)) falhas.push(`WF2 perdeu a regra do Lote 1 ("${marca}")`)
+  }
+  if (!ler('supabase/tests/lote1_link_pix_sem_sku.sql').includes("trava: preço terminado em ,99 não é corrida")) falhas.push('teste SQL do Lote 1 sumiu')
+}
+
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

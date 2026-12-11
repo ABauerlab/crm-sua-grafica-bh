@@ -1,5 +1,19 @@
 # Progresso do agente de IA
 
+## 11/12/2026: Lote 1 da auditoria (link nunca vencido, orçamento sem SKU, Pix só no e-mail, sem pagamento na entrega)
+
+Migrations `20261231000050_lote1_link_pix_sem_sku` e `20261231000051_lote1_orcamento_pago_e_trava_piso`, aplicadas em produção.
+
+- **Link de pagamento:** o `/pagar/<token>` deixava de abrir ("link venceu") quando não havia linha ativa em `pagamentos`. `public.checkout_link_garantir` (só service role) cria ou renova o link por 48 h com o mesmo valor; `checkout_carregar_base` chama ao abrir e `checkout-mp-processar` chama antes de cobrar. Só recusa pela trava de lucro (`private.checkout_trava_lucro`, que aceita desconto já oferecido acima do piso), e aí alerta o dono. A tela "expirado" virou "Seu orçamento precisa de uma atualização" com WhatsApp.
+- **Orçamento sem SKU:** `precos_praticados_sincronizar` pula item sem SKU (antes quebrava enviado/perdido/pago). Reconciliação destravou 28 orçamentos. Gatilho `orders_orcamento_rascunho_pago` leva o rascunho a pago quando o pedido é pago (nunca bloqueia o pagamento).
+- **Motivos de perda:** as telas usam `MOTIVOS_PERDA_MANUAIS` (sem `sem_resposta_ciclo`, que é só automático e o banco recusa).
+- **Pix:** saiu o CNPJ do texto do Pix direto e da resposta rápida ("Titular: Sua Gráfica BH"). `agente_contexto.pagamento_oficial` traz a chave `pagamento@suagraficabh.com.br`.
+- **Sem pagamento na entrega:** conhecimento 70/30 desativado; novo trecho `pagamento-100-antecipado`. WF2 publicado com a regra "PAGAMENTO OFICIAL" (entrada/pagar depois não chama mais o dono; só parcelas acima de 2x).
+- **Trava de saída** (`private.saida_travas_pagamento`, via invólucro de `agente_saida_segura` sobre `private.agente_saida_segura_pre_l1`): `pagamento:pix_chave_errada`, `pagamento:na_entrega`, `frete:valor_inventado` (corrida/Uber/`\m99 ?(pop|t[aá]xi|moto|entrega)\M`, sem pegar centavos ,99) e `pagamento:confirmacao_sem_banco` (só bloqueia sem pagamento aprovado no banco nos últimos 30 dias). Varredura de 14 dias de mensagens reais: zero falso positivo em preço.
+- **Testes:** `supabase/tests/lote1_link_pix_sem_sku.sql` (31 checagens, rollback), `supabase/tests/checkout_proprio.sql` atualizado, contrato "Lote 1" em `scripts/test-contratos.ts`.
+- **Pós-deploy:** zero `/pagar` expirado em pedido aberto; zero rascunho de pedido pago ou perdido.
+- **Próximo:** Lote 2 (Laura: reação x texto, kit do anúncio, fotos por SKU, catálogo na despedida, confirmação antes da arte, adições A/B/C e auditoria do caso 31998275434). Aguardando o ok do dono.
+
 ## 06/12/2026: Retorno combinado (cliente que "fecha outro dia")
 Migration `20261231000044_retorno_agendado.sql` (aditiva, idempotente, `lock_timeout = '5s'`), aplicada em produção. Teste: `supabase/tests/retorno_agendado.sql` (rollback; rodado em produção com resultado "tudo ok"; o harness local `rodar-local.sh` não sobe por drift de migrations antigas). Nenhum workflow do n8n mudou.
 - **Ideia:** o cliente diz "fecho na sexta" / "volto dia 10" e a gente chama no início desse dia (09h de Brasília). Vale na IA e no modo manual.

@@ -6,7 +6,7 @@ import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/components/ui/toast'
 import { useRegistrarPerdaPedido } from '@/hooks/orders'
-import { MOTIVO_PERDA, type MotivoPerda } from '@/lib/orcamentos'
+import { MOTIVO_PERDA, MOTIVOS_PERDA_MANUAIS, type MotivoPerda } from '@/lib/orcamentos'
 import type { OrderCard } from '@/lib/orders'
 
 /**
@@ -34,7 +34,7 @@ function Formulario({ order, onClose }: { order: OrderCard; onClose: () => void 
         <Label htmlFor={`perda-pedido-${order.id}`}>Motivo da perda (obrigatório)</Label>
         <Select id={`perda-pedido-${order.id}`} value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoPerda | '')}>
           <option value="">Escolha o motivo</option>
-          {(Object.keys(MOTIVO_PERDA) as MotivoPerda[]).map((m) => (
+          {MOTIVOS_PERDA_MANUAIS.map((m) => (
             <option key={m} value={m}>{MOTIVO_PERDA[m]}</option>
           ))}
         </Select>
