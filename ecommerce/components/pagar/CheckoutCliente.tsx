@@ -17,6 +17,7 @@ import { DadosNota } from './DadosNota'
 import { Estado } from './Estados'
 import { LogoCarregando } from './LogoCarregando'
 import { PagamentoPix } from './PagamentoPix'
+import { RecusaCartao } from './RecusaCartao'
 import { Resumo } from './Resumo'
 import { Quantidades } from './Quantidades'
 import { Sugestoes } from './Sugestoes'
@@ -36,6 +37,9 @@ export function CheckoutCliente({ token }: { token: string }) {
   const [aviso, setAviso] = useState<string | null>(null)
   const [erroPag, setErroPag] = useState<string | null>(null)
   const [analise, setAnalise] = useState(false)
+  // Lote 3: recusa do cartão (na hora ou depois da análise) e contador que recria o formulário do cartão limpo
+  const [recusa, setRecusa] = useState<string | null>(null)
+  const [tentativa, setTentativa] = useState(0)
 
   const carregar = useCallback(async (silencioso = false) => {
     if (!silencioso) setFase((f) => (f.tipo === 'ok' ? f : { tipo: 'carregando' }))
@@ -53,11 +57,16 @@ export function CheckoutCliente({ token }: { token: string }) {
     if (estado !== 'aberto' && estado !== 'em_analise') return
     const t = setInterval(async () => {
       if (document.hidden) return
-      const r = await chamar<{ ok?: boolean; pago?: boolean }>('dados', { acao: 'status', token })
-      if (r.dados.ok && r.dados.pago) void carregar(true)
+      const r = await chamar<{ ok?: boolean; pago?: boolean; recusado?: boolean; mensagem_recusa?: string | null }>('dados', { acao: 'status', token })
+      if (r.dados.ok && r.dados.pago) { void carregar(true); return }
+      // análise do Mercado Pago (pending_review_manual / in_process) terminou recusada: sai do "analisando" e mostra o motivo
+      if (r.dados.ok && r.dados.recusado && (analise || estado === 'em_analise')) {
+        setAnalise(false); setAba('cartao'); setRecusa(r.dados.mensagem_recusa ?? 'O banco não aprovou este cartão. Tente outro cartão ou pague no Pix.')
+        void carregar(true)
+      }
     }, 4000)
     return () => clearInterval(t)
-  }, [estado, token, carregar])
+  }, [estado, token, carregar, analise])
 
   async function acao(corpo: Record<string, unknown>) {
     setOcupado(true); setAviso(null)
@@ -147,7 +156,7 @@ export function CheckoutCliente({ token }: { token: string }) {
               ) : (
                 <>
                   <div role="radiogroup" aria-label="Forma de pagamento" className="mt-3 space-y-2">
-                    <button role="radio" aria-checked={aba === 'pix'} type="button" onClick={() => setAba('pix')} className={opcao(aba === 'pix')}>
+                    <button role="radio" aria-checked={aba === 'pix'} type="button" onClick={() => { setAba('pix'); setRecusa(null) }} className={opcao(aba === 'pix')}>
                       {radio(aba === 'pix')}
                       <QrCode className="h-6 w-6 shrink-0 text-[#0E8A3E]" aria-hidden />
                       <span className="min-w-0 flex-1"><b className="block">Pix</b><span className="block text-xs text-black/60">Aprovação na hora</span></span>
@@ -160,11 +169,12 @@ export function CheckoutCliente({ token }: { token: string }) {
                       <span className="shrink-0 text-right text-sm"><b className="block">{c.pagamento.parcelas_sem_juros}x {brl(c.pagamento.parcelas[1]?.valor ?? c.total / 2)}</b><span className="text-xs text-black/60">sem juros</span></span>
                     </button>
                   </div>
+                  {recusa && <RecusaCartao motivo={recusa} onPix={() => { setRecusa(null); setErroPag(null); setAba('pix') }} onOutroCartao={() => { setRecusa(null); setErroPag(null); setAba('cartao'); setTentativa((n) => n + 1) }} />}
                   {erroPag && <p role="alert" className="entra mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{erroPag}</p>}
                   <div className="mt-4">
                     {aba === 'pix' && <PagamentoPix key={Math.round(c.total * 100)} token={token} total={c.total} onErro={setErroPag} />}
                     {aba === 'cartao' && (chave
-                      ? <PagamentoCartao token={token} total={c.total} email={c.cliente.email} chavePublica={chave} maxParcelas={c.pagamento.max_parcelas} semJuros={c.pagamento.parcelas_sem_juros} onAprovado={() => void carregar(true)} onAnalise={() => { setAnalise(true); void carregar(true) }} onErro={setErroPag} />
+                      ? (recusa ? null : <PagamentoCartao key={`cartao-${tentativa}`} token={token} total={c.total} email={c.cliente.email} chavePublica={chave} maxParcelas={c.pagamento.max_parcelas} semJuros={c.pagamento.parcelas_sem_juros} onAprovado={() => void carregar(true)} onAnalise={() => { setAnalise(true); void carregar(true) }} onErro={setErroPag} onRecusado={(m) => { setErroPag(null); setRecusa(m) }} />)
                       : <p className="rounded-lg bg-papel p-4 text-sm text-black/70">O pagamento no cartão está indisponível agora. Pague no Pix ou <a className="font-bold text-magenta underline" href={ajuda} target="_blank" rel="noopener">fale com a gente</a>.</p>)}
                   </div>
                 </>

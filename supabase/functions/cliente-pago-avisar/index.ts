@@ -1,5 +1,6 @@
 // GERADO por script de atualizacao do cliente-pago-avisar
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import { TEMPLATE_POR_INTENCAO } from '../_shared/templates.ts'
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
@@ -163,7 +164,7 @@ async function statusTemplate(env: WaEnv, db: SupabaseClient, name: string, lang
 }
 
 const TPL_CONFIRMACAO = 'pedido_pago_confirmacao'
-const TPL_CONFIRMACAO_V2 = 'pedido_pago_confirmacao_v2'
+const TPL_CONFIRMACAO_V2 = TEMPLATE_POR_INTENCAO.pago
 
 // WF5: UMA mensagem ao cliente depois do pagamento confirmado. Texto livre se a janela de 24 h estiver aberta, senão o template
 // pedido_pago_confirmacao. Só a service role chama. O banco reserva o envio (sem duplicar) e conta as tentativas (máximo 3).

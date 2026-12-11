@@ -22,6 +22,18 @@ import { DEFAULT_PRICING, type PricingRules } from '@/lib/pricing'
 const ORDER_SELECT =
   '*, nf_faltantes, contact:contacts(id,name,wa_id), conversation:conversations(id,ai_handled,unread_count,last_inbound_at,ad_window_until), items:order_items(description,qty,code), orcamentos(status,criado_em)'
 
+type OrderRow = Omit<OrderCard, 'fin' | 'orcamento_status'> & { orcamentos?: { status: OrcamentoStatus; criado_em: string }[] }
+
+function montarCards(rows: OrderRow[], fins: OrderFinancials[]): OrderCard[] {
+  const byId = new Map(fins.map((f) => [f.order_id, f]))
+  return rows.map(({ orcamentos, ...o }) => ({
+    ...o,
+    // status do orçamento mais recente do pedido, para o cartão do kanban
+    orcamento_status: [...(orcamentos ?? [])].sort((a, b) => b.criado_em.localeCompare(a.criado_em))[0]?.status ?? null,
+    fin: byId.get(o.id) ?? { order_id: o.id, gross: 0, total: 0, cost: 0, tax: 0, fee: 0, net_profit: 0, margin_pct: 0 },
+  })) as OrderCard[]
+}
+
 export function useOrders() {
   return useQuery({
     queryKey: ['orders'],
@@ -32,16 +44,32 @@ export function useOrders() {
       ])
       if (orders.error) throw orders.error
       if (fins.error) throw fins.error
-      const byId = new Map((fins.data as OrderFinancials[]).map((f) => [f.order_id, f]))
-      return (orders.data as unknown as (Omit<OrderCard, 'fin' | 'orcamento_status'> & { orcamentos?: { status: OrcamentoStatus; criado_em: string }[] })[]).map(({ orcamentos, ...o }) => ({
-        ...o,
-        // status do orçamento mais recente do pedido, para o cartão do kanban
-        orcamento_status: [...(orcamentos ?? [])].sort((a, b) => b.criado_em.localeCompare(a.criado_em))[0]?.status ?? null,
-        fin: byId.get(o.id) ?? { order_id: o.id, gross: 0, total: 0, cost: 0, tax: 0, fee: 0, net_profit: 0, margin_pct: 0 },
-      }))
+      return montarCards(orders.data as unknown as OrderRow[], fins.data as OrderFinancials[])
     },
   })
 }
+
+/** Lote 3: pedidos cancelados, excluídos ou arquivados (só leitura). Carrega só quando a tela pede. */
+export function useOrdersEncerrados(ativo: boolean) {
+  return useQuery({
+    queryKey: ['orders', 'encerrados'],
+    enabled: ativo,
+    queryFn: async (): Promise<OrderCard[]> => {
+      const { data, error } = await supabase.from('orders').select(ORDER_SELECT)
+        .or('excluido_em.not.is.null,arquivado_em.not.is.null,cancelado_em.not.is.null')
+        .order('created_at', { ascending: false }).limit(500)
+      if (error) throw error
+      const ids = (data ?? []).map((o) => (o as { id: string }).id)
+      const fins = ids.length ? await supabase.from('order_financials').select('*').in('order_id', ids) : { data: [], error: null }
+      if (fins.error) throw fins.error
+      return montarCards(data as unknown as OrderRow[], (fins.data ?? []) as OrderFinancials[])
+    },
+  })
+}
+
+/** Pedido encerrado (cancelado/excluído/arquivado) é só leitura. */
+export const pedidoSomenteLeitura = (o: { excluido_em?: string | null; arquivado_em?: string | null; cancelado_em?: string | null }) =>
+  !!(o.excluido_em || o.arquivado_em || o.cancelado_em)
 
 export function useOrderItems(orderId: string | undefined) {
   return useQuery({

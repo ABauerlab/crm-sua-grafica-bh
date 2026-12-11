@@ -9,7 +9,7 @@ import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/components/ui/toast'
-import { abrirPdfOrcamento, useCenariosComparativos, useDefinirPrazosOrcamento, useEscolherCenario, useGerarPdfOrcamento, useOrcamentosDoPedido, useRegistrarPerda } from '@/hooks/orcamentos'
+import { abrirPdfOrcamento, useCenariosComparativos, useDefinirPrazosOrcamento, useEscolherCenario, useGerarPdfOrcamento, useOrcamentosDoPedido, usePdfSituacao, useRegistrarPerda } from '@/hooks/orcamentos'
 import { ComparativoEditor, opcoesDosCenarios, prazoTexto } from './ComparativoEditor'
 import { EnviarPdfDialog } from './EnviarPdfDialog'
 import { formatBRL, formatPct } from '@/lib/money'
@@ -191,6 +191,7 @@ export function OrcamentosTab({ order }: { order: OrderCard }) {
   const [paraEnviar, setParaEnviar] = useState<{ id: string; numero: number; pdf_enviado_em: string | null; comparativo?: boolean } | null>(null)
   const [editor, setEditor] = useState<{ orcamentoId: string | null; cenarios: OrcamentoCenario[] } | null>(null)
   const gerar = useGerarPdfOrcamento()
+  const { data: desatualizados } = usePdfSituacao((data ?? []).filter((o) => o.pdf_path).map((o) => o.id))
   const idsComparativos = (data ?? []).filter((o) => o.modo === 'comparativo').map((o) => o.id)
   const { data: cenarios } = useCenariosComparativos(idsComparativos)
   const cenariosDe = (id: string) => (cenarios ?? []).filter((c) => c.orcamento_id === id)
@@ -239,6 +240,7 @@ export function OrcamentosTab({ order }: { order: OrderCard }) {
               <div className="flex items-center gap-1.5">
                 {comparativo && <Badge className="bg-brand-magenta/10 text-brand-magenta">Comparativo</Badge>}
                 {vencido && <Badge className="bg-brand-red/10 text-brand-red">Vencido</Badge>}
+                {!encerrado && desatualizados?.has(o.id) && <Badge data-pdf-desatualizado className="bg-brand-yellow/30 text-ink" title="Itens, valores, cliente, entrega ou data mudaram depois que o PDF foi gerado">PDF desatualizado</Badge>}
                 <Badge className={cn(st.chip)}>{comparativo && o.status === 'rascunho' ? (o.pdf_enviado_em ? 'Enviado ao cliente' : 'Rascunho') : st.label}</Badge>
               </div>
             </div>
@@ -274,9 +276,17 @@ export function OrcamentosTab({ order }: { order: OrderCard }) {
 
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {o.pdf_path ? (
-                <Button size="sm" variant="outline" onClick={() => abrirPdfOrcamento(o.pdf_path!).catch((e: Error) => toast('error', e.message))}>
-                  <FileText className="h-4 w-4" aria-hidden /> Abrir PDF
-                </Button>
+                <>
+                  <Button size="sm" variant="outline" onClick={() => abrirPdfOrcamento(o.pdf_path!).catch((e: Error) => toast('error', e.message))}>
+                    <FileText className="h-4 w-4" aria-hidden /> Abrir PDF
+                  </Button>
+                  {!encerrado && (
+                    <Button size="sm" variant={desatualizados?.has(o.id) ? 'default' : 'outline'} disabled={gerar.isPending}
+                      onClick={() => gerar.mutate({ id: o.id, forcar: true }, { onSuccess: (r) => toast('ok', `PDF do ${r.numero} gerado de novo. Nada foi enviado ao cliente.`), onError: (e) => toast('error', e.message) })}>
+                      <FileText className="h-4 w-4" aria-hidden /> {gerar.isPending ? 'Gerando…' : 'Regerar PDF'}
+                    </Button>
+                  )}
+                </>
               ) : (
                 <Button
                   size="sm"

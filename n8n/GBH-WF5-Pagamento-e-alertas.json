@@ -40,7 +40,10 @@
         "options": {
           "timeout": 20000
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000
     },
     {
       "name": "Processar pagamento no banco",

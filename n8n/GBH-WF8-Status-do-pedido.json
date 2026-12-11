@@ -42,7 +42,10 @@
         "options": {
           "timeout": 30000
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000
     },
     {
       "id": "c2b7a6f8-6b0f-472c-9ff6-ad621624f043",

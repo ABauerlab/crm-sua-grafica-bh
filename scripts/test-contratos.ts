@@ -193,7 +193,7 @@ if (!lojaCheckout.includes("body.rastreio.consentimento === true") || !lojaCheck
 const rotaCheckout = readFileSync(join(raiz, 'ecommerce/app/api/v1/checkout/create-preference/route.ts'), 'utf8')
 if (!rotaCheckout.includes('consentimento === true') || !rotaCheckout.includes('delete corpo.rastreio')) falhas.push('a rota do checkout só repassa IP e navegador com consentimento')
 const pagoAvisar = readFileSync(join(raiz, 'supabase/functions/cliente-pago-avisar/index.ts'), 'utf8')
-if (!pagoAvisar.includes("TPL_CONFIRMACAO_V2 = 'pedido_pago_confirmacao_v2'") || !pagoAvisar.includes("stV2 === 'APPROVED'")) falhas.push('cliente-pago-avisar precisa preferir o template v2 só quando aprovado e manter o atual como reserva')
+if (!pagoAvisar.includes('TPL_CONFIRMACAO_V2 = TEMPLATE_POR_INTENCAO.pago') || !pagoAvisar.includes("stV2 === 'APPROVED'")) falhas.push('cliente-pago-avisar precisa preferir o template v2 só quando aprovado e manter o atual como reserva')
 const mBuscaCache = readFileSync(join(raiz, 'supabase/migrations/20261229000001_lote3_loja_buscar_cache.sql'), 'utf8')
 for (const marca of ['loja_buscar_calcular', "interval '3 hours'", "cron.schedule('loja-buscar-cache'", "'buscar:'"]) {
   if (!mBuscaCache.includes(marca)) falhas.push(`cache da busca vazia da loja perdeu "${marca}"`)
@@ -818,7 +818,8 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   else {
     for (const marca of ['UMA busca ampliada', 'no máximo 2 alternativas', 'Só chame chamar_dono', 'PROIBIDO inventar']) if (!fb.parameters.jsCode?.includes(marca)) falhas.push(`regra de fallback perdeu "${marca}"`)
     if (w.connections['Regra catálogo em PDF']?.main?.[0]?.[0]?.node !== fb.name) falhas.push('fallback precisa vir logo depois de "Regra catálogo em PDF"')
-    if (w.connections[fb.name]?.main?.[0]?.[0]?.node !== 'Ficha do que o cliente já respondeu') falhas.push('fallback precisa ligar em "Ficha do que o cliente já respondeu"')
+    // Lote 3: as regras do Lote 3 entram entre o fallback e a ficha
+    if (w.connections[fb.name]?.main?.[0]?.[0]?.node !== 'Regras Lote 3 (dez26)' || w.connections['Regras Lote 3 (dez26)']?.main?.[0]?.[0]?.node !== 'Ficha do que o cliente já respondeu') falhas.push('fallback precisa ligar em "Regras Lote 3 (dez26)" e ela em "Ficha do que o cliente já respondeu"')
   }
   if (existsSync(join(raiz, 'supabase/functions/orcamento-anexo-manual')) || /orcamento-anexo-manual|orcamento_anexo_manual/.test(ler('supabase/config.toml'))) falhas.push('a função temporária orcamento-anexo-manual não pode voltar')
 }
@@ -890,6 +891,69 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (w2.connections['Regra fechamento híbrido']?.main?.[0]?.[0]?.node !== 'Regras Lote 2 (dez26)') falhas.push('WF2: Regras Lote 2 saiu do caminho do prompt')
   if (!(w2.nodes.find((n) => n.name === 'Repetir a chamada ao agente')?.parameters.jsCode ?? '').includes("$('Regras Lote 2 (dez26)')")) falhas.push('WF2: a repetição precisa partir do prompt com as regras do Lote 2')
   if (!ler('supabase/tests/lote2_laura_reacao_kit_travas.sql').includes('rollback')) falhas.push('teste SQL do Lote 2 sumiu ou perdeu o rollback')
+}
+
+// Lote 3 (11/12/2026): checkout com recusa, mídia normalizada, templates oficiais, entrega/data única, PDF desatualizado,
+// cancelados em leitura, pedido rápido padrão, Kanban no celular, anúncios órfãos e busca por nome comercial
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  // templates: nenhum nome fora da lista oficial; o antigo aviso operacional não volta
+  const oficiais = new Set([...ler('src/lib/templates-oficiais.ts').matchAll(/name: '([a-z0-9_]+)', language/g)].map((m) => m[1]))
+  const sh = new Set([...ler('supabase/functions/_shared/templates.ts').matchAll(/name: '([a-z0-9_]+)', language/g)].map((m) => m[1]))
+  if (oficiais.size < 20 || [...oficiais].some((n) => !sh.has(n)) || [...sh].some((n) => !oficiais.has(n))) falhas.push('templates-oficiais.ts e _shared/templates.ts precisam ter a mesma lista')
+  const listar = (d: string, out: string[] = []): string[] => {
+    for (const n of readdirSync(join(raiz, d), { withFileTypes: true })) {
+      if (n.name === 'node_modules') continue
+      const p2 = join(d, n.name)
+      if (n.isDirectory()) listar(p2, out)
+      else if (/\.(ts|tsx)$/.test(n.name)) out.push(p2)
+    }
+    return out
+  }
+  for (const f of [...listar('src'), ...listar('supabase/functions')]) {
+    if (f.endsWith('templates-oficiais.ts') || f.endsWith('_shared/templates.ts')) continue
+    const t = ler(f)
+    if (t.includes('aviso_operacional_pedido') && !/Lote 3|nunca foi aprovado/.test(t)) falhas.push(`${f} cita aviso_operacional_pedido (template nunca aprovado)`)
+    for (const m of t.matchAll(/(?:template_name|templateName|nome_template|TPL_[A-Z0-9_]+)\s*[:=]\s*['"]([a-z][a-z0-9_]{5,})['"]/g)) {
+      if (!oficiais.has(m[1])) falhas.push(`${f} usa o template "${m[1]}" que não está em templates-oficiais.ts`)
+    }
+  }
+  if (!ler('src/pages/Templates.tsx').includes('templatesForaDoCache')) falhas.push('tela Templates sem o alerta de template não aprovado')
+  const av = ler('src/lib/aviso-operacional.ts')
+  if (!av.includes('TEMPLATE_POR_INTENCAO') || !av.includes('Como prefere receber?') || !av.includes('Correios')) falhas.push('aviso de pronto sem as opções de entrega ou sem o mapa de templates')
+  // mídia e reenvio
+  const mn = ler('src/lib/midia-normalizar.ts')
+  if (!mn.includes("'image/jpeg'") || !mn.includes('audioPrecisaConverter')) falhas.push('midia-normalizar sem JPEG e conversão de áudio')
+  const cp = ler('src/features/inbox/ChatPanel.tsx')
+  if (!cp.includes('normalizarAnexo(arg.file)') || !cp.includes('onReenviar={reenviar}')) falhas.push('ChatPanel precisa normalizar o anexo e ter o botão Reenviar')
+  if (!ler('supabase/functions/_shared/parse.ts').includes('error_data?.details')) falhas.push('parse.ts perdeu o error_data.details da Meta')
+  // checkout: recusa de cartão
+  const rc = ler('ecommerce/components/pagar/RecusaCartao.tsx')
+  if (!rc.includes('Pagamento não aprovado') || !rc.includes('Tentar outro cartão') || !rc.includes('Pix')) falhas.push('RecusaCartao sem a tela de recusa e os dois botões')
+  if (!ler('ecommerce/components/pagar/CheckoutCliente.tsx').includes('cartao-${tentativa}')) falhas.push('CheckoutCliente precisa remontar o formulário do cartão a cada tentativa')
+  if (!ler('supabase/functions/_shared/checkout.ts').includes('telefoneMp')) falhas.push('checkout.ts sem o telefone do pagador')
+  // banco: migrações do Lote 3
+  const m53 = ler('supabase/migrations/20261231000053_lote3_busca_nome_comercial_trava_especificacao.sql')
+  for (const marca of ['nome_comercial', 'l3_trava_especificacao', 'promessa:oferta_consulta', 'especificacao:nao_verificada', 'fotolivro']) {
+    if (!m53.includes(marca)) falhas.push(`migration 053 perdeu "${marca}"`)
+  }
+  const m56 = ler('supabase/migrations/20261231000056_lote3_fonte_unica_entrega_data_pdf.sql')
+  for (const marca of ['pedido_previsao', 'pdf_entradas_hash', 'orcamento_pdf_situacao', 'orcamento_documento_pre_l3', 'pagamento_pos_reservar_msg_pre_l3', 'orcamento_numero_do_pedido']) {
+    if (!m56.includes(marca)) falhas.push(`migration 056 perdeu "${marca}"`)
+  }
+  if (!ler('supabase/functions/orcamento-pdf/index.ts').includes('input.forcar')) falhas.push('orcamento-pdf perdeu o forcar (Regerar PDF)')
+  if (!ler('src/features/orders/OrcamentosTab.tsx').includes('Regerar PDF') || !ler('src/features/orders/OrcamentosTab.tsx').includes('PDF desatualizado')) falhas.push('aba Orçamentos sem Regerar PDF e o selo PDF desatualizado')
+  // kanban, pedido rápido, anúncios órfãos
+  const kb = ler('src/pages/Kanban.tsx')
+  if (!kb.includes('Ver cancelados/arquivados') || !kb.includes('rapido: RAPIDO_VAZIO') || !kb.includes('data-kpis')) falhas.push('Kanban sem cancelados/arquivados, pedido rápido padrão ou resumo recolhido no celular')
+  if (!ler('src/features/orders/OrderDrawer.tsx').includes('somenteLeitura')) falhas.push('OrderDrawer sem o modo leitura de pedido encerrado')
+  if (!ler('src/pages/Campaigns.tsx').includes("rpc('anuncios_orfaos'")) falhas.push('Campanhas sem a lista de anúncios órfãos')
+  // n8n: workflows com repetição nas chamadas ao banco
+  for (const [f, no] of [['GBH-WF5-Pagamento-e-alertas.json', 'Eventos de pagamento pendentes'], ['GBH-WF8-Status-do-pedido.json', 'Reservar avisos pedidos pelo CRM'], ['GBH-WF6-Follow-ups.json', 'Expirar condições e orçamentos vencidos'], ['GBH-WF9-Erros-e-observabilidade.json', 'Liberar envios travados (reprocesso seguro)']]) {
+    const w = JSON.parse(ler(`n8n/${f}`)) as { nodes: { name: string; retryOnFail?: boolean }[] }
+    if (!w.nodes.find((n) => n.name === no)?.retryOnFail) falhas.push(`${f}: o nó "${no}" precisa de retryOnFail`)
+  }
+  for (const f of ['lote3_busca_trava_especificacao.sql', 'lote3_fonte_unica_entrega.sql']) if (!ler(`supabase/tests/${f}`).includes('rollback')) falhas.push(`teste SQL ${f} sumiu ou perdeu o rollback`)
 }
 
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }

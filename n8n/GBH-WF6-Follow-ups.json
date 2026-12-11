@@ -42,11 +42,14 @@
         "options": {
           "timeout": 30000
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000
     },
     {
       "id": "df845b75-f0a5-4c15-8758-2e271e218a17",
-      "name": "Agendar",
+      "name": "Agendar F1 a F4 e lembretes de pagamento",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
@@ -65,7 +68,10 @@
         "options": {
           "timeout": 30000
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000
     },
     {
       "id": "c8b039aa-7a2d-4192-ab73-ab3e386376f8",
@@ -92,7 +98,7 @@
     },
     {
       "id": "a6249c34-64e5-4832-9e75-594d337cb8a6",
-      "name": "Um item por mensagem",
+      "name": "Um item por follow-up",
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
@@ -204,14 +210,14 @@
       "main": [
         [
           {
-            "node": "Agendar",
+            "node": "Agendar F1 a F4 e lembretes de pagamento",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Agendar": {
+    "Agendar F1 a F4 e lembretes de pagamento": {
       "main": [
         [
           {
@@ -226,14 +232,14 @@
       "main": [
         [
           {
-            "node": "Um item por mensagem",
+            "node": "Um item por follow-up",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Um item por mensagem": {
+    "Um item por follow-up": {
       "main": [
         [
           {
@@ -261,7 +267,8 @@
     "timezone": "America/Sao_Paulo",
     "saveDataErrorExecution": "all",
     "executionTimeout": 600,
-    "availableInMCP": true
+    "availableInMCP": true,
+    "errorWorkflow": "vmaMVnZydmHpkW57"
   },
   "tags": [
     {

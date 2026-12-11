@@ -165,7 +165,10 @@ export function extractEvents(payload: Json): { messages: InboundMessage[]; stat
         statuses.push({
           waMessageId: String(s.id),
           status: s.status,
-          error: err ? [err.code, err.title ?? err.message].filter(Boolean).join(' - ') : null,
+          // Lote 3: inclui error_data.details da Meta (ex.: motivo real do 131053), limitado a 300 caracteres
+          error: err
+            ? ([err.code, err.title ?? err.message].filter(Boolean).join(' - ') + (err.error_data?.details ? `: ${String(err.error_data.details)}` : '')).slice(0, 300)
+            : null,
         })
       }
     }

@@ -12,6 +12,8 @@ interface Body {
   acao?: 'gerar' | 'enviar' | 'reenviar'
   /** frase natural do agente (legenda do documento no WhatsApp) */
   texto?: string
+  /** Lote 3: botão "Regerar PDF" (gera de novo mesmo com o mesmo hash) */
+  forcar?: boolean
 }
 
 // Renderiza o HTML em PDF no Gotenberg (Chromium), instalado no Coolify junto do n8n. Credenciais só nos segredos da função.
@@ -136,7 +138,7 @@ Deno.serve(async (req) => {
   // PDF: reaproveita quando nada mudou (mesmo hash do documento público)
   let reutilizado = false
   let path = row.pdf_path as string | null
-  if (!(path && row.pdf_hash === doc.hash)) {
+  if (input.forcar || !(path && row.pdf_hash === doc.hash)) {
     let pdf: Uint8Array
     try {
       pdf = await renderizar(orcamentoHtml(doc))

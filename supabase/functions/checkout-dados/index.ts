@@ -2,7 +2,7 @@
 // muda a arte, adiciona ou remove sugestões e informa o status do pagamento. Público (o token é o comprovante),
 // sem nenhum dado interno na resposta. Logs sem dados pessoais.
 import { corsHeaders, json, serviceClient } from '../_shared/http.ts'
-import { documentoValido, emailValido, TOKEN_CHECKOUT } from '../_shared/checkout.ts'
+import { documentoValido, emailValido, mensagemRecusa, TOKEN_CHECKOUT } from '../_shared/checkout.ts'
 import { mpConfig } from '../_shared/mpconfig.ts'
 import { API } from '../_shared/mp.ts'
 
@@ -98,8 +98,17 @@ Deno.serve(async (req) => {
       if (!Number.isInteger(versao) || versao < 1) return json({ ok: false, erro: 'versao_invalida' }, 400)
       return rpc('checkout_aprovar_arte', { p_token: token, p_versao: versao })
     }
-    case 'status':
-      return rpc('checkout_status', { p_token: token })
+    case 'status': {
+      // Lote 3: além de "pago", devolve a recusa do cartão já traduzida (ex.: análise manual que terminou recusada),
+      // para a tela trocar o "estamos analisando" pelo aviso vermelho com o motivo.
+      const { data, error } = await db.rpc('checkout_status', { p_token: token })
+      if (error) return json({ ok: false, erro: 'indisponivel' }, 503)
+      const r = (data ?? {}) as Record<string, any>
+      if (r.ok === false) return json(r, 404)
+      const cartao = String(r.metodo ?? '').startsWith('cartao')
+      const recusado = !r.pago && cartao && r.pagamento_status === 'recusado'
+      return json({ ok: true, pago: !!r.pago, recusado, em_analise: !r.pago && cartao && ['pendente', 'em_analise', 'in_process'].includes(String(r.pagamento_status)), mensagem_recusa: recusado ? mensagemRecusa(r.detalhe) : null })
+    }
     case 'salvar': {
       if (String(b.nome ?? '').trim().length < 3) return json({ ok: false, erro: 'nome_invalido', mensagem: 'Informe seu nome completo.' }, 400)
       if (!emailValido(b.email)) return json({ ok: false, erro: 'email_invalido', mensagem: 'Confira o e-mail.' }, 400)

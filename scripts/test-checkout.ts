@@ -1,7 +1,7 @@
 // Testes locais do checkout próprio (Node >= 22): npm run test:checkout
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { corpoPagamento, desfechoCartao, documentoValido, emailTecnico, emailValido, lerEntrada, mensagemRecusa, pagouComJuros, resolverPagador, TOKEN_CHECKOUT, urlCheckout } from '../supabase/functions/_shared/checkout.ts'
+import { corpoPagamento, desfechoCartao, documentoValido, emailTecnico, emailValido, lerEntrada, mensagemRecusa, pagouComJuros, resolverPagador, telefoneMp, TOKEN_CHECKOUT, urlCheckout } from '../supabase/functions/_shared/checkout.ts'
 
 // URL e token
 assert.equal(urlCheckout('a'.repeat(32)), 'https://suagraficabh.com.br/pagar/' + 'a'.repeat(32))
@@ -81,6 +81,18 @@ assert.equal(rec.status, 'rejected')
 assert.match(rec.mensagem, /Saldo ou limite insuficiente/)
 assert.match(mensagemRecusa('qualquer_coisa'), /não foi aprovado/)
 assert.match(mensagemRecusa('cc_rejected_bad_filled_security_code'), /código de segurança/)
+
+// Lote 3: telefone do WhatsApp vai ao antifraude; recusas novas traduzidas
+assert.deepEqual(telefoneMp('5531992829980'), { area_code: '31', number: '992829980' })
+assert.deepEqual(telefoneMp('553132232356'), { area_code: '31', number: '32232356' })
+assert.equal(telefoneMp('123'), null)
+assert.equal(telefoneMp(null), null)
+const cardTel = corpoPagamento({ ...base, pagador: { ...base.pagador, documento: '58.481.181/0001-03', telefone: '5531992829980' }, entrada: { ok: true, tipo: 'cartao', cardToken: 'tok12345', metodo: 'master', issuer: '24', parcelas: 1 } }) as Record<string, any>
+assert.deepEqual(cardTel.additional_info.payer.phone, { area_code: '31', number: '992829980' })
+assert.equal(card.additional_info.payer.phone, undefined, 'sem telefone, sem phone')
+assert.match(mensagemRecusa('cc_rejected_high_risk'), /Pix/)
+assert.match(mensagemRecusa('cc_rejected_card_type_not_allowed'), /cartão de crédito/)
+assert.match(mensagemRecusa('cc_rejected_3ds_challenge'), /confirmação extra/)
 
 // Juros: total pago maior que o valor do pedido vira alerta
 assert.equal(pagouComJuros({ transaction_amount: 100, transaction_details: { total_paid_amount: 100 } }), null)

@@ -1,25 +1,33 @@
 # Progresso do agente de IA
 
-## Próximo: Lote 3 (aguardando o ok do dono), com 2 itens prioritários no topo
-**A) Checkout /pagar: recusa de cartão no Mercado Pago** (casos de 11/12, R$ 111,99, 3 tentativas entre 12:23 e 12:46 com `pending_review_manual` que viraram `cc_rejected_high_risk`, e de 30/11, R$ 116,80).
-- Auditar `ecommerce/components/pagar` e `supabase/functions/checkout-mp-processar` contra o checklist oficial de aprovação do Checkout Transparente:
-  - header `X-meli-session-id` (Device ID do `security.js` do MP);
-  - payer completo (first_name, last_name, email, identification CPF/CNPJ, phone);
-  - `additional_info.items` e `statement_descriptor`;
-  - `X-Idempotency-Key` nova a cada tentativa (nunca reaproveitar a de uma recusada);
-  - reset limpo do formulário e do token do cartão para a nova tentativa.
-- Feedback visual de recusa no `/pagar`:
-  - em `pending_review_manual`/`in_process`, polling (ou realtime) do status por pelo menos 60 s;
-  - ao virar recusado pelo webhook, aviso vermelho "Pagamento não aprovado" com cada `status_detail` traduzido para português simples;
-  - botões "Tentar outro cartão" e "Pagar agora no Pix (aprovação na hora)".
+## Próximo: Lote 4 (aguardando o ok do dono)
+Aquecimento de 2 min (`AQUECE_2M`), bom dia das 9h (`BOM_DIA_9H`) e reativação de pagamentos em aguardo com 3% (regras WABA do plano: janela aberta texto livre; fechada só template de utilidade sem desconto; 3% só com janela aberta ou `opted_in`).
 
-**B) Erro 131053 (Media upload error) ao enviar foto e áudio pelo CRM** (IMG_2522.png de 429 KB em 11/12, IMG_2450/2451.png em 08/12, áudios .m4a em novembro).
-- Auditar o upload no front do CRM e em `whatsapp-send`: URL assinada x upload `/media`, Content-Type e `error_data.details` da Meta.
-- No front, normalizar toda imagem antes do envio: canvas para JPEG sRGB 8-bit com qualidade ~0,88, redimensionada bem abaixo de 5 MB. Isso cobre PNG Display P3, 16-bit, HEIC do iOS e fotos pesadas.
-- Gravar áudio em `audio/ogg` (opus) ou `audio/mpeg`.
-- Mostrar erro claro com botão "Reenviar" no chat.
+## 11/12/2026: Lote 3 da auditoria (checkout, mídia, busca do catálogo, templates, entrega/data única, PDF, Kanban)
+Branch `claude/lote3-179701862213405`. Itens prioritários e escopo operacional.
 
-Depois de A e B, o restante do Lote 3 do plano: templates centralizados (`aviso_operacional_pedido` nunca aprovado), aviso de pronto com opções, fonte única de entrega e data (sem "a confirmar" quando há `data_prevista`), Regerar PDF, cancelados e arquivados, pedido rápido, Kanban no celular e os `erro_workflow`. A tela de Campanhas também passa a listar `anuncios_orfaos` (hoje só o alerta ao dono).
+**C) Caso Luana Raia (31992829980): busca e trava de especificação**
+- Causa: o Photobook Capa Dura 20x25 existe no catálogo (PB251 a PB254, 12/24/36/48 páginas), mas a descrição não traz "photobook"; a busca caía em CAPAS e "moldura". Migrations 053 a 055: `catalogo.nome_comercial` e `tamanho_comercial` (sincronizados por `private.l3_catalogo_nome_sincronizar`, cron `catalogo-nome-comercial`), sinônimo `fotolivro`, preferência por categoria que contém todas as palavras, `case` só quando pedido, tokens sem medida.
+- Trava de saída (wrapper de `agente_saida_segura`): `promessa:oferta_consulta` ("posso confirmar com a produção", "vou conferir com a equipe") e `especificacao:nao_verificada` (medida, páginas ou acabamento que não veio de ferramenta nem do cliente). Validada contra 1.714 mensagens reais de 14 dias: 6 acertos (3 de especificação, 3 de oferta) e 0 falso positivo. Limite: medidas da série A e 91x51/90x50 estão na lista branca. WF2 ganhou o nó "Regras Lote 3 (dez26)" e a repetição também cobre os dois motivos novos.
+- Regressão: 65 buscas reais antes/depois, nenhuma perdeu opção.
+
+**A) Checkout /pagar (recusa de cartão)**: já cumpria `X-meli-session-id`, payer completo, `additional_info.items`, `statement_descriptor` e chave de idempotência por token de cartão. Faltavam telefone do pagador (`telefoneMp`), polling de `recusado` durante a análise, remontagem limpa do formulário a cada tentativa e a tela `RecusaCartao` (vermelha, motivo traduzido, "Tentar outro cartão" e "Pagar agora no Pix"). `checkout-dados` devolve `mensagem_recusa`. 3DS não está implementado (opção futura para reduzir `cc_rejected_high_risk`).
+
+**B) Erro 131053**: `src/lib/midia-normalizar.ts` converte PNG/JPEG/HEIC para JPEG sRGB 8 bits (lado maior 2048 px, alvo 1,5 MB) e áudio fora de MP3/OGG (.m4a) para MP3 antes do upload; `whatsapp-send` devolve o motivo real (`error_data.details`) e o webhook grava o `error_data.details` em `messages.error`; botão "Reenviar" na bolha que falhou (baixa o anexo, normaliza e envia de novo).
+
+**Templates**: `src/lib/templates-oficiais.ts` e `supabase/functions/_shared/templates.ts` (mesma lista, 22 aprovados). `aviso_operacional_pedido` (nunca aprovado) saiu dos 3 pontos: reabrir conversa e aviso livre = `atualizacao_pedido`; pronto retirada = `pedido_pronto_retirada`; pronto com entrega = `pedido_pronto`; confirmação de pagamento = `pedido_pago_confirmacao_v2`. Contrato em `scripts/test-contratos.ts` bloqueia nome fora da lista; a tela Templates avisa template usado e não aprovado.
+
+**Aviso de pronto com opções**: `textoPedidoPronto` oferece retirada na Praça Sete, entrega grátis no Centro, entrega BH/RMBH a cotar e Correios quando o frete não está pago; coerente com `delivery_method`; janela fechada manda o template e copia o texto completo.
+
+**Fonte única de entrega e data (migration 056)**: `private.pedido_previsao` = coalesce(due_date, data_prevista do orçamento, `calcular_prazo`); `orcamento_documento` lê entrega e data do pedido; `pagamento_pos_reservar_msg` devolve o número SG do orçamento e a previsão real (fim do "a confirmar").
+
+**Regerar PDF**: `orcamentos.pdf_entradas_hash` + `orcamento_pdf_situacao` (selo "PDF desatualizado") e botão "Regerar PDF" (`orcamento-pdf` com `forcar`).
+
+**Kanban/CRM**: "Ver cancelados/arquivados" (lista em modo leitura e drawer sem edição), "Novo pedido" abre o pedido rápido (completo como opção), Kanban em 390 px com cards acima da dobra (primeiro card em y=430) e resumo recolhido; Campanhas lista `anuncios_orfaos`.
+
+**erro_workflow (6 + 1)**: causa = DNS/conexão abortada momentânea entre o n8n e o Supabase (WF5 x2, WF8, WF6, WF9) nós sem repetição; agora `retryOnFail` 3x/4 s nesses nós (publicados e exportados em `n8n/`). O erro de 11/12 20:31 foi a execução 313189 do WF1 "did not finish, possible out-of-memory" (11 s, evento único); o vigia de 150 s reprocessa a rodada. Vale acompanhar a memória do n8n se repetir.
+
+- **Migrations:** `20261231000053` a `20261231000056`. Testes: `supabase/tests/lote3_busca_trava_especificacao.sql` e `lote3_fonte_unica_entrega.sql` (rollback), bloco Lote 3 em `scripts/test-contratos.ts`, `npm run gate` verde.
 
 ## 11/12/2026: Lote 2 da auditoria (Laura que responde, cobra o preço certo e mostra o produto certo)
 

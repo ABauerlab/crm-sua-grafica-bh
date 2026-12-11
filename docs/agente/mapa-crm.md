@@ -693,3 +693,9 @@ Tabela `retornos_agendados`; regra `RETORNO` em `followup_regras` (família cad�
   - WF1: "Ainda pode responder?" manda `p_texto`.
 - Conhecimento: `substituicoes-ageis-prazo`, `nota-fiscal-antes-depois-pagamento`.
 - Front: Catálogo > Fotos mostra "SKU sem foto própria".
+
+## 11/12/2026: Lote 3 da auditoria (mapa)
+- **Banco:** `catalogo.nome_comercial`/`tamanho_comercial`; `private.l3_trava_especificacao`; `private.pedido_previsao`; `orcamentos.pdf_entradas_hash`; `public.orcamento_pdf_situacao`; `orcamento_documento` e `pagamento_pos_reservar_msg` embrulhados (`*_pre_l3`).
+- **Front:** `src/lib/templates-oficiais.ts`, `src/lib/midia-normalizar.ts`, `src/lib/aviso-operacional.ts`, `ecommerce/components/pagar/RecusaCartao.tsx`, `useOrdersEncerrados`, aba Orçamentos (Regerar PDF), Campanhas (anúncios órfãos).
+- **Functions:** `_shared/templates.ts`, `_shared/checkout.ts`, `checkout-dados`, `checkout-mp-processar`, `whatsapp-send`, `whatsapp-webhook` (parse), `orcamento-pdf`, `cliente-pago-avisar`.
+- **n8n:** WF2 (Regras Lote 3), WF5/WF6/WF8/WF9 com retry.

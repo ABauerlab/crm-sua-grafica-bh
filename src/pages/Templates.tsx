@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTemplates } from '@/hooks/queries'
 import { invokeFunction } from '@/lib/api'
+import { templatesForaDoCache } from '@/lib/templates-oficiais'
 import { cn } from '@/lib/utils'
 
 const STATUS: Record<string, { label: string; className: string }> = {
@@ -24,6 +25,9 @@ export default function Templates() {
     mutationFn: () => invokeFunction<{ count: number }>('whatsapp-sync-templates'),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['templates'] }),
   })
+
+  // Lote 3: template usado pelo CRM que não está aprovado no cache (o envio com a janela fechada falharia)
+  const foraDoCache = data ? templatesForaDoCache(data.map((t) => ({ name: t.name, status: t.status ?? '' }))) : []
 
   const lastSync = data?.reduce<string | null>((acc, t) => (!acc || t.synced_at > acc ? t.synced_at : acc), null)
 
@@ -47,6 +51,11 @@ export default function Templates() {
           Dica: crie os templates de marketing na Meta com um botão de resposta rápida &quot;Parar promoções&quot;. Quando o cliente toca nele, o sistema
           registra o descadastro e confirma automaticamente.
         </p>
+        {foraDoCache.length > 0 && (
+          <p role="alert" data-templates-fora className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            O CRM usa {foraDoCache.length === 1 ? 'um template que não está aprovado' : `${foraDoCache.length} templates que não estão aprovados`} na Meta: {foraDoCache.join(', ')}. Com a janela de 24 h fechada esses avisos não saem. Sincronize ou aprove o template na Meta.
+          </p>
+        )}
         {sync.isError && <p role="alert" className="mb-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">{sync.error.message}</p>}
         {sync.isSuccess && <p className="mb-3 rounded-md bg-accent p-3 text-sm text-accent-foreground">{sync.data.count} template(s) sincronizado(s).</p>}
         {isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}

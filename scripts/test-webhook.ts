@@ -47,6 +47,12 @@ assert.equal(messages[2].mediaId, 'MEDIA123')
 assert.equal(statuses[0].status, 'failed')
 assert.match(statuses[0].error ?? '', /131047/)
 
+// Lote 3: o motivo real da Meta (error_data.details) fica no erro da mensagem
+{
+  const r = extractEvents({ entry: [{ changes: [{ value: { statuses: [{ id: 'wamid.X', status: 'failed', errors: [{ code: 131053, title: 'Media upload error', error_data: { details: 'Unsupported image color profile' } }] }] } }] }] })
+  assert.equal(r.statuses[0].error, '131053 - Media upload error: Unsupported image color profile')
+}
+
 // Ordem de status
 assert.equal(shouldApplyStatus('read', 'delivered'), false)
 assert.equal(shouldApplyStatus('sent', 'delivered'), true)

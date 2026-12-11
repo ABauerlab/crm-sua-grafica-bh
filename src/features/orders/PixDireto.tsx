@@ -121,7 +121,7 @@ export function EnviarChavePix({ order, open, onOpenChange }: { order: PixPedido
           <Textarea aria-label="Mensagem do Pix" rows={9} value={texto} onChange={(e) => setTexto(e.target.value)} />
           {!m.janela_aberta && (
             <p role="alert" className="rounded-md border border-brand-yellow bg-brand-yellow/15 p-2 text-xs">
-              A janela de 24 h está fechada: o WhatsApp não aceita mensagem livre agora. Reabra a conversa pelo template "aviso_operacional_pedido" (no chat: "Enviar aviso e reabrir a conversa") e envie a chave quando o cliente responder.
+              A janela de 24 h está fechada: o WhatsApp não aceita mensagem livre agora. Reabra a conversa pelo template aprovado "atualizacao_pedido" (no chat: "Enviar aviso e reabrir a conversa") e envie a chave quando o cliente responder.
             </p>
           )}
           {!order.conversation_id && <p role="alert" className="text-xs text-brand-red">Este pedido não tem conversa no WhatsApp.</p>}
