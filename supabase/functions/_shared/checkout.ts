@@ -62,7 +62,14 @@ export function lerEntrada(form: FormBrick | null | undefined, maxParcelas: numb
   return { ok: true, tipo: 'cartao', cardToken, metodo, issuer, parcelas }
 }
 
-export interface Pagador { email: string; nome: string; documento: string | null }
+export interface Pagador { email: string; nome: string; documento: string | null; telefone?: string | null }
+
+/** Lote 3: telefone do WhatsApp (55 + DDD + número) no formato do antifraude do Mercado Pago. */
+export function telefoneMp(waId: string | null | undefined): { area_code: string; number: string } | null {
+  const d = String(waId ?? '').replace(/\D/g, '')
+  const m = /^55(\d{2})(\d{8,9})$/.exec(d)
+  return m ? { area_code: m[1], number: m[2] } : null
+}
 
 /** Domínio do e-mail técnico usado no Pix quando o cliente ainda não informou o e-mail (Lote 10, aprovado pelo dono em 02/12). */
 export const DOMINIO_EMAIL_TECNICO = 'suagraficabh.com.br'
@@ -131,7 +138,7 @@ export function corpoPagamento(d: DadosCobranca): Record<string, unknown> {
     payer: { email: pag.email, first_name: pag.first_name, last_name: pag.last_name, ...(pag.identification ? { identification: pag.identification } : {}) },
     additional_info: {
       items: buildItems(d.itens, d.valorCents).map((i) => ({ id: i.id, title: i.title, description: i.description, category_id: i.category_id, quantity: i.quantity, unit_price: i.unit_price })),
-      payer: { first_name: pag.first_name, last_name: pag.last_name },
+      payer: { first_name: pag.first_name, last_name: pag.last_name, ...(telefoneMp(d.pagador.telefone) ? { phone: telefoneMp(d.pagador.telefone) } : {}) },
     },
   }
   if (d.entrada.tipo === 'pix') {
@@ -161,6 +168,11 @@ export function mensagemRecusa(statusDetail: string | null | undefined): string 
     case 'cc_rejected_duplicated_payment': return 'Já recebemos uma tentativa igual a esta. Confira se não houve cobrança ou use outro cartão.'
     case 'cc_rejected_max_attempts': return 'Muitas tentativas com este cartão. Use outro cartão ou pague no Pix.'
     case 'cc_rejected_invalid_installments': return 'Este cartão não aceita esse parcelamento. Tente à vista ou outro cartão.'
+    case 'cc_rejected_card_type_not_allowed': return 'Este tipo de cartão não é aceito aqui (use um cartão de crédito). Tente outro cartão ou pague no Pix.'
+    case 'cc_rejected_blacklist': return 'Este cartão não pode ser usado nesta compra. Use outro cartão ou pague no Pix.'
+    case 'cc_rejected_3ds_challenge':
+    case 'cc_rejected_3ds_mandatory': return 'O banco pediu uma confirmação extra que não foi concluída. Tente de novo, use outro cartão ou pague no Pix.'
+    case 'cc_amount_rate_limit_exceeded': return 'Este cartão chegou ao limite de compras por agora. Use outro cartão ou pague no Pix.'
     default: return 'O cartão não foi aprovado. Libere a compra no app do banco e tente de novo, use outro cartão ou pague no Pix, que aprova na hora.'
   }
 }
