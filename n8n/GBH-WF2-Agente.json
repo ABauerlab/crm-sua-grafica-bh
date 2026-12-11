@@ -1444,7 +1444,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "await new Promise((resolve) => setTimeout(resolve, 3500));\n// Lote 2: parte do prompt já com todas as regras (até o Lote 2), não só do Montar prompt\nconst j = $('Regras Lote 2 (dez26)').first().json;\nlet orient = '';\ntry { const t = $(\"Trava de saída (estilo, vazamento, valor)\").first().json || {}; if (t.orientacao) orient = '\\n\\nORIENTAÇÃO DA TRAVA (siga sem dizer ao cliente que houve bloqueio): ' + String(t.orientacao); } catch (e) { orient = ''; }\nconst aviso = '\\n\\nATENÇÃO (repetição): a sua resposta anterior não pôde ser enviada porque veio vazia, citou um valor que nenhuma ferramenta confirmou nesta rodada, prometeu desconto, brinde ou benefício que só a ferramenta pode dar, disse \"a confirmar\" ou \"vou ver com a produção/dono\" sem chamar o dono, citou prazo de um produto que não está mais no pedido, somou itens avulsos de um kit, ou repetiu uma pergunta que o cliente já respondeu (veja a ficha do que o cliente já respondeu). Chame buscar_produto ou montar_orcamento agora e escreva SOMENTE os valores e prazos que elas devolverem, sem somar, arredondar nem usar valor de memória, e sem prometer desconto ou brinde. Use a quantidade e as respostas que o cliente já deu e vá direto para o que falta: valor, opção ou orçamento. Se não der para confirmar um valor, mostre o que já foi confirmado e faça a próxima pergunta de avanço, sem citar valor. NÃO refaça orçamento, PDF nem link que já foram enviados nesta rodada: se o sistema devolver ja_enviado_na_rodada, só confirme o que foi enviado em uma frase.';\nreturn [{ json: { ...j, system: String(j.system || '') + aviso + orient } }];"
+        "jsCode": "await new Promise((resolve) => setTimeout(resolve, 3500));\n// Lote 2: parte do prompt já com todas as regras (até o Lote 2), não só do Montar prompt\nconst j = $('Regras Lote 2 (dez26)').first().json;\nlet orient = '';\ntry { const t = $(\"Trava de saída (estilo, vazamento, valor)\").first().json || {}; if (t.orientacao) orient = '\\n\\nORIENTAÇÃO DA TRAVA (siga sem dizer ao cliente que houve bloqueio): ' + String(t.orientacao); } catch (e) { orient = ''; }\nconst aviso = '\\n\\nATENÇÃO (repetição): a sua resposta anterior não pôde ser enviada porque veio vazia, citou um valor que nenhuma ferramenta confirmou nesta rodada, prometeu desconto, brinde ou benefício que só a ferramenta pode dar, disse \"a confirmar\" ou \"vou ver com a produção/dono\" sem chamar o dono, citou prazo de um produto que não está mais no pedido, somou itens avulsos de um kit, citou medida ou número de páginas que nenhuma ferramenta trouxe, ofereceu \"posso confirmar com a produção\" ou \"ver a possibilidade\", ou repetiu uma pergunta que o cliente já respondeu (veja a ficha do que o cliente já respondeu). Chame buscar_produto ou montar_orcamento agora e escreva SOMENTE os valores e prazos que elas devolverem, sem somar, arredondar nem usar valor de memória, e sem prometer desconto ou brinde. Use a quantidade e as respostas que o cliente já deu e vá direto para o que falta: valor, opção ou orçamento. Se não der para confirmar um valor, mostre o que já foi confirmado e faça a próxima pergunta de avanço, sem citar valor. NÃO refaça orçamento, PDF nem link que já foram enviados nesta rodada: se o sistema devolver ja_enviado_na_rodada, só confirme o que foi enviado em uma frase.';\nreturn [{ json: { ...j, system: String(j.system || '') + aviso + orient } }];"
       }
     },
     {
@@ -1512,7 +1512,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ (() => { const t = $(\"Trava de saída (estilo, vazamento, valor)\").first().json || {}; const m = (Array.isArray(t.motivos) ? t.motivos : []).map((x) => String(x)); if ($runIndex >= 1) return false; const leve = t.soft_only === true && m.some((x) => (x === 'preco_nao_verificado' || x.startsWith('promessa:')) && x !== 'promessa:pergunta_apos_encerramento'); const l2 = m.some((x) => x === 'promessa:a_confirmar' || x === 'prazo:sku_fora_do_pedido' || x === 'preco:soma_avulsa_do_kit'); return leve || l2; })() }}",
+              "leftValue": "={{ (() => { const t = $(\"Trava de saída (estilo, vazamento, valor)\").first().json || {}; const m = (Array.isArray(t.motivos) ? t.motivos : []).map((x) => String(x)); if ($runIndex >= 1) return false; const leve = t.soft_only === true && m.some((x) => (x === 'preco_nao_verificado' || x.startsWith('promessa:')) && x !== 'promessa:pergunta_apos_encerramento'); const l2 = m.some((x) => x === 'promessa:a_confirmar' || x === 'prazo:sku_fora_do_pedido' || x === 'preco:soma_avulsa_do_kit' || x === 'promessa:oferta_consulta' || x === 'especificacao:nao_verificada'); return leve || l2; })() }}",
               "operator": {
                 "operation": "true",
                 "singleValue": true,
@@ -2047,6 +2047,21 @@
       "position": [
         730,
         560
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Lote 3 (11/12/2026, caso Luana/photobook): a Laura só oferece medida, páginas e acabamento que vieram de ferramenta\n// nesta conversa e nunca oferece \"posso confirmar com a produção\". As travas promessa:oferta_consulta e\n// especificacao:nao_verificada ficam no banco (agente_saida_segura).\nconst it = $input.first().json || {};\nlet s = String(it.system || '');\nconst troca = (a, b) => { if (s.indexOf(a) >= 0) s = s.split(a).join(b); };\n// Lote Extra 1, item 1: sem \"vou confirmar com a produção se conseguimos fazer sob medida\" de cara\ntroca('Sem nenhuma opção: chame consultar_opcoes_fornecedor; se não houver, diga \"Vou confirmar com a produção se conseguimos fazer sob medida e já te retorno\" e chame chamar_dono (alta).',\n  'Sem nenhuma opção: busque de novo com buscar_produto pelo nome comercial, pela medida e pelo número de páginas (ex.: \"photobook capa dura 20x25\") e chame consultar_opcoes_fornecedor; ofereça a alternativa real mais próxima. Só chame chamar_dono (alta) se o cliente recusar as opções reais.');\n// Lote 4, itens 4 e 5: medida que não aparece = alternativa real, sem prometer confirmar\ntroca('4) Se a ferramenta devolver status a_confirmar ou falhar: responda de forma natural que vai confirmar com a produção e já retorna.',\n  '4) Se a ferramenta devolver status a_confirmar ou falhar: ofereça a opção real mais próxima que buscar_produto trouxe; se o cliente insistir nesse acabamento, diga que vai confirmar com a produção e chame chamar_dono na mesma rodada.');\ntroca('ofereça a medida mais próxima que existe e diga que confirma a medida exata com a produção.',\n  'ofereça a medida mais próxima que existe, com preço e prazo da ferramenta, sem prometer confirmar a medida exata.');\ns += `\n\nREGRAS DO LOTE 3 (11/12/2026, valem mais que qualquer regra anterior sobre medida, páginas, acabamento e consulta à produção):\n- Só cite medida, número de páginas, formato ou acabamento que veio de buscar_produto, montar_orcamento ou consultar_opcoes_fornecedor NESTA conversa, ou que o próprio cliente disse. Nunca sugira de memória (ex.: \"temos 15x21 ou 20x20\", \"12 ou 24 páginas\") nem dê exemplos de medida.\n- Antes de dizer que não tem uma medida, número de páginas ou acabamento, chame buscar_produto com o nome que o cliente usou + a medida + as páginas (ex.: \"photobook capa dura 20x25\", \"livreto a5 16 paginas\"). O catálogo tem nomes comerciais (photobook, fotolivro, capa dura, slim, páginas): use-os na busca.\n- Nunca ofereça \"posso confirmar com a produção\", \"vou conferir com a equipe\", \"quer que eu veja a possibilidade\" ou variações. Se o item exato realmente não existe, apresente direto a alternativa real mais próxima (com preço e prazo da ferramenta) e pergunte se atende. Só chame chamar_dono se o cliente recusar todas as opções reais e insistir no sob medida.\n- Se a descrição da opção trouxer \"(tamanho final ...)\", essa é a medida do produto pronto: diga essa ao cliente, não a do arquivo.\n`;\nit.system = s;\nreturn [{ json: it }];\n"
+      },
+      "id": "a80d611d-3e11-41fa-a239-05b06b7768d0",
+      "name": "Regras Lote 3 (dez26)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        720
       ]
     }
   ],
@@ -2596,7 +2611,7 @@
       "main": [
         [
           {
-            "node": "Ficha do que o cliente já respondeu",
+            "node": "Regras Lote 3 (dez26)",
             "type": "main",
             "index": 0
           }
@@ -2608,6 +2623,17 @@
         [
           {
             "node": "Regra opções do fornecedor e manobras (Lote 4)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regras Lote 3 (dez26)": {
+      "main": [
+        [
+          {
+            "node": "Ficha do que o cliente já respondeu",
             "type": "main",
             "index": 0
           }
