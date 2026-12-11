@@ -3,7 +3,8 @@ import { linkWhatsApp } from '@/lib/site'
 
 type Tipo = 'expirado' | 'cancelado' | 'invalido' | 'erro'
 const TEXTOS: Record<Tipo, { titulo: string; texto: string; msg: string }> = {
-  expirado: { titulo: 'Este link de pagamento venceu', texto: 'Por segurança, o link tem prazo. Peça um novo no WhatsApp que a gente reabre o seu pedido na hora, com os mesmos valores.', msg: 'Olá! O link de pagamento do meu pedido venceu. Pode gerar um novo?' },
+  // Lote 1 (11/12/2026): o link é renovado sozinho ao abrir; esta tela só aparece quando o orçamento precisa ser refeito.
+  expirado: { titulo: 'Seu orçamento precisa de uma atualização', texto: 'O valor deste pedido precisa ser conferido antes do pagamento. Fale com a gente no WhatsApp que atualizamos na hora.', msg: 'Olá! Abri o link de pagamento do meu pedido e pediu para atualizar o orçamento. Pode me ajudar?' },
   cancelado: { titulo: 'Este pedido foi cancelado', texto: 'Se foi um engano, fale com a gente no WhatsApp que resolvemos.', msg: 'Olá! Meu pedido aparece como cancelado no link de pagamento. Pode me ajudar?' },
   invalido: { titulo: 'Não encontramos este link', texto: 'Confira se o endereço está completo ou peça um novo link no WhatsApp.', msg: 'Olá! O link de pagamento que recebi não abre. Pode me enviar um novo?' },
   erro: { titulo: 'Não conseguimos carregar agora', texto: 'Pode ser a conexão ou uma instabilidade rápida. Tente de novo em instantes ou fale com a gente.', msg: 'Olá! Estou com dificuldade para abrir o link de pagamento. Pode me ajudar?' },

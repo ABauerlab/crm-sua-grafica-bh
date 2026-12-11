@@ -10,9 +10,11 @@ begin
   insert into public.order_items (order_id, code, fora_catalogo, description, qty, unit_cost, unit_price) values (oid, null, true, 'Item de teste', 2, 10, 50);
   if tok !~ '^[0-9a-f]{32}$' then raise exception 'FALHA: token gerado inválido %', tok; end if;
 
-  -- sem link ativo: expirado
+  -- sem link ativo: o link é renovado na hora (Lote 1, 11/12/2026) e o pedido abre
   r := public.checkout_carregar(tok);
-  if r ->> 'estado' <> 'expirado' then raise exception 'FALHA: sem link deveria estar expirado, veio %', r ->> 'estado'; end if;
+  if r ->> 'estado' <> 'aberto' then raise exception 'FALHA: sem link deveria abrir renovado, veio %', r ->> 'estado'; end if;
+  if (r ->> 'validade_ate') is null then raise exception 'FALHA: link renovado sem validade'; end if;
+  update public.pagamentos set link_ativo = false where order_id = oid and eh_link;
   r := public.checkout_carregar('zzzz');
   if (r ->> 'ok')::boolean then raise exception 'FALHA: token inválido aceito'; end if;
 
@@ -35,7 +37,8 @@ begin
   -- arte: criação soma, trocar para pronta tira
   select total into t0 from public.order_financials where order_id = oid;
   r := public.checkout_definir_arte(tok, 'criacao');
-  if not (r ->> 'ok')::boolean or (r ->> 'total')::numeric <= t0 then raise exception 'FALHA: arte criação %', r; end if;
+  -- em campanha de arte grátis (dezembro) o total não sobe; fora dela, sobe
+  if not (r ->> 'ok')::boolean or (r ->> 'total')::numeric < t0 then raise exception 'FALHA: arte criação %', r; end if;
   r := public.checkout_definir_arte(tok, 'conferencia');
   if (select count(*) from public.order_items where order_id = oid and checkout_extra) <> 1 then raise exception 'FALHA: deveria ter 1 linha de arte'; end if;
   r := public.checkout_definir_arte(tok, 'pronta');
@@ -44,11 +47,14 @@ begin
   r := public.checkout_definir_arte(tok, 'xx');
   if (r ->> 'ok')::boolean then raise exception 'FALHA: arte inválida aceita'; end if;
 
-  -- link vencido bloqueia mudanças
+  -- link vencido bloqueia mudanças até a tela renovar
   update public.pagamentos set expira_em = now() - interval '1 minute' where order_id = oid;
-  if public.checkout_carregar(tok) ->> 'estado' <> 'expirado' then raise exception 'FALHA: vencido'; end if;
   r := public.checkout_definir_arte(tok, 'criacao');
   if r ->> 'erro' <> 'link_expirado' then raise exception 'FALHA: arte em link vencido %', r; end if;
+  -- ao abrir a tela de novo, o link é renovado pelo mesmo valor (Lote 1)
+  if public.checkout_carregar(tok) ->> 'estado' <> 'aberto' then raise exception 'FALHA: link vencido deveria ser renovado'; end if;
+  r := public.checkout_definir_arte(tok, 'criacao');
+  if r ->> 'erro' = 'link_expirado' then raise exception 'FALHA: arte depois da renovação %', r; end if;
 
   -- pago
   update public.pagamentos set expira_em = now() + interval '1 day' where order_id = oid;

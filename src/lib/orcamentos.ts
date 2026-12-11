@@ -93,6 +93,10 @@ export const MOTIVO_PERDA: Record<MotivoPerda, string> = {
   outro: 'Outro',
 }
 
+/** Motivos que o atendente escolhe à mão (os mesmos que contato_marcar_perdido, pedido_registrar_perda e
+ *  orcamento_registrar_perda aceitam). sem_resposta_ciclo é só automático (fim da cadência de follow-up). */
+export const MOTIVOS_PERDA_MANUAIS: MotivoPerda[] = ['preco', 'prazo', 'sumiu', 'decidiu_depois', 'abandonou_checkout', 'outro']
+
 export const ORCAMENTO_STATUS: Record<OrcamentoStatus, { label: string; chip: string }> = {
   rascunho: { label: 'Rascunho', chip: 'bg-ink/10 text-ink' },
   enviado: { label: 'Enviado', chip: 'bg-brand-cyan/15 text-ink' },

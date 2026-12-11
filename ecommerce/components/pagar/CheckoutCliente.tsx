@@ -62,7 +62,7 @@ export function CheckoutCliente({ token }: { token: string }) {
   async function acao(corpo: Record<string, unknown>) {
     setOcupado(true); setAviso(null)
     const r = await chamar('dados', { token, ...corpo })
-    if (!r.dados.ok) setAviso(String(r.dados.mensagem ?? ({ link_expirado: 'Este link venceu.', muitas_tentativas: 'Muitas tentativas. Aguarde alguns minutos.', limite_de_itens: 'Você já adicionou o máximo de sugestões.', ja_no_pedido: 'Este item já está no seu pedido.', arte_incluida: 'A arte já está inclusa.', preco_combinado: 'Este pedido tem um valor combinado com você. Para mudar algo, fale com a gente no WhatsApp.' } as Record<string, string>)[String(r.dados.erro)] ?? 'Não foi possível atualizar o pedido.'))
+    if (!r.dados.ok) setAviso(String(r.dados.mensagem ?? ({ link_expirado: 'O link foi atualizado. Recarregue a página e tente de novo.', muitas_tentativas: 'Muitas tentativas. Aguarde alguns minutos.', limite_de_itens: 'Você já adicionou o máximo de sugestões.', ja_no_pedido: 'Este item já está no seu pedido.', arte_incluida: 'A arte já está inclusa.', preco_combinado: 'Este pedido tem um valor combinado com você. Para mudar algo, fale com a gente no WhatsApp.' } as Record<string, string>)[String(r.dados.erro)] ?? 'Não foi possível atualizar o pedido.'))
     await carregar(true)
     setOcupado(false)
   }

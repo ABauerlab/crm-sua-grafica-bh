@@ -6,7 +6,7 @@ import { Select } from '@/components/ui/select'
 import { Modal } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/components/ui/toast'
-import { MOTIVO_PERDA, type MotivoPerda } from '@/lib/orcamentos'
+import { MOTIVO_PERDA, MOTIVOS_PERDA_MANUAIS, type MotivoPerda } from '@/lib/orcamentos'
 import { supabase } from '@/lib/supabase'
 
 const ERROS: Record<string, string> = {
@@ -52,7 +52,7 @@ function Formulario({ contactId, onClose }: { contactId: string; onClose: () => 
         <Label htmlFor="perda-contato">Motivo (obrigatório)</Label>
         <Select id="perda-contato" value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoPerda | '')}>
           <option value="">Escolha o motivo</option>
-          {(Object.keys(MOTIVO_PERDA) as MotivoPerda[]).map((m) => <option key={m} value={m}>{MOTIVO_PERDA[m]}</option>)}
+          {MOTIVOS_PERDA_MANUAIS.map((m) => <option key={m} value={m}>{MOTIVO_PERDA[m]}</option>)}
         </Select>
       </div>
       <div className="space-y-1.5">

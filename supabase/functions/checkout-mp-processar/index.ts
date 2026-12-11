@@ -55,9 +55,6 @@ Deno.serve(async (req) => {
   if (o.payment_status === 'aprovado') return erro(409, 'Este pedido já foi pago.', { pago: true })
   if (o.cancelado_em || o.excluido_em) return erro(409, 'Este pedido foi cancelado. Fale com a gente no WhatsApp.')
 
-  const { data: link } = await db.from('pagamentos').select('expira_em').eq('order_id', o.id).eq('eh_link', true).eq('link_ativo', true).order('criado_em', { ascending: false }).limit(1).maybeSingle()
-  if (!link?.expira_em || new Date(link.expira_em).getTime() <= Date.now()) return erro(410, 'Este link de pagamento venceu. Peça um novo no WhatsApp.', { expirado: true })
-
   const cfg = mpConfig()
   if (!cfg.modo || !cfg.token) {
     console.error('checkout-mp-processar: Mercado Pago sem configuração', cfg.faltando.join(','))
@@ -65,6 +62,20 @@ Deno.serve(async (req) => {
     return erro(503, 'O pagamento está em manutenção. Fale com a gente no WhatsApp que resolvemos agora.')
   }
   if (cfg.modo === 'producao' && o.teste) return erro(422, 'Pedido de teste.')
+
+  // Lote 1 (11/12/2026): o link nunca vence para o cliente. Sem link ativo, o banco renova pelo mesmo valor
+  // (conferindo a trava de lucro); só recusa quando o valor atual não passa mais na trava.
+  const { data: garantia, error: gErr } = await db.rpc('checkout_link_garantir', { p_order: o.id, p_modo: cfg.modo })
+  const g = (garantia ?? {}) as Record<string, any>
+  if (gErr) return erro(500, 'Não foi possível preparar o pagamento. Tente de novo.')
+  if (!g.ok) {
+    if (g.motivo === 'trava_lucro') {
+      await alertar(db, o, `Checkout do pedido ${formatReference(o.number)} parado: o valor atual não passa na trava de lucro. Refaça o orçamento.`, `chk_trava:${o.id}`)
+      return erro(410, 'Este orçamento precisa ser atualizado. Fale com a gente no WhatsApp que já te mandamos certinho.', { expirado: true })
+    }
+    if (g.motivo === 'ja_pago') return erro(409, 'Este pedido já foi pago.', { pago: true })
+    return erro(422, 'Não foi possível preparar o pagamento deste pedido. Fale com a gente no WhatsApp.')
+  }
 
   // Dados do pagador: se vieram na tela, salva no CRM antes de cobrar; depois confere o que está no cadastro
   if (b.dados) {
