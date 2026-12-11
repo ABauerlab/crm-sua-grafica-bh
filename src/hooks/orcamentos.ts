@@ -100,12 +100,30 @@ export function usePreverOrcamento() {
   })
 }
 
-/** Só gera (ou reaproveita) o PDF e guarda no pedido, sem enviar nada ao cliente. */
+/** Só gera (ou reaproveita) o PDF e guarda no pedido, sem enviar nada ao cliente. `forcar` = botão "Regerar PDF" (Lote 3). */
 export function useGerarPdfOrcamento() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (orcamentoId: string) => invokeFunction<Reenvio>('orcamento-pdf', { orcamento_id: orcamentoId, acao: 'gerar' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['orcamentos'] }),
+    mutationFn: (arg: string | { id: string; forcar: boolean }) =>
+      invokeFunction<Reenvio>('orcamento-pdf', typeof arg === 'string' ? { orcamento_id: arg, acao: 'gerar' } : { orcamento_id: arg.id, acao: 'gerar', forcar: arg.forcar }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['orcamentos'] })
+      qc.invalidateQueries({ queryKey: ['orcamento_pdf_situacao'] })
+    },
+  })
+}
+
+/** Lote 3: selo "PDF desatualizado" (itens, valores, cliente, entrega ou data mudaram depois do PDF). */
+export function usePdfSituacao(ids: string[]) {
+  const chave = [...ids].sort()
+  return useQuery({
+    queryKey: ['orcamento_pdf_situacao', chave],
+    enabled: chave.length > 0,
+    queryFn: async (): Promise<Set<string>> => {
+      const { data, error } = await supabase.rpc('orcamento_pdf_situacao', { p_orcamentos: chave })
+      if (error) throw new Error(error.message)
+      return new Set(((data ?? []) as { orcamento_id: string; desatualizado: boolean }[]).filter((r) => r.desatualizado).map((r) => r.orcamento_id))
+    },
   })
 }
 

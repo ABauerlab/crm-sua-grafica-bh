@@ -27,7 +27,6 @@ import { PerdidosColumn } from '@/features/orders/PerdidosColumn'
 import { PerderPedido } from '@/features/orders/PerderPedido'
 import { AvisoCliente } from '@/features/orders/AvisoCliente'
 import { ReativarClientes } from '@/features/orders/ReativarClientes'
-import { textoPedidoPronto } from '@/lib/aviso-operacional'
 import { countStalled, desdeDoPeriodo, EMPTY_FILTERS, PRESET_VIEWS, temFiltroLocal, useEtapasOcultas, useFilteredOrders, usePreferenciaUsuario, useSavedViews, type OrderFilters } from '@/features/orders/useOrderFilters'
 import { PrimeiroItem, type NovoItem } from '@/features/orders/PrimeiroItem'
 import { PedidoRapidoCampos, rapidoValido, type PedidoRapidoInput } from '@/features/orders/PedidoRapido'
@@ -305,7 +304,7 @@ export default function Kanban() {
   return (
     <div className="flex h-full flex-col">
       <PerderPedido order={perda} onClose={() => setPerda(null)} />
-      <AvisoCliente order={aviso} titulo="Avisar o cliente que o pedido está pronto?" textoInicial={textoPedidoPronto(aviso?.delivery_method ?? null)} onClose={() => setAviso(null)} />
+      <AvisoCliente order={aviso} titulo="Avisar o cliente que o pedido está pronto?" onClose={() => setAviso(null)} />
       <header className="space-y-3 border-b px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-black">Pedidos</h1>

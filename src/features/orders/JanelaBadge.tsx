@@ -16,7 +16,7 @@ export function janelaDoPedido(conversation: Conversa, now = Date.now()) {
       titulo: `Janela ${w.kind === '72h' ? 'de anúncio (72 h)' : 'de 24 h'} aberta: texto livre por mais ${w.remaining}.`,
     }
   }
-  return { estado: 'fechada' as const, texto: 'Janela fechada', titulo: 'Janela de 24 h fechada: só sai template aprovado (ex.: aviso_operacional_pedido).' }
+  return { estado: 'fechada' as const, texto: 'Janela fechada', titulo: 'Janela de 24 h fechada: só sai template aprovado (ex.: atualizacao_pedido).' }
 }
 
 /** Badge da janela de 24 h (72 h quando veio de anúncio). Atualiza a cada minuto. */
