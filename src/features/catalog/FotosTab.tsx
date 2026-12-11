@@ -200,9 +200,9 @@ function CoberturaPainel() {
       {progresso && <div className="text-muted-foreground">{progresso} (mantenha esta aba aberta; pode levar vários minutos)</div>}
       {faltando.length > 0 && (
         <details>
-          <summary className="cursor-pointer">{faltando.length} grupo(s) com SKUs sem imagem</summary>
+          <summary className="cursor-pointer">{faltando.length} grupo(s) com SKU sem foto própria (a Laura não manda foto do grupo no lugar: avisa que a equipe separa o exemplo certo)</summary>
           <ul className="mt-1 space-y-0.5">
-            {faltando.map((g) => <li key={g.grupo_produto}>{g.grupo_produto}: {g.skus_com_imagem}/{g.skus} ({g.pct_com_imagem}%)</li>)}
+            {faltando.map((g) => <li key={g.grupo_produto}>{g.grupo_produto}: {g.skus - g.skus_com_imagem} SKU(s) sem foto própria ({g.skus_com_imagem}/{g.skus}, {g.pct_com_imagem}%)</li>)}
           </ul>
         </details>
       )}

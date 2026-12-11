@@ -1,5 +1,83 @@
 # Progresso do agente de IA
 
+## Próximo: Lote 3 (aguardando o ok do dono), com 2 itens prioritários no topo
+**A) Checkout /pagar: recusa de cartão no Mercado Pago** (casos de 11/12, R$ 111,99, 3 tentativas entre 12:23 e 12:46 com `pending_review_manual` que viraram `cc_rejected_high_risk`, e de 30/11, R$ 116,80).
+- Auditar `ecommerce/components/pagar` e `supabase/functions/checkout-mp-processar` contra o checklist oficial de aprovação do Checkout Transparente:
+  - header `X-meli-session-id` (Device ID do `security.js` do MP);
+  - payer completo (first_name, last_name, email, identification CPF/CNPJ, phone);
+  - `additional_info.items` e `statement_descriptor`;
+  - `X-Idempotency-Key` nova a cada tentativa (nunca reaproveitar a de uma recusada);
+  - reset limpo do formulário e do token do cartão para a nova tentativa.
+- Feedback visual de recusa no `/pagar`:
+  - em `pending_review_manual`/`in_process`, polling (ou realtime) do status por pelo menos 60 s;
+  - ao virar recusado pelo webhook, aviso vermelho "Pagamento não aprovado" com cada `status_detail` traduzido para português simples;
+  - botões "Tentar outro cartão" e "Pagar agora no Pix (aprovação na hora)".
+
+**B) Erro 131053 (Media upload error) ao enviar foto e áudio pelo CRM** (IMG_2522.png de 429 KB em 11/12, IMG_2450/2451.png em 08/12, áudios .m4a em novembro).
+- Auditar o upload no front do CRM e em `whatsapp-send`: URL assinada x upload `/media`, Content-Type e `error_data.details` da Meta.
+- No front, normalizar toda imagem antes do envio: canvas para JPEG sRGB 8-bit com qualidade ~0,88, redimensionada bem abaixo de 5 MB. Isso cobre PNG Display P3, 16-bit, HEIC do iOS e fotos pesadas.
+- Gravar áudio em `audio/ogg` (opus) ou `audio/mpeg`.
+- Mostrar erro claro com botão "Reenviar" no chat.
+
+Depois de A e B, o restante do Lote 3 do plano: templates centralizados (`aviso_operacional_pedido` nunca aprovado), aviso de pronto com opções, fonte única de entrega e data (sem "a confirmar" quando há `data_prevista`), Regerar PDF, cancelados e arquivados, pedido rápido, Kanban no celular e os `erro_workflow`. A tela de Campanhas também passa a listar `anuncios_orfaos` (hoje só o alerta ao dono).
+
+## 11/12/2026: Lote 2 da auditoria (Laura que responde, cobra o preço certo e mostra o produto certo)
+
+Migration `20261231000052_lote2_laura_reacao_kit_travas`, aplicada em produção. WF1 e WF2 foram publicados e exportados. `enviar_foto_produto` não mudou: já repassa `sem_foto`, e a regra nova está em `produto-fotos`.
+
+**Auditoria prévia do caso 31998275434** (feita antes de escrever a migration):
+- A Laura cotou uma tag (150 un, R$ 111,99, pronta 22/12). A cliente precisava antes do dia 19.
+- O dono trocou por cartão de visita, pronto quinta 17/12, e a cliente concordou.
+- A Laura descartou o `montar_orcamento` certo (R$ 92,99) como `valor_diferente_do_oferecido`, porque a âncora era a oferta antiga dela.
+- Ela também barrou "pronto na quinta" como `promessa:data` (data dita pelo dono).
+- No fim, mandou o PDF da tag antiga (R$ 111,99). O pedido foi pago com o SKU errado e prazo 22/12, e o dono corrigiu à mão.
+- Raízes: a âncora de valor nas ofertas velhas; a trava de data ignorava as datas do dono; a postura "a confirmar".
+
+**O que mudou:**
+- **Reação nunca substitui texto.**
+  - `agente_debounce`, `agente_pode_enviar_rodada` e `private.agente_rodada_reprocessar` só consideram tipos processáveis (`private.l2_tipo_processavel`).
+  - A retomada pega a última mensagem processável e aceita status `agrupada`.
+  - Os 8 casos antigos não foram reprocessados (decisão do dono).
+- **Rajada:** a sobrecarga `agente_pode_enviar_rodada(conv, msg, p_texto)` pula a bolha com pergunta quando chegou mensagem nova (`rajada_pergunta_pulada`). O WF1 manda `p_texto` e a próxima rodada responde tudo junto.
+- **Preço oficial do anúncio e do kit:**
+  - Anúncio órfão `120248170692360160` mapeado ao kit de crachá.
+  - `anuncios_orfaos(p_dias)` para a equipe e vigia `anuncio-orfao-vigiar` (a cada 3 h, alerta baixo `anuncio_orfao`).
+  - `buscar_produto` devolve `kit_promocional`/`orientacao_kit`.
+  - A trava aceita os preços dos kits promocionais ativos e das ofertas de anúncio, e barra a soma avulsa do kit (`preco:soma_avulsa_do_kit`).
+- **Valor oferecido:**
+  - `private.valor_oferecido_conferir` compara item a item.
+  - Só olha ofertas da Laura e deixa de valer quando, depois da oferta, há mensagem humana substantiva ou edição manual do pedido (`collected_data.dono_editou_pedido_em`, gatilho `l2_pedido_editado` em `order_items`/`orcamento_itens`, só com usuário logado).
+- **Orientação humana (adição B):**
+  - `agente_contexto.orientacao_humana` traz o que o dono ou a equipe combinou depois da última oferta, mais o `orcamento_vigente` e a regra.
+  - Mensagem curta de acompanhamento ("ok", "obg") não ativa a orientação.
+  - A trava `prazo:sku_fora_do_pedido` bloqueia prazo de produto que saiu do pedido. Datas ditas por humano passam.
+  - Conhecimento `substituicoes-ageis-prazo`.
+- **Anti "a confirmar" (adição A):** `promessa:a_confirmar` bloqueia "a confirmar / vou verificar com a produção / vou ver com o dono" sem `chamar_dono` na rodada. O WF2 repete uma vez com a `orientacao` da trava.
+- **soft_only:** a pergunta após encerramento sai como `texto_saneado` sem a pergunta, sem repetir a rodada. A frase neutra do bloqueio duro tem 4 variações curtas (`private.l2_frase_neutra`).
+- **Confirmação antes da arte:** `arte_sem_pagamento_abrir` exige concordância ou o envio de imagem/documento depois do PDF e do link (motivo `confirmar_pedido_primeiro`, log `arte_exige_concordancia`). O WF2 (nó "Regras Lote 2 (dez26)") troca o passo 3 do Fechamento Híbrido.
+- **Nota fiscal (adição C):** `agente_contexto.nota_fiscal` com a fase (`antes_do_pagamento` mostra o `/pagar`; `pos_pagamento` pede só o que falta). Conhecimento `nota-fiscal-antes-depois-pagamento`.
+- **Fotos por SKU:**
+  - Em `produto-fotos`, um pedido com SKU só leva a foto própria do SKU; sem ela, devolve `sem_foto` e não busca fotos do grupo.
+  - `produto-opcoes` só usa a foto própria e registra o grupo.
+  - Catálogo > Fotos mostra "SKU sem foto própria".
+- **Catálogo na despedida:**
+  - O gatilho `l2_catalogo_despedida` (desistência ampliada: "vou pensar", "vou analisar com meu sócio", "te retorno"...) põe a conversa em `catalogo_despedida_fila`, só quando: modo IA, preço citado em 72 h, sem pedido aprovado e sem catálogo enviado.
+  - O cron `catalogo-despedida` chama `catalogo-enviar?modo=fila`, e `catalogo_despedida_reservar` reconfere tudo antes de enviar.
+- **Lembrete humano:** `private.rec_produto` usa o nome do kit ou `itens_exibicao`. `followup_montar_rec` não deixa mais "você" solto no lugar do nome.
+
+**Validações:**
+- Varredura das 1.667 mensagens reais da Laura em 14 dias, antes de aplicar:
+  - `a_confirmar`: 12 acertos (5 com `chamar_dono`, liberados) e 0 falso positivo;
+  - `prazo_fora`: 0;
+  - `soma_kit`: 0;
+  - liberação de kit/anúncio: 54 de 91 `preco_nao_verificado` passariam, todos com valores oficiais (189,90, 159,90, 131,99, 181,42, 331,06);
+  - `soft_only`: 10 bloqueios virariam texto saneado com a resposta intacta;
+  - desistência: 5 casos novos genuínos e 0 falso positivo.
+- `supabase/tests/lote2_laura_reacao_kit_travas.sql`: 28 de 28 checagens, com rollback.
+- Contrato "Lote 2" em `scripts/test-contratos.ts`.
+- Advisors: nada novo exposto a anon. Só `anuncios_orfaos`, para authenticated e conferido por `is_staff`.
+- Nenhum cenário com Gemini rodado.
+
 ## 11/12/2026: Lote 1 da auditoria (link nunca vencido, orçamento sem SKU, Pix só no e-mail, sem pagamento na entrega)
 
 Migrations `20261231000050_lote1_link_pix_sem_sku` e `20261231000051_lote1_orcamento_pago_e_trava_piso`, aplicadas em produção.
@@ -12,7 +90,7 @@ Migrations `20261231000050_lote1_link_pix_sem_sku` e `20261231000051_lote1_orcam
 - **Trava de saída** (`private.saida_travas_pagamento`, via invólucro de `agente_saida_segura` sobre `private.agente_saida_segura_pre_l1`): `pagamento:pix_chave_errada`, `pagamento:na_entrega`, `frete:valor_inventado` (corrida/Uber/`\m99 ?(pop|t[aá]xi|moto|entrega)\M`, sem pegar centavos ,99) e `pagamento:confirmacao_sem_banco` (só bloqueia sem pagamento aprovado no banco nos últimos 30 dias). Varredura de 14 dias de mensagens reais: zero falso positivo em preço.
 - **Testes:** `supabase/tests/lote1_link_pix_sem_sku.sql` (31 checagens, rollback), `supabase/tests/checkout_proprio.sql` atualizado, contrato "Lote 1" em `scripts/test-contratos.ts`.
 - **Pós-deploy:** zero `/pagar` expirado em pedido aberto; zero rascunho de pedido pago ou perdido.
-- **Próximo:** Lote 2 (Laura: reação x texto, kit do anúncio, fotos por SKU, catálogo na despedida, confirmação antes da arte, adições A/B/C e auditoria do caso 31998275434). Aguardando o ok do dono.
+- **Próximo:** Lote 2 (concluído em 11/12/2026, acima).
 
 ## 06/12/2026: Retorno combinado (cliente que "fecha outro dia")
 Migration `20261231000044_retorno_agendado.sql` (aditiva, idempotente, `lock_timeout = '5s'`), aplicada em produção. Teste: `supabase/tests/retorno_agendado.sql` (rollback; rodado em produção com resultado "tudo ok"; o harness local `rodar-local.sh` não sobe por drift de migrations antigas). Nenhum workflow do n8n mudou.

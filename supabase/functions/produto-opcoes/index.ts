@@ -180,6 +180,7 @@ Deno.serve(async (req) => {
   let fotos = 0
   let bytes = 0
   const fotosUsadasNestaRodada = new Set<string>()
+  const gruposEnviados = new Set<string>()
 
   for (let i = 0; i < ops.length; i++) {
     const o = ops[i]
@@ -214,9 +215,11 @@ Deno.serve(async (req) => {
             }
             l = await ler()
           }
-          // Garante que NUNCA repete a mesma foto em opções diferentes da mesma rodada
-          const candidatoInedito = l.find((f) => !fotosUsadasNestaRodada.has(f.arquivo))
+          // Garante que NUNCA repete a mesma foto em opções diferentes da mesma rodada.
+          // Lote 2: só a foto PRÓPRIA do SKU da opção; sem ela a opção vai só em texto (nunca foto do grupo).
+          const candidatoInedito = l.find((f) => !f.aproximada && !fotosUsadasNestaRodada.has(f.arquivo))
           if (candidatoInedito) {
+            gruposEnviados.add(grupo)
             arquivo = candidatoInedito.arquivo
             bytes += candidatoInedito.bytes
             fotosUsadasNestaRodada.add(candidatoInedito.arquivo)
@@ -248,6 +251,6 @@ Deno.serve(async (req) => {
     }
   }
   if (!enviadas) return json({ error: 'Não foi possível enviar as opções agora. Descreva as opções por texto.' }, 502)
-  if (fotos) await db.rpc('foto_registrar_envio', { p_conversation: conv.id, p_contact: conv.contact_id, p_grupo: null, p_quantidade: fotos, p_bytes: bytes, p_via: 'cache', p_resultado: 'enviada' })
+  if (fotos) await db.rpc('foto_registrar_envio', { p_conversation: conv.id, p_contact: conv.contact_id, p_grupo: [...gruposEnviados][0] ?? null, p_quantidade: fotos, p_bytes: bytes, p_via: 'cache', p_resultado: 'enviada' })
   return json({ enviadas, ja_enviou_abertura: true, legenda_sugerida: '' })
 })

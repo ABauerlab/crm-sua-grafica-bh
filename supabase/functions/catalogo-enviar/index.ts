@@ -8,6 +8,7 @@ import { CATALOGO_ARQUIVO, CATALOGO_BUCKET, catalogoUrlPublica, enviarCatalogo, 
 // POST ?modo=publicar  (corpo = bytes do PDF, sem autenticação): grava o arquivo no bucket público `catalogo`
 //   SOMENTE se o SHA-256 dos bytes for o aprovado em app_settings.catalogo.sha256. Ninguém troca o catálogo
 //   por outro arquivo; trocar o catálogo exige migration nova com o hash novo.
+// POST ?modo=fila  (x-cron-secret ou service role): envia os catálogos de despedida agendados pelo banco (Lote 2).
 
 const LIMITE = 5 * 1024 * 1024
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -42,6 +43,27 @@ Deno.serve(async (req) => {
       return json({ error: 'Não foi possível gravar o catálogo.' }, 500)
     }
     return json({ ok: true, url: catalogoUrlPublica(), sha256: hash, bytes: bytes.byteLength })
+  }
+
+  if (modo === 'fila') {
+    // Lote 2 (11/12/2026): catálogo de despedida determinístico. O banco agenda quando o cliente encerra com
+    // "vou analisar", "vou pensar", "te retorno"... (catalogo_despedida_fila); o agendamento chama aqui a cada minuto.
+    const cronSecret = Deno.env.get('CRON_SECRET')
+    const sent = req.headers.get('x-cron-secret')
+    const fromCron = !!cronSecret && !!sent && sent.length === cronSecret.length && sent === cronSecret
+    if (!fromCron && !(await requireServiceRole(req))) return json({ error: 'Não autorizado.' }, 401)
+    const envF = requireEnv('WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID')
+    if (!envF) return json({ error: 'Integração com o WhatsApp não configurada no servidor.' }, 500)
+    const { data: pend, error: e1 } = await db.rpc('catalogo_despedida_pendentes', { p_limite: 10 })
+    if (e1) return json({ error: 'Não foi possível ler a fila do catálogo.' }, 500)
+    let enviados = 0
+    let pulados = 0
+    for (const f of (pend ?? []) as { id: string; conversation_id: string }[]) {
+      const r = await enviarCatalogo(db, envF, { conversationId: f.conversation_id, origem: 'laura', cenario: 'despedida', filaId: f.id })
+      if (r.ok) enviados++
+      else pulados++
+    }
+    return json({ ok: true, enviados, pulados })
   }
 
   if (!(await requireServiceRole(req))) return json({ error: 'Não autorizado.' }, 401)

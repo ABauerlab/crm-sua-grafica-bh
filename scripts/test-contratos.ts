@@ -859,5 +859,38 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!ler('supabase/tests/lote1_link_pix_sem_sku.sql').includes("trava: preço terminado em ,99 não é corrida")) falhas.push('teste SQL do Lote 1 sumiu')
 }
 
+// Lote 2 (11/12/2026): reação nunca substitui texto, kit/anúncio com preço oficial, travas anti "a confirmar",
+// prazo fora do pedido, confirmação antes da arte, catálogo de despedida pelo banco e foto só por SKU
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m52 = ler('supabase/migrations/20261231000052_lote2_laura_reacao_kit_travas.sql')
+  for (const marca of ['private.l2_tipo_processavel', 'rajada_pergunta_pulada', 'private.agente_saida_segura_pre_l2', 'promessa:a_confirmar',
+    'prazo:sku_fora_do_pedido', 'preco:soma_avulsa_do_kit', 'private.l2_frase_neutra', 'confirmar_pedido_primeiro', '120248170692360160',
+    "'kit_promocional'", "'orientacao_humana'", "'nota_fiscal'", 'dono_editou_pedido_em', 'catalogo_despedida_reservar', 'modo=fila',
+    'anuncio-orfao-vigiar', "'substituicoes-ageis-prazo'", "'nota-fiscal-antes-depois-pagamento'", "coalesce(n, ''tudo bem'')"]) {
+    if (!m52.includes(marca)) falhas.push(`migration do Lote 2 perdeu "${marca}"`)
+  }
+  // a trava "a confirmar" só passa quando o dono foi chamado de fato
+  if (!/promessa:a_confirmar[\s\S]{0,400}chamar_dono|chamar_dono[\s\S]{0,400}promessa:a_confirmar/.test(m52)) falhas.push('trava a_confirmar precisa liberar quando chamar_dono foi chamado')
+  const cat = ler('supabase/functions/catalogo-enviar/index.ts')
+  if (!cat.includes("modo === 'fila'") || !cat.includes('catalogo_despedida_pendentes')) falhas.push('catalogo-enviar perdeu o modo fila do catálogo de despedida')
+  if (!ler('supabase/functions/_shared/catalogo.ts').includes('catalogo_despedida_reservar')) falhas.push('enviarCatalogo precisa reservar a linha da fila de despedida')
+  const pf = ler('supabase/functions/produto-fotos/index.ts')
+  if (!pf.includes('if (sku) lista = lista.filter((f) => !f.aproximada).slice(0, quer)')) falhas.push('produto-fotos voltou a mandar foto do grupo para um SKU')
+  if (!pf.includes('if (!sku && lista.length < quer && origemBase)')) falhas.push('produto-fotos voltou a buscar fotos do grupo para um SKU')
+  if (!ler('supabase/functions/produto-opcoes/index.ts').includes('!f.aproximada && !fotosUsadasNestaRodada.has(f.arquivo)')) falhas.push('produto-opcoes voltou a usar foto ilustrativa do grupo')
+  // n8n: WF1 manda o texto da bolha (rajada) e o WF2 tem a regra de confirmar antes da arte
+  const w1 = JSON.parse(ler('n8n/GBH-WF1-Entrada-e-roteamento.json')) as { nodes: { name: string; parameters: { jsonBody?: string } }[] }
+  if (!(w1.nodes.find((n) => n.name === 'Ainda pode responder? (modo humano, pagamento)')?.parameters.jsonBody ?? '').includes('p_texto')) falhas.push('WF1 parou de mandar p_texto ao agente_pode_enviar_rodada (rajada)')
+  const w2 = JSON.parse(wf2) as { nodes: { name: string; parameters: { jsCode?: string } }[]; connections: Record<string, { main: { node: string }[][] }> }
+  const l2 = w2.nodes.find((n) => n.name === 'Regras Lote 2 (dez26)')?.parameters.jsCode ?? ''
+  for (const marca of ['Tá de acordo com o pedido, o prazo (diga a data) e o valor?', 'confirmar_pedido_primeiro', 'orientacao_humana', 'kit_promocional', 'nota_fiscal', 'sem_foto']) {
+    if (!l2.includes(marca)) falhas.push(`WF2 perdeu a regra do Lote 2 ("${marca}")`)
+  }
+  if (w2.connections['Regra fechamento híbrido']?.main?.[0]?.[0]?.node !== 'Regras Lote 2 (dez26)') falhas.push('WF2: Regras Lote 2 saiu do caminho do prompt')
+  if (!(w2.nodes.find((n) => n.name === 'Repetir a chamada ao agente')?.parameters.jsCode ?? '').includes("$('Regras Lote 2 (dez26)')")) falhas.push('WF2: a repetição precisa partir do prompt com as regras do Lote 2')
+  if (!ler('supabase/tests/lote2_laura_reacao_kit_travas.sql').includes('rollback')) falhas.push('teste SQL do Lote 2 sumiu ou perdeu o rollback')
+}
+
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

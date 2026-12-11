@@ -668,3 +668,28 @@ Tabela `retornos_agendados`; regra `RETORNO` em `followup_regras` (família cad�
 - `agente_contexto.pagamento_oficial` (chave Pix, titular, regras). Conhecimento `pagamento-100-antecipado`.
 - Gatilho `orders_orcamento_rascunho_pago` (`private.orcamento_rascunho_pago_sincronizar`); `precos_praticados_sincronizar` ignora item sem SKU.
 - Front: `MOTIVOS_PERDA_MANUAIS` em `src/lib/orcamentos.ts`; tela "expirado" do `/pagar` em `ecommerce/components/pagar/Estados.tsx`.
+
+## Lote 2 da auditoria (11/12/2026, migration `20261231000052`)
+- Reação e rajada:
+  - `private.l2_tipo_processavel` (texto, áudio, imagem, documento) usado por `agente_debounce`, `agente_pode_enviar_rodada` e `private.agente_rodada_reprocessar`;
+  - sobrecarga `agente_pode_enviar_rodada(conv, msg, p_texto)` (`rajada_pergunta_pulada`), chamada pelo WF1.
+- Saída: `public.agente_saida_segura` agora envolve `private.agente_saida_segura_pre_l2` (que envolve a do Lote 1).
+  - Novos motivos: `promessa:a_confirmar`, `prazo:sku_fora_do_pedido`, `preco:soma_avulsa_do_kit`, com `orientacao`.
+  - Valores liberados por `private.l2_valores_extra` (kits promocionais e ofertas de anúncio).
+  - Frase neutra em `private.l2_frase_neutra`. Log `saida_trava_l2`.
+- Contexto: `agente_contexto` (corpo antigo em `private.agente_contexto_pre_l2`) ganhou `orientacao_humana` (`private.l2_orientacao_humana`) e `nota_fiscal`.
+  - `collected_data.dono_editou_pedido_em` é gravado pelo gatilho `l2_pedido_editado` (`order_items`, `orcamento_itens`).
+- Valor: `private.valor_oferecido_conferir` compara item a item e ignora ofertas superadas por humano ou edição.
+- Arte: `arte_sem_pagamento_abrir` (corpo antigo em `private.arte_sem_pagamento_abrir_pre_l2`) devolve `confirmar_pedido_primeiro` sem a concordância do cliente.
+- Kit e anúncio:
+  - `buscar_produto` (corpo antigo em `private.buscar_produto_pre_l2`) devolve `kit_promocional`;
+  - `public.anuncios_orfaos(p_dias)` (equipe);
+  - `private.anuncio_orfao_vigiar` com o cron `anuncio-orfao-vigiar` (alerta `anuncio_orfao`).
+- Catálogo de despedida: tabela `catalogo_despedida_fila`, gatilho `l2_catalogo_despedida` em `messages`, `catalogo_despedida_pendentes`, `catalogo_despedida_reservar`, cron `catalogo-despedida`, que chama `catalogo-enviar?modo=fila`.
+- Follow-up: `private.rec_produto` (corpo antigo em `private.rec_produto_pre_l2`) e `followup_montar_rec` sem "você" solto.
+- Edge: `produto-fotos` e `produto-opcoes` só mandam a foto própria do SKU (senão `sem_foto` / texto).
+- n8n:
+  - WF2: nó "Regras Lote 2 (dez26)" entre "Regra fechamento híbrido" e "Regra opções do fornecedor e manobras (Lote 4)"; a repetição usa a `orientacao` da trava;
+  - WF1: "Ainda pode responder?" manda `p_texto`.
+- Conhecimento: `substituicoes-ageis-prazo`, `nota-fiscal-antes-depois-pagamento`.
+- Front: Catálogo > Fotos mostra "SKU sem foto própria".
