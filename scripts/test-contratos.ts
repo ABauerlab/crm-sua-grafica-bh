@@ -992,5 +992,22 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!readFileSync('src/features/orders/ReativarClientes.tsx', 'utf8').includes('PainelAguardoTres')) falhas.push('Lote 4: aba "Pagamentos em aguardo (3%)" ausente')
 }
 
+// Lote 6 (12/12/2026): luto nos follow-ups, upload da arte do site e funil próprio da loja (loja_eventos + aba E-commerce)
+{
+  const m61 = readFileSync(join(raiz, 'supabase/migrations/20261231000061_lote6_luto_followups.sql'), 'utf8')
+  if (!/lock_timeout/.test(m61) || !m61.includes('l5_conversa_luto') || !/followup_reservar/.test(m61) || !m61.includes("motivo = 'luto'")) falhas.push('Lote 6: migration 061 perdeu o bloqueio de luto (contato_bloqueado_proativo + fila da cadência)')
+  const m62 = readFileSync(join(raiz, 'supabase/migrations/20261231000062_lote6_loja_eventos.sql'), 'utf8')
+  if (!/lock_timeout/.test(m62) || !m62.includes('enable row level security') || !m62.includes('ecommerce_resumo') || !m62.includes('loja_evento_purchase')) falhas.push('Lote 6: migration 062 incompleta (RLS, resumo e purchase no banco)')
+  if (!/'page_view', 'add_to_cart', 'begin_checkout'\)/.test(m62)) falhas.push('Lote 6: o registro público não pode aceitar purchase (nasce no banco)')
+  if (/\bnome\b|whatsapp|email/i.test(m62.slice(m62.indexOf('create table if not exists public.loja_eventos'), m62.indexOf(');', m62.indexOf('create table if not exists public.loja_eventos'))))) falhas.push('Lote 6: loja_eventos não pode guardar dado pessoal')
+  const arq = readFileSync(join(raiz, 'supabase/functions/loja-arquivo/index.ts'), 'utf8')
+  if (!arq.includes("['site', 'ecommerce'].includes(String(o.origin_label))")) falhas.push("Lote 6: loja-arquivo precisa aceitar pedidos origin_label 'ecommerce' (sem isso o checkout do site não gera o Pix)")
+  const meta = readFileSync(join(raiz, 'ecommerce/lib/meta.ts'), 'utf8')
+  if (!meta.includes('/api/v1/loja-eventos') || !/registrarLoja\(nome, eventId, dados\)\s*\n\s*if \(consentimento\(\) !== 'sim'\) return null/.test(meta)) falhas.push('Lote 6: rastrear() precisa registrar o funil próprio com o MESMO event_id e antes do corte por consentimento')
+  if (!existsSync(join(raiz, 'ecommerce/app/api/v1/loja-eventos/route.ts'))) falhas.push('Lote 6: rota /api/v1/loja-eventos não existe')
+  if (!readFileSync(join(raiz, 'src/App.tsx'), 'utf8').includes('path="/ecommerce"')) falhas.push('Lote 6: rota /ecommerce do CRM não existe')
+  if (!readFileSync(join(raiz, 'src/components/Layout.tsx'), 'utf8').includes("to: '/ecommerce'")) falhas.push('Lote 6: aba E-commerce sumiu do menu')
+  for (const t of ['lote6_luto_followups', 'lote6_loja_eventos']) if (!existsSync(join(raiz, `supabase/tests/${t}.sql`))) falhas.push(`supabase/tests/${t}.sql não existe`)
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

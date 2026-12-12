@@ -5,6 +5,7 @@ import { Check, Plus } from 'lucide-react'
 import { brl, carrinho } from '@/lib/carrinho'
 import { fotoUrl, type Modelo } from '@/lib/vitrine'
 import { ModalWhatsApp } from './ModalWhatsApp'
+import { rastrear } from '@/lib/meta'
 
 /** "Compre junto": 1 clique adiciona a menor tiragem do modelo sugerido ao carrinho. O preço é sempre recalculado no servidor. */
 export function CompreJunto({ sugestoes }: { sugestoes: Modelo[] }) {
@@ -14,6 +15,7 @@ export function CompreJunto({ sugestoes }: { sugestoes: Modelo[] }) {
   function adicionar(m: Modelo) {
     carrinho.adicionar({ ref: m.ref, quantidade: 1, titulo: m.titulo, unidades: m.quantidade, preco: m.a_partir_de, foto: m.foto, slug: m.produto_slug })
     setFeitos((f) => [...f, m.ref])
+    void rastrear('AddToCart', { content_ids: [m.ref], content_name: m.titulo, content_type: 'product', value: m.a_partir_de, currency: 'BRL' })
   }
   return (
     <section className="mt-10" aria-labelledby="compre-junto">

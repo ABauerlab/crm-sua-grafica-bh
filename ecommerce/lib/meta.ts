@@ -36,10 +36,28 @@ export function rastreioMeta(): { consentimento: true; fbp?: string; fbc?: strin
   return { consentimento: true, fbp: cookie('_fbp') ?? undefined, fbc: fbc() ?? undefined, url: location.href }
 }
 
-/** Dispara o evento no Pixel e manda a cópia para o servidor. Devolve o event_id usado. */
+const TIPO_LOJA: Partial<Record<EventoMeta, 'page_view' | 'add_to_cart' | 'begin_checkout'>> = { PageView: 'page_view', AddToCart: 'add_to_cart', InitiateCheckout: 'begin_checkout' }
+let ultimaPagina = ''
+
+/** Funil próprio da loja (loja_eventos): sessão anônima, tipo, produto e valor. Não identifica ninguém, por isso não depende do consentimento do Pixel. */
+function registrarLoja(nome: EventoMeta, eventId: string, dados: Record<string, unknown>) {
+  const tipo = TIPO_LOJA[nome]
+  if (!tipo) return
+  if (tipo === 'page_view') { if (ultimaPagina === location.href) return; ultimaPagina = location.href }
+  const ids = Array.isArray(dados.content_ids) ? dados.content_ids : []
+  const corpo = JSON.stringify({ tipo, event_id: eventId, sessao: carrinho.sessao(), url: location.href, ref: ids.length === 1 ? String(ids[0]) : null, valor: typeof dados.value === 'number' ? dados.value : null })
+  try {
+    if (!navigator.sendBeacon?.('/api/v1/loja-eventos', new Blob([corpo], { type: 'application/json' }))) {
+      void fetch('/api/v1/loja-eventos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: corpo, keepalive: true })
+    }
+  } catch { /* o funil nunca atrapalha a compra */ }
+}
+
+/** Dispara o evento no Pixel (com consentimento) e manda a cópia para o servidor. O funil próprio recebe o MESMO event_id. Devolve o event_id do Pixel. */
 export async function rastrear(nome: EventoMeta, dados: Record<string, unknown> = {}): Promise<string | null> {
-  if (consentimento() !== 'sim') return null
   const eventId = `${nome.toLowerCase()}-${crypto.randomUUID()}`
+  registrarLoja(nome, eventId, dados)
+  if (consentimento() !== 'sim') return null
   window.fbq?.('track', nome, dados, { eventID: eventId })
   const cli = carrinho.cliente()
   const user_data: Record<string, string> = {}
