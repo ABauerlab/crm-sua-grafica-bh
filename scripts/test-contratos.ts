@@ -956,5 +956,19 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   for (const f of ['lote3_busca_trava_especificacao.sql', 'lote3_fonte_unica_entrega.sql']) if (!ler(`supabase/tests/${f}`).includes('rollback')) falhas.push(`teste SQL ${f} sumiu ou perdeu o rollback`)
 }
 
+// Lote 4 (12/12/2026): AQUECE_2M, BOM_DIA_9H e reativação de pagamentos em aguardo (3%)
+{
+  const mL4 = readFileSync('supabase/migrations/20261231000057_lote4_aquece_bomdia_reativa3.sql', 'utf8')
+  for (const marca of ['fu_agendar_aquece', 'fu_agendar_bomdia', 'followup_reservar_pre_l4', 'followup_montar_pre_l4', 'reativa3_preparar', 'reativacao_perder_3d_executar', 'reativacao-perder-3d', 'sem_resposta_reativacao', 'REATIVA_3', 'AQUECE_2M', 'BOM_DIA_9H', 'proativas_hoje_total', "lock_timeout = '5s'"]) {
+    if (!mL4.includes(marca)) falhas.push(`migration do Lote 4 perdeu "${marca}"`)
+  }
+  // texto de aquecimento e bom dia nunca vai por template (nunca gasta marketing)
+  if (!/via',\s*'livre'/.test(mL4)) falhas.push('Lote 4: AQUECE/BOM_DIA precisam sair só por texto livre')
+  const ui = readFileSync('src/features/orders/ReativarAguardoTres.tsx', 'utf8')
+  if (!ui.includes('reativa3_preparar')) falhas.push('Lote 4: a aba de aguardo precisa chamar reativa3_preparar (o banco decide o desconto)')
+  if (/discount_pct|0[.,]97|\* ?0[.,]03/.test(ui)) falhas.push('Lote 4: a tela nunca calcula o desconto')
+  if (!readFileSync('src/features/orders/ReativarClientes.tsx', 'utf8').includes('PainelAguardoTres')) falhas.push('Lote 4: aba "Pagamentos em aguardo (3%)" ausente')
+}
+
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

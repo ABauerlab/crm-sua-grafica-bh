@@ -699,3 +699,8 @@ Tabela `retornos_agendados`; regra `RETORNO` em `followup_regras` (família cad�
 - **Front:** `src/lib/templates-oficiais.ts`, `src/lib/midia-normalizar.ts`, `src/lib/aviso-operacional.ts`, `ecommerce/components/pagar/RecusaCartao.tsx`, `useOrdersEncerrados`, aba Orçamentos (Regerar PDF), Campanhas (anúncios órfãos).
 - **Functions:** `_shared/templates.ts`, `_shared/checkout.ts`, `checkout-dados`, `checkout-mp-processar`, `whatsapp-send`, `whatsapp-webhook` (parse), `orcamento-pdf`, `cliente-pago-avisar`.
 - **n8n:** WF2 (Regras Lote 3), WF5/WF6/WF8/WF9 com retry.
+
+## 12/12/2026: Lote 4 da auditoria (mapa)
+- **Banco:** `followup_regras` `AQUECE_2M`/`BOM_DIA_9H`; `private.fu_agendar_aquece`, `fu_agendar_bomdia`, `followup_reservar_aquece`, `followup_montar_aquece`, `proativas_hoje_total`; `followup_reservar`/`followup_montar` embrulhados (`*_pre_l4`); `public.reativa3_preparar`; `public.reativacao_perder_3d_executar` (cron `reativacao-perder-3d`); `politica_desconto` degrau 4 `REATIVA_3`; `orders.reativa3_em/reativa3_aplicada_em/reativa3_valida_ate`; motivo de perda `sem_resposta_reativacao`.
+- **Front:** `src/features/orders/ReativarAguardoTres.tsx` (aba "Pagamentos em aguardo (3%)" em `ReativarClientes.tsx`).
+- **n8n / Functions:** sem mudanças.

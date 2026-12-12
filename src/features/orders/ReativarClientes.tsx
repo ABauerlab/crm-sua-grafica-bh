@@ -6,8 +6,9 @@ import { useReativarHoje, usePagamentosPendentes } from '@/hooks/orders'
 import { cn } from '@/lib/utils'
 import { PainelJanelaAberta } from './ReativarHoje'
 import { PainelJanelaFechada } from './ReativarPagamentosPendentes'
+import { PainelAguardoTres } from './ReativarAguardoTres'
 
-type Aba = 'aberta' | 'fechada'
+type Aba = 'aberta' | 'fechada' | 'aguardo'
 
 /** Botão único do Kanban para reativar clientes, com duas abas:
  * - Janela aberta: conversou hoje, mensagem livre personalizada (sem custo de template).
@@ -23,9 +24,12 @@ export function ReativarClientes() {
   const qtdAberta = hoje?.length ?? 0
   const qtdFechada = (parados ?? []).filter((p) => !idsHoje.has(p.conversation_id)).length
 
+  const qtdAguardo = (parados ?? []).filter((p) => p.stage === 'aguardando_pagamento').length
+
   const abas: [Aba, string, number][] = [
     ['aberta', 'Janela aberta (hoje)', qtdAberta],
     ['fechada', 'Janela fechada (template)', qtdFechada],
+    ['aguardo', 'Pagamentos em aguardo (3%)', qtdAguardo],
   ]
 
   return (
@@ -36,7 +40,7 @@ export function ReativarClientes() {
       </Button>
 
       <Modal open={open} onOpenChange={setOpen} title="Reativar clientes" description="Não deixe o lead esfriar. Você escolhe quem recebe e vê a mensagem antes de enviar.">
-        <div className="mb-3 flex gap-1.5 border-b pb-2">
+        <div className="mb-3 flex flex-wrap gap-1.5 border-b pb-2">
           {abas.map(([v, label, n]) => (
             <button
               key={v}
@@ -48,7 +52,9 @@ export function ReativarClientes() {
             </button>
           ))}
         </div>
-        {aba === 'aberta' ? <PainelJanelaAberta onFechar={() => setOpen(false)} /> : <PainelJanelaFechada onFechar={() => setOpen(false)} excluirConversas={idsHoje} />}
+        {aba === 'aberta' && <PainelJanelaAberta onFechar={() => setOpen(false)} />}
+        {aba === 'fechada' && <PainelJanelaFechada onFechar={() => setOpen(false)} excluirConversas={idsHoje} />}
+        {aba === 'aguardo' && <PainelAguardoTres onFechar={() => setOpen(false)} />}
       </Modal>
     </>
   )
