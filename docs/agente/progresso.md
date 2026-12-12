@@ -1,7 +1,15 @@
 # Progresso do agente de IA
 
-## Próximo: Lote 4 (aguardando o ok do dono)
-Aquecimento de 2 min (`AQUECE_2M`), bom dia das 9h (`BOM_DIA_9H`) e reativação de pagamentos em aguardo com 3% (regras WABA do plano: janela aberta texto livre; fechada só template de utilidade sem desconto; 3% só com janela aberta ou `opted_in`).
+## Próximo: Lote 5, financeiro real (aguardando o ok do dono)
+
+## 12/12/2026: Lote 4 da auditoria (aquecimento de 2 min, bom dia 9h e reativação de pagamentos em aguardo com 3%)
+- **Migration 057** (aplicada, aditiva e idempotente, com `lock_timeout`): regras `AQUECE_2M` e `BOM_DIA_9H` em `followup_regras` (família própria: `private.proativas_hoje` não as conta, mas `proativas_hoje_total` e o anti-spam global sim); `private.fu_agendar_aquece`/`fu_agendar_bomdia` chamadas por `followup_agendar`; `followup_reservar` e `followup_montar` embrulhados (`*_pre_l4`) e plugados na chamada `cadencia` do WF6, então **nenhum workflow do n8n mudou**. O WF6 roda a cada 3 min, logo o aquecimento sai entre 2 e 5 min depois da mensagem da Laura.
+- **AQUECE_2M:** 1 vez por orçamento, só janela aberta, 8h-20h; cancela se o cliente responde ou se a equipe fala/modo humano liga. Texto livre variado, sem template. "Arte grátis" só aparece enquanto `loja_campanha()` estiver ativa, com a data final.
+- **BOM_DIA_9H:** 09:00 de Brasília, leads do dia anterior com orçamento aberto e sem pagamento; pula recusa, opt-out, modo humano, retorno agendado, quem já recebeu proativa hoje e janela fechada (nunca gasta template de marketing).
+- **Reativar pagamentos em aguardo (3%):** aba nova em Reativar clientes (`ReativarAguardoTres.tsx`). `reativa3_preparar` (banco decide): condição única `REATIVA_3` (degrau 4 de `politica_desconto`), travada pelo piso de R$ 65, multiplicador e piso duro; atualiza o orçamento e mantém o mesmo link `/pagar` com o valor novo; `condicoes_especiais` por pedido impede 3% + 3%. Janela aberta: texto livre com os 3%. Janela fechada: `pagamento_pendente` (utilidade, sem desconto) ou `condicao_especial_orcamento` só com `opted_in`.
+- **Cron `reativacao-perder-3d`** (`10 * * * *`): 3 dias sem resposta e sem pagamento vão para Perdido (`sem_resposta_reativacao`); com resposta o pedido segue aberto, o link de 3% continua válido e não há novo desconto.
+- **Testes:** `supabase/tests/lote4_aquece_bomdia_reativa.sql` (2 partes, rollback, rodado em produção: OK); contratos em `scripts/test-contratos.ts`; `npm run gate` verde. Advisors: só `reativa3_preparar` aparece (executável por `authenticated` de propósito, guardada por `is_staff`). Nenhuma Edge Function mudou; nenhum cenário com Gemini.
+
 
 ## 11/12/2026: Lote 3 da auditoria (checkout, mídia, busca do catálogo, templates, entrega/data única, PDF, Kanban)
 Branch `claude/lote3-179701862213405`. Itens prioritários e escopo operacional.
