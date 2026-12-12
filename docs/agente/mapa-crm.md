@@ -710,3 +710,8 @@ Tabela `retornos_agendados`; regra `RETORNO` em `followup_regras` (família cad�
 - **Banco (financeiro):** `financeiro_lancamentos.competencia`, tipo `retirada_socio`, `financeiro_lancamentos_log`, `private.financeiro_agregado`, `public.financeiro_resumo(p_de, p_ate, p_base)` (a de 2 argumentos chama a nova em competência).
 - **Front:** `src/pages/Financeiro.tsx`, `src/features/dashboard/ResultadoDoMes.tsx`.
 - **n8n:** WF2, nó `Regras Lote 5 (dez26)`.
+
+## Lote 6 (12/12/2026): funil da loja e aba E-commerce
+- Tabela `loja_eventos` (RLS, só equipe lê), RPCs `loja_evento_registrar` (anon) e `ecommerce_resumo` (equipe), gatilhos `orders_zz_loja_evento_purchase` e `orders_loja_evento_teste`.
+- Tela `/ecommerce` (`src/pages/Ecommerce.tsx`, `src/hooks/ecommerce.ts`); rota da loja `ecommerce/app/api/v1/loja-eventos`; registro em `ecommerce/lib/meta.ts` (`rastrear`).
+- `loja-arquivo` aceita `site` e `ecommerce`; `private.contato_bloqueado_proativo` e `public.followup_reservar` pulam conversa de luto.

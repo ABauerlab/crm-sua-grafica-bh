@@ -17,7 +17,7 @@ export function MetaPixel() {
     window.addEventListener('sgbh:consentimento', ler)
     return () => window.removeEventListener('sgbh:consentimento', ler)
   }, [])
-  useEffect(() => { if (ok) void rastrear('PageView') }, [ok, rota, busca])
+  useEffect(() => { void rastrear('PageView') }, [ok, rota, busca])
   useEffect(() => {
     if (!ok) return
     const clique = (e: MouseEvent) => {

@@ -22,6 +22,7 @@ import {
   Package,
   Search,
   Settings,
+  Store,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -51,6 +52,7 @@ const NAV: { to: string; label: string; icon: LucideIcon; admin?: boolean }[] = 
   { to: '/inbox', label: 'Conversas', icon: MessageSquare },
   { to: '/contatos', label: 'Contatos', icon: Users },
   { to: '/catalogo', label: 'Catálogo e Kits', icon: Package },
+  { to: '/ecommerce', label: 'E-commerce', icon: Store },
   { to: '/campanhas', label: 'Campanhas', icon: Megaphone },
   { to: '/financeiro', label: 'Financeiro', icon: Wallet },
   { to: '/bling', label: 'Bling e NF', icon: FileCheck2 },

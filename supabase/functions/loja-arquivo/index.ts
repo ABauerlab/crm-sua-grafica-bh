@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
   const { data: o } = await db.from('orders').select('id, origin_label, created_at, art_status').eq('id', id).maybeSingle()
-  if (!o || o.origin_label !== 'site') return resposta({ error: 'Pedido não encontrado.' }, 404)
+  if (!o || !['site', 'ecommerce'].includes(String(o.origin_label))) return resposta({ error: 'Pedido não encontrado.' }, 404)
   if (Date.now() - new Date(o.created_at).getTime() > 48 * 3600_000) return resposta({ error: 'Esse pedido é antigo. Chame a gente no WhatsApp para enviar a arte.' }, 410)
   const { count } = await db.from('order_files').select('id', { count: 'exact', head: true }).eq('order_id', id).gt('created_at', new Date(Date.now() - 3600_000).toISOString())
   if ((count ?? 0) >= 5) return resposta({ error: 'Muitos envios seguidos. Aguarde alguns minutos.' }, 429)

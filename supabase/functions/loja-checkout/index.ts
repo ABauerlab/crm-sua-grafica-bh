@@ -12,7 +12,7 @@ import { corpoPix, lerPix, type PixPronto } from '../_shared/mp-pix.ts'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 type Falha = { falha: { status: number; mensagem: string } }
 
-/** Valor, status e recusas do pedido antes de qualquer cobrança. */
+/** Valor, status e recusas do pedido antes de qualquer cobrança. Aceita origin_label 'site' e 'ecommerce' (Lote 6: redeploy; a cópia publicada era anterior a essa regra e devolvia 404). */
 async function pedidoParaCobrar(db: SupabaseClient, orderId: string): Promise<Falha | { order: Record<string, any>; cents: number }> {
   const { data: order } = await db.from('orders')
     .select('id, number, teste, payment_status, origin_label, contacts(name, email, document)').eq('id', orderId).maybeSingle()
