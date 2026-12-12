@@ -146,3 +146,32 @@ export function aplicarLimites(j: Janela, pedido: number): Decisao {
   if (restante <= 0) return { ok: false, motivo: 'limite_diario' }
   return { ok: true, quantidade: Math.max(1, Math.min(pedido || 1, LIMITES.porPedido, restante)) }
 }
+
+/** Candidata devolvida por `foto_opcao_candidatas` (nível 1 = foto própria do SKU; nível 2 = mesma linha de produto). */
+export interface FotoOpcao { nivel: 1 | 2; bucket: 'produto-fotos' | 'loja-produtos'; arquivo: string; bytes: number; aproximada: boolean }
+
+const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const radical = (s: string) => semAcento(s).replace(/[^a-z0-9]/g, '').slice(0, 4)
+
+/**
+ * Título da "Opção N" a partir do título comercial do catálogo. O catálogo repete categoria e subcategoria
+ * ("Caixas e Embalagens Caixas Personalizadas Caixa para Canetas Reciclato 240g Sem Acabamento Extra"): tira o prefixo
+ * repetido (a palavra de abertura volta mais adiante) e o "Sem Acabamento Extra". Sem título comercial, usa a descrição
+ * técnica sem o código de cor (4X0), a medida e o acabamento entre colchetes.
+ */
+export function tituloOpcao(tituloProduto: unknown, descricaoCurta: unknown): string {
+  let t = String(tituloProduto ?? '').replace(/\s+/g, ' ').trim()
+  if (!t) {
+    t = String(descricaoCurta ?? '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+\d[xX]\d\b.*$/, '').replace(/\s+/g, ' ').trim()
+  }
+  t = t.replace(/\s+sem acabamento extra\s*$/i, '').trim()
+  for (let guarda = 0; guarda < 4; guarda++) {
+    const w = t.split(' ')
+    const r0 = radical(w[0] ?? '')
+    if (r0.length < 4) break
+    const k = w.findIndex((x, i) => i >= 2 && radical(x) === r0)
+    if (k < 0 || w.length - k < 3) break
+    t = w.slice(k).join(' ')
+  }
+  return t
+}

@@ -688,6 +688,7 @@ Tabela `retornos_agendados`; regra `RETORNO` em `followup_regras` (família cad�
 - Catálogo de despedida: tabela `catalogo_despedida_fila`, gatilho `l2_catalogo_despedida` em `messages`, `catalogo_despedida_pendentes`, `catalogo_despedida_reservar`, cron `catalogo-despedida`, que chama `catalogo-enviar?modo=fila`.
 - Follow-up: `private.rec_produto` (corpo antigo em `private.rec_produto_pre_l2`) e `followup_montar_rec` sem "você" solto.
 - Edge: `produto-fotos` e `produto-opcoes` só mandam a foto própria do SKU (senão `sem_foto` / texto).
+- Lote 7 (12/12/2026): fotos por SKU em degraus via `foto_opcao_candidatas` (1: foto própria em `produto_fotos` ou na ficha `loja_fichas` do SKU; 2: outro tamanho do mesmo produto, ilustrativa; 3: `sem_foto`), `_shared/foto-opcao.ts` e `tituloOpcao` no título da opção. Nunca foto de grupo genérico. Detalhes em `docs/agente/progresso.md`.
 - n8n:
   - WF2: nó "Regras Lote 2 (dez26)" entre "Regra fechamento híbrido" e "Regra opções do fornecedor e manobras (Lote 4)"; a repetição usa a `orientacao` da trava;
   - WF1: "Ainda pode responder?" manda `p_texto`.

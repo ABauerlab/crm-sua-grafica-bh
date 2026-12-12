@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Image } from 'imagescript'
 import {
-  aplicarLimites, escolherCartoes, legendaSugerida, lerCartoes, LIMITES, nomeArquivoNeutro, processarImagem, sha256Hex, slugCategoria, vazaOrigem,
+  aplicarLimites, escolherCartoes, legendaSugerida, lerCartoes, LIMITES, nomeArquivoNeutro, processarImagem, sha256Hex, slugCategoria, tituloOpcao, vazaOrigem,
 } from '../supabase/functions/_shared/fotos.ts'
 
 const lib = { decode: (d: Uint8Array) => Image.decode(d) }
@@ -90,5 +90,13 @@ for (const g of ['CARTÕES DE VISITA', 'ADESIVOS', 'BLOCOS, COMANDAS, RECEITUÁR
 assert.equal(vazaOrigem('veja em https://www.origem-interna.example/x', origem), true)
 assert.equal(vazaOrigem('https://bucket.obs.la-south-2.myhuaweicloud.com/a.jpg', origem), true)
 assert.equal(vazaOrigem('Foto ilustrativa de adesivos.', origem), false)
+
+// Lote 7: título da opção sem prefixo de categoria repetido nem descrição técnica crua
+const cru = 'Caixas E Embalagens Caixas Personalizadas Caixa para Canetas Reciclato 240g RECICLATO DIGITAL - 240g 4X0'
+assert.equal(tituloOpcao('Caixas e Embalagens Caixas Personalizadas Caixa para Canetas Reciclato 240g Sem Acabamento Extra', cru), 'Caixa para Canetas Reciclato 240g')
+assert.equal(tituloOpcao('Caixas e Embalagens Caixas Personalizadas Caixa para Bijuterias Supremo 255g Verniz Brilhante na Frente', cru), 'Caixa para Bijuterias Supremo 255g Verniz Brilhante na Frente')
+assert.equal(tituloOpcao('Ímãs de Geladeira Flexivel com Corte Especial BOPP Branco 120g com Verniz Brilhante em Toda a Peça 90x50mm', 'x'), 'Ímãs de Geladeira Flexivel com Corte Especial BOPP Branco 120g com Verniz Brilhante em Toda a Peça 90x50mm')
+assert.equal(tituloOpcao(null, 'Cartões De Visita Couche 300g COUCHE - 300g 4X4 9 x 5 [verniz total (UV)]'), 'Cartões De Visita Couche 300g COUCHE - 300g')
+assert.ok(!/\b\d[xX]\d\b/.test(tituloOpcao(undefined, cru)), 'sem código de cor')
 
 console.log('OK: fotos de produto (parser, processamento, limites, legenda e sigilo da origem)')

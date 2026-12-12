@@ -1,5 +1,6 @@
 import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts'
 import { corsHeaders, json, requireEnv, requireOwnerOrServer, serviceClient } from '../_shared/http.ts'
+import { arquivoNoBucketFotos, fotosDoSku } from '../_shared/foto-opcao.ts'
 import {
   aplicarLimites, legendaSugerida, lerCartoes, LIMITES, nomeArquivoNeutro, processarImagem, sha256Hex, slugCategoria, vazaOrigem,
 } from '../_shared/fotos.ts'
@@ -273,6 +274,18 @@ Deno.serve(async (req) => {
   // Lote 2 (11/12/2026): pedido por SKU só leva a foto PRÓPRIA do SKU. Foto do grupo para um SKU confundia o
   // cliente (ex.: cartão de agradecimento recebendo foto de postal). Sem foto própria: sem_foto e a equipe é avisada.
   if (sku) lista = lista.filter((f) => !f.aproximada).slice(0, quer)
+  // Lote 7: sem foto própria em produto_fotos, usa a hierarquia segura (página do próprio SKU em loja_fichas; depois outro
+  // tamanho do MESMO produto, como ilustrativa). Grupo genérico continua proibido; sem nada, sem_foto.
+  if (sku && !lista.length) {
+    const vistos = new Set<string>()
+    for (const c of await fotosDoSku(db, sku, quer)) {
+      if (vistos.has(c.arquivo)) continue
+      vistos.add(c.arquivo)
+      const caminho = await arquivoNoBucketFotos(db, c, BUCKET)
+      if (caminho) lista.push({ arquivo: caminho, bytes: c.bytes, aproximada: c.aproximada })
+    }
+    lista = lista.slice(0, quer)
+  }
   if (!lista.length) return await semFoto(grupo)
 
   const env = requireEnv('WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID')

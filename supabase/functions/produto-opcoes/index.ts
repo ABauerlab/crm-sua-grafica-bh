@@ -1,4 +1,6 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import { arquivoNoBucketFotos, fotosDoSku } from '../_shared/foto-opcao.ts'
+import { tituloOpcao } from '../_shared/fotos.ts'
 
 // Opções com foto para o agente (uma mensagem por opção): "opcoes: <produto>; <quantidade>".
 // A legenda é montada AQUI a partir de buscar_produto (preço de calcular_preco, ficha traduzida, prazo): o modelo não escreve nada,
@@ -70,6 +72,7 @@ const BUCKET = 'produto-fotos'
 interface Opcao {
   sku: string
   descricao_curta?: string
+  titulo_produto?: string
   em_palavras?: string
   quantidade: number
   preco: number
@@ -134,9 +137,6 @@ Deno.serve(async (req) => {
   const menorLote = ops.length ? Math.min(...ops.map((o) => Number(o.quantidade))) : 0
   if (!ops.length) return json({ enviadas: 0, orientacao: 'Não achei opções com esses termos. Tente outros termos em buscar_produto ou chame o dono.' })
 
-  const base = Deno.env.get('SUPABASE_URL') ?? ''
-  const auth = req.headers.get('Authorization') ?? ''
-
   const enviarTexto = async (corpo: Record<string, unknown>, textoLog: string, tipoLog: string, preview: string, extra: Record<string, unknown> = {}): Promise<boolean> => {
     let r: Response
     try {
@@ -180,47 +180,29 @@ Deno.serve(async (req) => {
   let fotos = 0
   let bytes = 0
   const fotosUsadasNestaRodada = new Set<string>()
-  const gruposEnviados = new Set<string>()
 
   for (let i = 0; i < ops.length; i++) {
     const o = ops[i]
-    const nome = String(o.descricao_curta ?? '').replace(/\s+\d[xX]\d\s+.*$/, '').trim()
+    const nome = tituloOpcao(o.titulo_produto, o.descricao_curta)
     const linhas = [`Opção ${i + 1}: ${nome}`]
     if (o.em_palavras) linhas.push(String(o.em_palavras))
     linhas.push(`${o.quantidade} ${plural(Number(o.quantidade), 'unidade', 'unidades')}: ${brl(Number(o.preco))}`)
     if (o.prazo_dias_uteis) linhas.push(`Pronto em ${o.prazo_dias_uteis} dia(s) útil(eis) depois da arte aprovada`)
 
+    // Lote 7: hierarquia segura. 1) foto própria do SKU (produto_fotos ou a da página do SKU em loja_fichas);
+    // 2) foto de outro tamanho/acabamento do MESMO produto (ilustrativa); 3) nada: vai só o texto. Nunca foto de grupo genérico.
     let arquivo: string | null = null
+    let ilustrativa = false
     if (fotosLigadas && restantesHoje > 0) {
       try {
-        const { data: rg } = await db.rpc('foto_resolver_grupo', { p_termo: o.sku })
-        if (rg?.ok) {
-          const grupo = rg.grupo as string
-          const ler = async () => ((await db.rpc('foto_aprovadas', { p_grupo: grupo, p_quantidade: 3, p_sku: o.sku })).data ?? []) as { arquivo: string; bytes: number; aproximada: boolean }[]
-          let l = await ler()
-          if (!l.length) {
-            const ctl = new AbortController()
-            const t = setTimeout(() => ctl.abort(), 40000)
-            try {
-              await fetch(`${base}/functions/v1/produto-fotos`, {
-                method: 'POST',
-                headers: { Authorization: auth, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ acao: 'rebuscar', grupo, termo_ou_sku: o.sku }),
-                signal: ctl.signal,
-              })
-            } catch {
-              /* segue sem imagem nova */
-            } finally {
-              clearTimeout(t)
-            }
-            l = await ler()
-          }
-          // Garante que NUNCA repete a mesma foto em opções diferentes da mesma rodada.
-          // Lote 2: só a foto PRÓPRIA do SKU da opção; sem ela a opção vai só em texto (nunca foto do grupo).
-          const candidatoInedito = l.find((f) => !f.aproximada && !fotosUsadasNestaRodada.has(f.arquivo))
-          if (candidatoInedito) {
-            gruposEnviados.add(grupo)
-            arquivo = candidatoInedito.arquivo
+        const lista = await fotosDoSku(db, o.sku, 4)
+        // Nunca repete a mesma foto em opções diferentes da mesma rodada.
+        const candidatoInedito = lista.find((f) => !fotosUsadasNestaRodada.has(f.arquivo))
+        if (candidatoInedito) {
+          const caminho = await arquivoNoBucketFotos(db, candidatoInedito, BUCKET)
+          if (caminho) {
+            arquivo = caminho
+            ilustrativa = candidatoInedito.aproximada
             bytes += candidatoInedito.bytes
             fotosUsadasNestaRodada.add(candidatoInedito.arquivo)
           }
@@ -229,6 +211,7 @@ Deno.serve(async (req) => {
         console.error('foto da opção falhou', e instanceof Error ? e.message : 'erro')
       }
     }
+    if (arquivo && ilustrativa) linhas.push('Foto ilustrativa: o acabamento e a medida do seu pedido podem variar.')
 
     const legenda = linhas.join('\n').slice(0, 1000)
 
@@ -251,6 +234,6 @@ Deno.serve(async (req) => {
     }
   }
   if (!enviadas) return json({ error: 'Não foi possível enviar as opções agora. Descreva as opções por texto.' }, 502)
-  if (fotos) await db.rpc('foto_registrar_envio', { p_conversation: conv.id, p_contact: conv.contact_id, p_grupo: [...gruposEnviados][0] ?? null, p_quantidade: fotos, p_bytes: bytes, p_via: 'cache', p_resultado: 'enviada' })
+  if (fotos) await db.rpc('foto_registrar_envio', { p_conversation: conv.id, p_contact: conv.contact_id, p_grupo: null, p_quantidade: fotos, p_bytes: bytes, p_via: 'cache', p_resultado: 'enviada' })
   return json({ enviadas, ja_enviou_abertura: true, legenda_sugerida: '' })
 })

@@ -879,7 +879,16 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   const pf = ler('supabase/functions/produto-fotos/index.ts')
   if (!pf.includes('if (sku) lista = lista.filter((f) => !f.aproximada).slice(0, quer)')) falhas.push('produto-fotos voltou a mandar foto do grupo para um SKU')
   if (!pf.includes('if (!sku && lista.length < quer && origemBase)')) falhas.push('produto-fotos voltou a buscar fotos do grupo para um SKU')
-  if (!ler('supabase/functions/produto-opcoes/index.ts').includes('!f.aproximada && !fotosUsadasNestaRodada.has(f.arquivo)')) falhas.push('produto-opcoes voltou a usar foto ilustrativa do grupo')
+  const po = ler('supabase/functions/produto-opcoes/index.ts')
+  if (!po.includes("fotosDoSku(db, o.sku, 4)") || !po.includes('fotosUsadasNestaRodada.has(f.arquivo)')) falhas.push('produto-opcoes precisa usar a hierarquia de fotos do SKU (Lote 7) sem repetir foto na rodada')
+  if (po.includes("foto_aprovadas") || po.includes("foto_resolver_grupo")) falhas.push('produto-opcoes voltou a usar foto de grupo genérico')
+  if (!po.includes('tituloOpcao(o.titulo_produto, o.descricao_curta)')) falhas.push('produto-opcoes precisa montar o título da opção por tituloOpcao (sem concatenar a descrição técnica crua)')
+  if (!pf.includes('fotosDoSku(db, sku, quer)')) falhas.push('produto-fotos precisa usar a hierarquia de fotos do SKU antes de cair em sem_foto')
+  const m63 = ler('supabase/migrations/20261231000063_lote7_foto_opcao_hierarquia.sql')
+  for (const marca of ['foto_opcao_candidatas', "'nivel', 1", "'nivel', 2", 'verificar_marca', 'private.dono_ou_servidor()']) {
+    if (!m63.includes(marca)) falhas.push(`migration do Lote 7 (fotos por SKU) perdeu "${marca}"`)
+  }
+  if (!existsSync(join(raiz, 'supabase/tests/lote7_foto_opcao.sql'))) falhas.push('supabase/tests/lote7_foto_opcao.sql não existe')
   // n8n: WF1 manda o texto da bolha (rajada) e o WF2 tem a regra de confirmar antes da arte
   const w1 = JSON.parse(ler('n8n/GBH-WF1-Entrada-e-roteamento.json')) as { nodes: { name: string; parameters: { jsonBody?: string } }[] }
   if (!(w1.nodes.find((n) => n.name === 'Ainda pode responder? (modo humano, pagamento)')?.parameters.jsonBody ?? '').includes('p_texto')) falhas.push('WF1 parou de mandar p_texto ao agente_pode_enviar_rodada (rajada)')
