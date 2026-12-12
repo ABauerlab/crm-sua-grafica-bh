@@ -704,3 +704,9 @@ Tabela `retornos_agendados`; regra `RETORNO` em `followup_regras` (família cad�
 - **Banco:** `followup_regras` `AQUECE_2M`/`BOM_DIA_9H`; `private.fu_agendar_aquece`, `fu_agendar_bomdia`, `followup_reservar_aquece`, `followup_montar_aquece`, `proativas_hoje_total`; `followup_reservar`/`followup_montar` embrulhados (`*_pre_l4`); `public.reativa3_preparar`; `public.reativacao_perder_3d_executar` (cron `reativacao-perder-3d`); `politica_desconto` degrau 4 `REATIVA_3`; `orders.reativa3_em/reativa3_aplicada_em/reativa3_valida_ate`; motivo de perda `sem_resposta_reativacao`.
 - **Front:** `src/features/orders/ReativarAguardoTres.tsx` (aba "Pagamentos em aguardo (3%)" em `ReativarClientes.tsx`).
 - **n8n / Functions:** sem mudanças.
+
+## 12/12/2026: Lote 5 da auditoria (mapa)
+- **Banco (Laura):** `private.l5_promete_encaixe`, `l5_motivo_encaixe`, `l5_conversa_luto`; `agente_saida_segura`, `agente_chamar_dono` (4 e 3 args), `catalogo_despedida_reservar` e `catalogo_envio_reservar` embrulhados (`*_pre_l5`); `prazo_urgente_alertar` informativo.
+- **Banco (financeiro):** `financeiro_lancamentos.competencia`, tipo `retirada_socio`, `financeiro_lancamentos_log`, `private.financeiro_agregado`, `public.financeiro_resumo(p_de, p_ate, p_base)` (a de 2 argumentos chama a nova em competência).
+- **Front:** `src/pages/Financeiro.tsx`, `src/features/dashboard/ResultadoDoMes.tsx`.
+- **n8n:** WF2, nó `Regras Lote 5 (dez26)`.

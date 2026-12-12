@@ -2063,6 +2063,19 @@
         896,
         720
       ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lote 5 (12/12/2026, caso Helinho 11/12): o prazo de calcular_prazo é DEFINITIVO. A Laura nunca promete encaixe,\n// prioridade, \"furar a fila\" nem avisa o responsável para adiantar prazo. As travas ficam no banco\n// (agente_saida_segura: prazo:encaixe_proibido; agente_chamar_dono: prazo_definitivo; catálogo: luto).\nconst it = $input.first().json || {};\nlet s = String(it.system || '');\nconst troca = (a, b) => { if (s.indexOf(a) >= 0) s = s.split(a).join(b); };\ntroca('diga que já avisou o responsável para ver se dá pra encaixar e pergunte se essa data serve. Nunca invente prazo nem prometa encaixe; o sistema avisa o dono sozinho.',\n  'e pergunte se essa data serve. Nunca invente prazo e nunca prometa encaixe, prioridade nem consulta ao responsável: veja a regra PRAZO DEFINITIVO.');\ns += `\n\nPRAZO DEFINITIVO (Lote 5, 12/12, vale mais que PRAZO URGENTE, ENCERRAMENTO e qualquer regra anterior sobre prazo):\n- O prazo que a ferramenta devolveu é definitivo. NUNCA existe encaixe, prioridade, \"furar a fila\", antecipar ou \"ver com o responsável\" para adiantar. Nunca diga \"já avisei o responsável\", \"vou ver se dá pra encaixar\", \"vou pedir prioridade\" nem variações, e NÃO chame chamar_dono por causa de prazo ou data (a chamada é recusada).\n- Antes de desistir da data: chame buscar_produto UMA vez procurando um produto equivalente mais rápido (pressa no termo) e ofereça-o com o prazo da ferramenta.\n- Se mesmo assim o prazo real fica DEPOIS da data fixa do cliente (missa, festa, evento, formatura), não ofereça nada além disso: diga com transparência e gentileza a data real mais rápida, sem prometer nada, e encerre com educação deixando a porta aberta (ex.: \"Infelizmente o mais rápido fica pronto na quinta (17/12), depois da data que você precisa. Se mudar a data, é só chamar por aqui\"). Essa é a única resposta que pode terminar sem pergunta de avanço.\n- Conversa de luto (missa de 7º dia, falecimento, velório): tom acolhedor e objetivo, sem argumento de venda, sem arte grátis, sem catálogo.\n`;\nit.system = s;\nreturn [{ json: it }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        720
+      ],
+      "id": "c463a645-2278-4356-9554-110ca6dd35cb",
+      "name": "Regras Lote 5 (dez26)"
     }
   ],
   "connections": {
@@ -2630,6 +2643,17 @@
       ]
     },
     "Regras Lote 3 (dez26)": {
+      "main": [
+        [
+          {
+            "node": "Regras Lote 5 (dez26)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regras Lote 5 (dez26)": {
       "main": [
         [
           {
