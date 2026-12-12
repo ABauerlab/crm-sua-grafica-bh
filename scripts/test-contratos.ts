@@ -819,7 +819,7 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
     for (const marca of ['UMA busca ampliada', 'no máximo 2 alternativas', 'Só chame chamar_dono', 'PROIBIDO inventar']) if (!fb.parameters.jsCode?.includes(marca)) falhas.push(`regra de fallback perdeu "${marca}"`)
     if (w.connections['Regra catálogo em PDF']?.main?.[0]?.[0]?.node !== fb.name) falhas.push('fallback precisa vir logo depois de "Regra catálogo em PDF"')
     // Lote 3: as regras do Lote 3 entram entre o fallback e a ficha
-    if (w.connections[fb.name]?.main?.[0]?.[0]?.node !== 'Regras Lote 3 (dez26)' || w.connections['Regras Lote 3 (dez26)']?.main?.[0]?.[0]?.node !== 'Ficha do que o cliente já respondeu') falhas.push('fallback precisa ligar em "Regras Lote 3 (dez26)" e ela em "Ficha do que o cliente já respondeu"')
+    if (w.connections[fb.name]?.main?.[0]?.[0]?.node !== 'Regras Lote 3 (dez26)' || w.connections['Regras Lote 3 (dez26)']?.main?.[0]?.[0]?.node !== 'Regras Lote 5 (dez26)' || w.connections['Regras Lote 5 (dez26)']?.main?.[0]?.[0]?.node !== 'Ficha do que o cliente já respondeu') falhas.push('fallback precisa ligar em "Regras Lote 3 (dez26)", ela em "Regras Lote 5 (dez26)" e esta em "Ficha do que o cliente já respondeu"')
   }
   if (existsSync(join(raiz, 'supabase/functions/orcamento-anexo-manual')) || /orcamento-anexo-manual|orcamento_anexo_manual/.test(ler('supabase/config.toml'))) falhas.push('a função temporária orcamento-anexo-manual não pode voltar')
 }
@@ -956,6 +956,28 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   for (const f of ['lote3_busca_trava_especificacao.sql', 'lote3_fonte_unica_entrega.sql']) if (!ler(`supabase/tests/${f}`).includes('rollback')) falhas.push(`teste SQL ${f} sumiu ou perdeu o rollback`)
 }
 
+// Lote 5 (12/12/2026): prazo definitivo (sem encaixe), luto sem catálogo comercial e financeiro por competência
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m60 = ler('supabase/migrations/20261231000060_lote5_prazo_definitivo_luto.sql')
+  for (const marca of ["lock_timeout = '5s'", 'l5_promete_encaixe', 'l5_motivo_encaixe', 'l5_conversa_luto', 'prazo:encaixe_proibido', 'prazo_definitivo', 'agente_saida_segura_pre_l5', 'agente_chamar_dono_pre_l5', 'catalogo_despedida_reservar_pre_l5', 'catalogo_envio_reservar_pre_l5', "'luto'"]) {
+    if (!m60.includes(marca)) falhas.push(`migration do Lote 5 (prazo/luto) perdeu "${marca}"`)
+  }
+  if (/d[aá] pra encaixar/i.test(m60.split('create or replace function private.prazo_urgente_alertar')[1] ?? '')) falhas.push('Lote 5: o alerta de prazo urgente não pode pedir encaixe')
+  // WF2: regra PRAZO DEFINITIVO publicada e a instrução antiga de avisar o responsável removida do fluxo
+  const w5 = JSON.parse(ler('n8n/GBH-WF2-Agente.json')) as { nodes: { name: string; parameters: { jsCode?: string } }[] }
+  const r5 = w5.nodes.find((n) => n.name === 'Regras Lote 5 (dez26)')
+  if (!r5) falhas.push('WF2 sem o nó "Regras Lote 5 (dez26)"')
+  else for (const marca of ['PRAZO DEFINITIVO', 'NUNCA existe encaixe', 'NÃO chame chamar_dono', 'luto']) if (!r5.parameters.jsCode?.includes(marca)) falhas.push(`regra do Lote 5 perdeu "${marca}"`)
+  // financeiro: competência, retirada de sócio, Meta real sem dupla contagem
+  const m58 = ler('supabase/migrations/20261231000058_lote5_financeiro_competencia_retirada.sql')
+  for (const marca of ["lock_timeout = '5s'", 'competencia', 'retirada_socio', 'financeiro_lancamentos_log', 'financeiro_agregado', 'ad_daily', 'ad_manual_spend', 'lancamentos_ignorados', 'lucro_operacional', 'resultado_apos_retiradas', "p_base text"]) {
+    if (!m58.includes(marca)) falhas.push(`migration do Lote 5 (financeiro) perdeu "${marca}"`)
+  }
+  const fin = ler('src/pages/Financeiro.tsx')
+  for (const marca of ['Lucro operacional', 'Retiradas dos sócios', 'Resultado após retiradas', 'Por competência', 'Por caixa', 'retirada_socio', 'p_base']) if (!fin.includes(marca)) falhas.push(`tela Financeiro perdeu "${marca}"`)
+  if (!ler('supabase/tests/lote5_financeiro_competencia.sql').includes('LOTE5 OK') || !ler('supabase/tests/lote5_prazo_definitivo_luto.sql').includes('LOTE5 OK')) falhas.push('testes SQL do Lote 5 sumiram')
+}
 // Lote 4 (12/12/2026): AQUECE_2M, BOM_DIA_9H e reativação de pagamentos em aguardo (3%)
 {
   const mL4 = readFileSync('supabase/migrations/20261231000057_lote4_aquece_bomdia_reativa3.sql', 'utf8')
