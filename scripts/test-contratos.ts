@@ -1156,5 +1156,26 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   // Teste SQL cobre as duas buscas do caso real
   for (const frase of ["'cartao de visita com hot stamping'", "'hot stamping'", "'hotstamping'", 'acabamento_nao_encontrado', "^(CFHF|CHVL)"]) if (!t68.includes(frase)) falhas.push(`Acabamento composto: teste SQL sem ${frase}`)
 }
+// Anúncios genéricos mapeados: lista de órfãos zerada (13/12/2026)
+{
+  const m69 = readFileSync(join(raiz, 'supabase/migrations/20261231000069_anuncios_genericos_mapear.sql'), 'utf8')
+  const t69 = readFileSync(join(raiz, 'supabase/tests/anuncios_genericos_mapear.sql'), 'utf8')
+  const m68b = readFileSync(join(raiz, 'supabase/migrations/20261231000068_busca_acabamento_composto_anuncios_orfaos.sql'), 'utf8')
+  if (!/lock_timeout/.test(m69)) falhas.push('Anúncios genéricos: migration 069 sem lock_timeout')
+  if (/fornecedor/i.test(m69) || /fornecedor/i.test(t69)) falhas.push('Anúncios genéricos: migration ou teste cita o fornecedor')
+  // Cartão Geral copia a vitrine do anúncio de dezembro (SV1200, CVL1000, CFHF500)
+  if (!m69.includes("'120248122019110160'") || !m69.includes("a.ad_id = '120248322369220160'") || !/not exists \(select 1 from public\.anuncios_produtos x where x\.ad_id = '120248122019110160'\)/.test(m69)) falhas.push('Anúncios genéricos: Cartão Geral precisa copiar a vitrine do anúncio de dezembro, de forma idempotente')
+  // Cartão Premium: 8 CVL + 12 CFHF + 6 CHVL
+  const prem = m69.slice(m69.indexOf("'120248077699210160'"))
+  const skusPrem = [...prem.matchAll(/'((?:CVL|CFHF|CHVL)[0-9A-Z]*)'/g)].map((m) => m[1])
+  const uniq = new Set(skusPrem)
+  if (uniq.size !== 26 || [...uniq].filter((s) => s.startsWith('CVL')).length !== 8 || [...uniq].filter((s) => s.startsWith('CFHF')).length !== 12 || [...uniq].filter((s) => s.startsWith('CHVL')).length !== 6) falhas.push(`Anúncios genéricos: Cartão Premium precisa de 8 CVL, 12 CFHF e 6 CHVL (achou ${uniq.size})`)
+  // Os 6 anúncios antes órfãos estão mapeados nas migrations 068 e 069 (e nada além disso sobra no alerta)
+  const mapeados = m68b + '\n' + m69
+  for (const ad of ['120248170692250160', '120248122024220160', '120248122019110160', '120248077708990160', '120248077699210160', '120248077705080160']) {
+    if (!mapeados.includes(`'${ad}'`)) falhas.push(`Anúncios genéricos: anúncio ${ad} sem mapeamento nas migrations 068/069`)
+  }
+  if (!t69.includes('120248077699210160') || !t69.includes('orfaos_total_14d') || !t69.includes('ainda orfas')) falhas.push('Anúncios genéricos: teste SQL precisa conferir que os 6 anúncios saíram da lista de órfãos')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
