@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, CheckCircle2, Globe, AtSign, MapPin, PhoneCall, Plus, Radar, RefreshCw, Search, UserPlus } from 'lucide-react'
+import { CalendarDays, CheckCircle2, Globe, AtSign, MapPin, MessageCircle, PhoneCall, Plus, Radar, RefreshCw, Search, UserPlus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
@@ -39,6 +39,8 @@ interface ItemFila {
   data_inicio: string
   dias_ate_evento: number
   outros_eventos_ligados: number
+  bloqueio_disparo: string | null
+  bloqueio_texto: string | null
 }
 
 interface Evento {
@@ -68,6 +70,10 @@ interface Funil {
   whatsapp_abertos: number
   taxa_conversao_whatsapp: number
   pedidos_pagos_prospeccao: number
+  disparos_total: number
+  disparos_hoje: number
+  limite_diario: number
+  respostas_disparo: number
 }
 
 interface LigacaoRecente {
@@ -126,13 +132,37 @@ const urlSegura = (u: string | null, base?: string) => {
 // ---------------------------------------------------------------------------------------------------------------------
 // Aba 1: fila de ligações
 // ---------------------------------------------------------------------------------------------------------------------
-function CartaoLigacao({ item, onDone }: { item: ItemFila; onDone: (r: Resultado, obs: string) => void | Promise<void> }) {
+const TEMPLATE_PROSPECCAO = 'prospeccao_evento_b2b'
+
+function CartaoLigacao({ item, onDone, onProspectar, templateStatus }: {
+  item: ItemFila
+  onDone: (r: Resultado, obs: string) => void | Promise<void>
+  onProspectar: (item: ItemFila) => void | Promise<void>
+  templateStatus: string | null
+}) {
   const [obs, setObs] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const u = urgencia(item.dias_ate_evento)
   const site = urlSegura(item.site)
   const insta = urlSegura(item.instagram, 'https://instagram.com/')
   const tel = item.telefone_normalizado
+
+  const aprovado = templateStatus === 'APPROVED'
+  // o botão só libera com template aprovado, telefone e nenhuma trava do banco (já prospectado, opt-out, conversa recente, limite diário)
+  const aviso = item.bloqueio_texto
+    ? item.bloqueio_texto
+    : !aprovado
+      ? `Template de prospecção ${templateStatus === 'PENDING' || !templateStatus ? 'aguardando aprovação da Meta' : `com status ${templateStatus}`}. Libera sozinho quando for aprovado (sincronize em Templates).`
+      : null
+
+  async function prospectar() {
+    setOcupado(true)
+    try {
+      await onProspectar(item)
+    } finally {
+      setOcupado(false)
+    }
+  }
 
   async function registrar(r: Resultado) {
     setOcupado(true)
@@ -181,6 +211,13 @@ function CartaoLigacao({ item, onDone }: { item: ItemFila; onDone: (r: Resultado
         {site && <Button asChild variant="outline" className="flex-1 md:flex-none"><a href={site} target="_blank" rel="noopener noreferrer"><Globe className="h-4 w-4" aria-hidden /> Site</a></Button>}
       </div>
 
+      <div className="space-y-1.5">
+        <Button className="h-12 w-full text-base md:h-10" variant="outline" disabled={ocupado || !tel || !!aviso} onClick={prospectar}>
+          <MessageCircle className="h-5 w-5" aria-hidden /> Prospectar no WhatsApp (1 clique)
+        </Button>
+        {tel && aviso && <p className={cn('text-xs', item.bloqueio_disparo ? 'font-semibold text-brand-red' : 'text-muted-foreground')} role="note">{aviso}</p>}
+      </div>
+
       <Input value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Observação (opcional)" aria-label="Observação da ligação" maxLength={300} />
 
       <div className="grid grid-cols-2 gap-2">
@@ -227,6 +264,25 @@ function AbaFila({ eventos }: { eventos: Evento[] }) {
     }
   }
 
+  const tplStatus = useQuery({
+    queryKey: ['prospeccao', 'template'],
+    queryFn: async () => {
+      const { data } = await supabase.from('templates_cache').select('status').eq('name', TEMPLATE_PROSPECCAO).eq('language', 'pt_BR').maybeSingle()
+      return (data?.status as string | undefined) ?? null
+    },
+  })
+
+  async function prospectar(item: ItemFila) {
+    try {
+      const r = await invokeFunction<{ mensagem?: string; aviso?: string }>('prospeccao-disparar', { acao: 'prospectar_whatsapp', expositor_id: item.id })
+      toast('ok', r.aviso ?? r.mensagem ?? 'Prospecção enviada.')
+    } catch (e) {
+      toast('error', e instanceof Error ? e.message : 'Não foi possível enviar.')
+    } finally {
+      qc.invalidateQueries({ queryKey: ['prospeccao'] })
+    }
+  }
+
   const opcoesEvento = eventos.filter((e) => ['aprovado', 'pronto', 'extraindo'].includes(e.status) && e.qtd_expositores > 0)
 
   return (
@@ -264,7 +320,7 @@ function AbaFila({ eventos }: { eventos: Evento[] }) {
         </EmptyState>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
-          {fila.data.map((item) => <CartaoLigacao key={item.id} item={item} onDone={(r, obs) => desfecho(item, r, obs)} />)}
+          {fila.data.map((item) => <CartaoLigacao key={item.id} item={item} onDone={(r, obs) => desfecho(item, r, obs)} onProspectar={prospectar} templateStatus={tplStatus.data ?? null} />)}
         </div>
       )}
     </div>
@@ -526,13 +582,16 @@ function AbaResultado() {
         ['WhatsApp aberto', f.whatsapp_abertos],
         ['Taxa de conversão', `${String(f.taxa_conversao_whatsapp).replace('.', ',')}%`],
         ['Pedidos pagos', f.pedidos_pagos_prospeccao],
+        ['Disparos de 1 clique', f.disparos_total],
+        ['Disparos hoje', `${f.disparos_hoje} de ${f.limite_diario}`],
+        ['Responderam ao disparo', f.respostas_disparo],
       ]
     : []
   return (
     <div className="space-y-5">
       {funil.error ? <ErrorState message={(funil.error as Error).message} onRetry={() => funil.refetch()} /> : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          {funil.isLoading ? [0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-24" />) : cards.map(([rotulo, valor]) => (
+          {funil.isLoading ? [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => <Skeleton key={i} className="h-24" />) : cards.map(([rotulo, valor]) => (
             <div key={rotulo} className="min-w-0 rounded-lg border bg-card p-4">
               <p className="tabular text-3xl font-black">{valor}</p>
               <p className="text-sm text-muted-foreground">{rotulo}</p>
@@ -580,7 +639,7 @@ export default function Prospeccao() {
     <div className="flex h-full flex-col">
       <header className="border-b px-4 py-3">
         <h1 className="text-xl font-black">Prospecção</h1>
-        <p className="text-sm text-muted-foreground">Feiras e eventos de Minas: ligue para os expositores e leve só quem pediu para a conversa.</p>
+        <p className="text-sm text-muted-foreground">Feiras e eventos de Minas: ligue para os expositores ou prospecte com 1 clique; quem responder cai na Laura.</p>
       </header>
       <Tabs defaultValue="fila" className="flex min-h-0 flex-1 flex-col">
         <TabsList>

@@ -1,5 +1,12 @@
 # Progresso do agente de IA
 
+## 13/12/2026: Prospecção de 1 clique + diferenciais da Laura (ajuste pós PR 273)
+- **Template Meta** `prospeccao_evento_b2b` (MARKETING, pt_BR, botões "Quero ver o catálogo" e "Não tenho interesse") submetido: status PENDING. O botão de 1 clique só libera com APPROVED; sincronizar em Templates depois da aprovação.
+- **Migration 065** (aplicada): `prospeccao_disparos` (um por telefone, para sempre), RPCs `prospeccao_disparo_reservar/confirmar/cancelar` e `prospeccao_optout_botao`, fila e funil com bloqueios, limite de 20 por dia, conversa nascendo com a Laura ligada e contexto do evento.
+- **Edge Functions:** `prospeccao-disparar` ganhou `prospectar_whatsapp` (único ponto de envio, sempre pelas travas); `whatsapp-webhook` trata o botão "Não tenho interesse" (opt-out, expositor sem interesse, follow-ups cancelados, sem acionar a Laura).
+- **WF2** (publicado, versão 08f122e3, exportado sem credenciais): novo nó `Regras Prospecção e diferenciais (dez26)` com os 3 diferenciais sem repetição e o atendimento de quem respondeu à prospecção. PROSP-1 e PROSP-2 seguem sem nenhum nó de envio.
+- **Testes:** SQL com rollback em produção (2º disparo em outro evento, opt-out, conversa ativa, limite de 20, IA ligada com contexto, botão de recusa, anon bloqueado), contratos, `npm run gate`. Nenhum cenário Gemini da Laura foi rodado.
+
 ## 13/12/2026: Módulo de Prospecção de eventos e expositores (MG)
 - **Entrega completa:** migration 064 (3 tabelas, RLS só equipe, 8 RPCs, gatilho de cruzamento com `contacts`), Edge Function `prospeccao-disparar`, tela `/prospeccao` (Fila de ligações, Eventos, Resultado) e workflows n8n PROSP-1 (radar, domingo 20h) e PROSP-2 (extrator e enriquecedor), publicados e exportados em `n8n/`. Detalhes em `docs/agente/prospeccao-eventos.md`.
 - **Blindagem:** nenhum envio de WhatsApp nos workflows (contrato no `npm test`); "Pediu WhatsApp" só cria contato com opt-in e conversa humana, sem enviar mensagem. Nada tocado em Laura, checkout, orcamento-pdf, templates, Meta Ads ou catálogo PDF.

@@ -1,7 +1,7 @@
 // Testes locais (Node >= 22): npm run test:webhook
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
-import { extractEvents, isOptOutMessage, shouldApplyStatus } from '../supabase/functions/_shared/parse.ts'
+import { extractEvents, isOptOutMessage, isProspeccaoNaoInteresse, shouldApplyStatus } from '../supabase/functions/_shared/parse.ts'
 import { verifySignature } from '../supabase/functions/_shared/signature.ts'
 
 const secret = 'segredo-de-teste-nao-real'
@@ -92,3 +92,8 @@ console.log('OK: assinatura, parsing, ordem de status e descadastro validados')
   assert.equal(por['w.doc'].meta?.filename, 'proposta.pdf')
   console.log('OK: vídeo, figurinha, contato, reação, resposta, encaminhada, áudio de voz, documento e tipo não suportado')
 }
+
+// Botão "Não tenho interesse" da prospecção (resposta rápida do template): chega como texto e só vale com a frase inteira
+for (const ok of ['Não tenho interesse', 'nao tenho interesse', 'NÃO TENHO INTERESSE!']) assert.equal(isProspeccaoNaoInteresse(ok), true, `"${ok}" é o botão`)
+for (const no of ['Não tenho interesse no azul, mas quero o vermelho', 'Quero ver o catálogo', 'tenho interesse']) assert.equal(isProspeccaoNaoInteresse(no), false, `"${no}" não é o botão`)
+console.log('OK: botão Não tenho interesse da prospecção')

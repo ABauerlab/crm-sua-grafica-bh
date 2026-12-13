@@ -2,7 +2,7 @@ import { acionarAgente } from '../_shared/agente.ts'
 import { serviceClient } from '../_shared/http.ts'
 import { copiarMidiaDaMensagem, transcreverMensagem } from '../_shared/midia.ts'
 import { confirmOptOut } from '../_shared/optout.ts'
-import { extractEvents, isOptOutMessage, shouldApplyStatus } from '../_shared/parse.ts'
+import { extractEvents, isOptOutMessage, isProspeccaoNaoInteresse, shouldApplyStatus } from '../_shared/parse.ts'
 import { verifySignature } from '../_shared/signature.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 
@@ -96,9 +96,22 @@ async function processarEvento(db: SupabaseClient, payload: any): Promise<boolea
         if (changed?.length) await confirmOptOut(db, changed[0].id, m.waId)
       }
 
+      // Botão "Não tenho interesse" da prospecção: opt-out imediato, expositor sem interesse, follow-ups cancelados, sem a Laura insistir.
+      // Quem não recebeu a prospecção segue o fluxo normal (o banco devolve ok = false).
+      let prospeccaoRecusa = false
+      if (gravada && m.type === 'text' && isProspeccaoNaoInteresse(m.body)) {
+        const { data: rec, error: recErr } = await db.rpc('prospeccao_optout_botao', { p_wa_id: m.waId })
+        if (recErr) throw recErr
+        const r = rec as { ok?: boolean; mudou?: boolean; contact_id?: string } | null
+        if (r?.ok) {
+          prospeccaoRecusa = true
+          if (r.mudou && r.contact_id) await confirmOptOut(db, r.contact_id, m.waId)
+        }
+      }
+
       // Mensagem nova (a duplicada devolve null) e que não é o PARAR: avisa o WF1 do n8n, depois do descadastro (o agente confere o optout).
       // O agente decide se responde; falha aqui nunca derruba o processamento.
-      if (gravada && m.type !== 'reaction' && !(m.type === 'text' && isOptOutMessage(m.body))) {
+      if (gravada && m.type !== 'reaction' && !prospeccaoRecusa && !(m.type === 'text' && isOptOutMessage(m.body))) {
         await acionarAgente(String(gravada), { url: Deno.env.get('N8N_WF1_URL'), token: Deno.env.get('N8N_WF1_TOKEN') })
       }
       if (gravada && TIPOS_COM_ARQUIVO.includes(m.type) && m.mediaId) midias.push({ id: String(gravada), type: m.type })
