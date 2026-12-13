@@ -1018,5 +1018,46 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!readFileSync(join(raiz, 'src/components/Layout.tsx'), 'utf8').includes("to: '/ecommerce'")) falhas.push('Lote 6: aba E-commerce sumiu do menu')
   for (const t of ['lote6_luto_followups', 'lote6_loja_eventos']) if (!existsSync(join(raiz, `supabase/tests/${t}.sql`))) falhas.push(`supabase/tests/${t}.sql não existe`)
 }
+// Prospecção de eventos e expositores de MG (13/12/2026): blindagem anti-disparo frio, workflows do n8n e RLS sem anon
+{
+  const nomes = ['GBH-PROSP-1-Radar-Eventos-MG.json', 'GBH-PROSP-2-Extrator-Expositores.json']
+  for (const f of nomes) {
+    if (!existsSync(join(n8n, f))) { falhas.push(`Prospecção: n8n/${f} não existe`); continue }
+    const txt = readFileSync(join(n8n, f), 'utf8')
+    let wf: { name?: string; nodes?: { name: string; type: string; parameters?: Record<string, unknown>; credentials?: unknown }[]; connections?: unknown; settings?: { executionTimeout?: number } }
+    try { wf = JSON.parse(txt) } catch { falhas.push(`Prospecção: ${f} não é JSON válido`); continue }
+    if (!wf.name?.startsWith('GBH | PROSP-') || !Array.isArray(wf.nodes) || !wf.nodes.length || !wf.connections) falhas.push(`Prospecção: ${f} sem nome GBH | PROSP-, nós ou conexões`)
+    const limite = wf.settings?.executionTimeout
+    if (!limite || limite > 300) falhas.push(`Prospecção: ${f} precisa de executionTimeout de no máximo 300 s`)
+    if (/"credentials"/.test(txt)) falhas.push(`Prospecção: ${f} não pode carregar referência de credenciais`)
+    // Blindagem: nenhum caminho de envio ao WhatsApp (nem pelo CRM, nem pela Meta, nem pelo agente)
+    if (/whatsapp-send|agente-enviar|proativo-enviar|alertas-enviar|cliente-pago-avisar|catalogo-enviar|graph\.facebook\.com|whatsapp_biz|enviar_proativo|wa_id/i.test(txt)) falhas.push(`Prospecção: ${f} tem caminho de envio de WhatsApp (proibido disparo frio)`)
+    for (const n of wf.nodes ?? []) if (/whatsapp/i.test(n.type)) falhas.push(`Prospecção: ${f} usa o nó ${n.type}`)
+    // Sem agente com ferramentas: chamadas JSON diretas
+    for (const n of wf.nodes ?? []) if (/langchain|\.agent$/i.test(n.type)) falhas.push(`Prospecção: ${f} não pode usar AI Agent (chamada direta de extração)`)
+    if (/gemini-flash-latest|gemini-pro|2\.5-flash-lite/.test(txt)) falhas.push(`Prospecção: ${f} deve usar o Flash-Lite atual fixo`)
+    if (/fornecedor/i.test(txt)) falhas.push(`Prospecção: ${f} cita o fornecedor`)
+  }
+  const p1 = readFileSync(join(n8n, nomes[0]), 'utf8')
+  if (!p1.includes('prospeccao_evento_salvar') || !p1.includes('0 20 * * 0') || !p1.includes('America/Sao_Paulo')) falhas.push('Prospecção: PROSP-1 precisa agendar domingo 20h (America/Sao_Paulo) e gravar por prospeccao_evento_salvar')
+  const p2 = readFileSync(join(n8n, nomes[1]), 'utf8')
+  if (!p2.includes('prospeccao_expositores_importar_lote') || !p2.includes('prospeccao_evento_marcar') || !p2.includes('errorTrigger')) falhas.push('Prospecção: PROSP-2 precisa importar o lote, devolver o evento a aprovado no erro e ter o gatilho de erro')
+  if (/cpf|document/i.test(p2)) falhas.push('Prospecção: PROSP-2 não coleta CPF nem documento (LGPD B2B)')
+
+  const mp = readFileSync(join(raiz, 'supabase/migrations/20261231000064_prospeccao_eventos.sql'), 'utf8')
+  if (!/lock_timeout/.test(mp)) falhas.push('Prospecção: migration sem lock_timeout')
+  if ((mp.match(/enable row level security/g) ?? []).length < 3) falhas.push('Prospecção: RLS ligada nas 3 tabelas')
+  if (/\bto anon\b|grant[^;]*\banon\b/i.test(mp.replace(/revoke[^;]*;/gi, ''))) falhas.push('Prospecção: nenhum grant para anon')
+  if (/\bcpf\b/i.test(mp)) falhas.push('Prospecção: sem campo de CPF')
+  if (!mp.includes('private.prospeccao_autorizado()')) falhas.push('Prospecção: as funções precisam conferir equipe ou service role')
+  if (/fornecedor/i.test(mp)) falhas.push('Prospecção: migration cita o fornecedor')
+  const edge = readFileSync(join(raiz, 'supabase/functions/prospeccao-disparar/index.ts'), 'utf8')
+  if (!edge.includes('requireStaff') || !edge.includes('N8N_PROSPECCAO_RADAR_WEBHOOK_URL') || !edge.includes('N8N_PROSPECCAO_EXTRATOR_WEBHOOK_URL') || !edge.includes("'aprovado'")) falhas.push('Prospecção: prospeccao-disparar precisa de requireStaff, dos dois segredos e de reverter para aprovado')
+  if (/whatsapp|graph\.facebook/i.test(edge)) falhas.push('Prospecção: prospeccao-disparar não fala com o WhatsApp')
+  if (!/\[functions\.prospeccao-disparar\]\s*\nverify_jwt = true/.test(readFileSync(join(raiz, 'supabase/config.toml'), 'utf8'))) falhas.push('Prospecção: prospeccao-disparar precisa de verify_jwt = true no config.toml')
+  if (!readFileSync(join(raiz, 'src/App.tsx'), 'utf8').includes('path="/prospeccao"')) falhas.push('Prospecção: rota /prospeccao não existe')
+  if (!readFileSync(join(raiz, 'src/components/Layout.tsx'), 'utf8').includes("to: '/prospeccao'")) falhas.push('Prospecção: item /prospeccao sumiu do menu')
+  if (!existsSync(join(raiz, 'supabase/tests/prospeccao_eventos.sql'))) falhas.push('supabase/tests/prospeccao_eventos.sql não existe')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
