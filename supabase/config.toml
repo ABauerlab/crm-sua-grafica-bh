@@ -139,3 +139,7 @@ verify_jwt = false
 # Prospecção de eventos: ponte CRM -> n8n (PROSP-1 e PROSP-2). Só equipe logada; a função ainda confere o perfil em profiles
 [functions.prospeccao-disparar]
 verify_jwt = true
+
+# Disparo automático da prospecção: só o agendamento do banco chama, com x-cron-secret (sem JWT)
+[functions.prospeccao-auto]
+verify_jwt = false
