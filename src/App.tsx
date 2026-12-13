@@ -21,6 +21,7 @@ const Campaigns = lazy(() => import('@/pages/Campaigns'))
 const Bling = lazy(() => import('@/pages/Bling'))
 const Financeiro = lazy(() => import('@/pages/Financeiro'))
 const Tasks = lazy(() => import('@/pages/Tasks'))
+const Prospeccao = lazy(() => import('@/pages/Prospeccao'))
 const PaymentThanks = lazy(() => import('@/pages/PaymentThanks'))
 
 function PageFallback() {
@@ -71,6 +72,7 @@ export default function App() {
             <Route path="/pagamentos" element={<Navigate to="/financeiro?aba=pagamentos" replace />} />
             <Route path="/financeiro" element={<Financeiro />} />
             <Route path="/bling" element={<Bling />} />
+            <Route path="/prospeccao" element={<Prospeccao />} />
             <Route path="/tarefas" element={<Tasks />} />
             <Route path="/templates" element={<Navigate to="/campanhas?aba=templates" replace />} />
             <Route path="/configuracoes" element={<Settings />} />

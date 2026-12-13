@@ -20,6 +20,7 @@ import {
   Ellipsis,
   MessageSquare,
   Package,
+  PhoneCall,
   Search,
   Settings,
   Store,
@@ -56,6 +57,7 @@ const NAV: { to: string; label: string; icon: LucideIcon; admin?: boolean }[] = 
   { to: '/campanhas', label: 'Campanhas', icon: Megaphone },
   { to: '/financeiro', label: 'Financeiro', icon: Wallet },
   { to: '/bling', label: 'Bling e NF', icon: FileCheck2 },
+  { to: '/prospeccao', label: 'Prospecção', icon: PhoneCall },
   { to: '/tarefas', label: 'Tarefas', icon: ListChecks },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ]

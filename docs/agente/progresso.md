@@ -1,5 +1,11 @@
 # Progresso do agente de IA
 
+## 13/12/2026: Módulo de Prospecção de eventos e expositores (MG)
+- **Entrega completa:** migration 064 (3 tabelas, RLS só equipe, 8 RPCs, gatilho de cruzamento com `contacts`), Edge Function `prospeccao-disparar`, tela `/prospeccao` (Fila de ligações, Eventos, Resultado) e workflows n8n PROSP-1 (radar, domingo 20h) e PROSP-2 (extrator e enriquecedor), publicados e exportados em `n8n/`. Detalhes em `docs/agente/prospeccao-eventos.md`.
+- **Blindagem:** nenhum envio de WhatsApp nos workflows (contrato no `npm test`); "Pediu WhatsApp" só cria contato com opt-in e conversa humana, sem enviar mensagem. Nada tocado em Laura, checkout, orcamento-pdf, templates, Meta Ads ou catálogo PDF.
+- **Segredos a preencher pelo dono (Supabase > Edge Functions > Secrets):** `N8N_PROSPECCAO_RADAR_WEBHOOK_URL`, `N8N_PROSPECCAO_EXTRATOR_WEBHOOK_URL` e `N8N_PROSPECCAO_TOKEN`.
+- **Testes:** SQL com rollback em produção, contratos, `npm run gate` verde, advisors sem ERROR novo, capturas em `docs/telas/prospeccao/`. Uma execução real do PROSP-1 (manual, sem alerta) achou e gravou 1 evento real de MG (status `novo`, aguarda curadoria). O PROSP-2 não foi executado ponta a ponta de propósito (só roda em evento aprovado pelo dono).
+
 ## 12/12/2026: Lote 7 (ajuste pontual: fotos das opções 1 a 4 em produto-opcoes e produto-fotos)
 - **Casos:** Henrique (12/12, 08:34; 4 tamanhos do ímã flexível com corte especial, só a Opção 2 saiu com foto) e Davi Reis (11/12, 17:56; caixas para canetas e bijuterias, nenhuma com foto).
 - **Causa raiz:** `produto-opcoes` só aceitava `produto_fotos` com o SKU exato (`foto_aprovadas`); só IM01 tinha foto ali, e as caixas nenhuma (só fotos de grupo, "CAIXAS E EMBALAGENS", descartadas desde o Lote 2). A foto real de cada linha já existia em `loja_fichas.foto_path` (3.817 fichas `ok`, todas com foto), ligada ao SKU por `private.loja_chave(produto_fotos_mapa.caminho)`, mas nenhuma função de envio a usava. Além disso a função chamava `rebuscar` (até 40 s por opção) que só preenche foto de grupo aproximada, inútil para foto própria.

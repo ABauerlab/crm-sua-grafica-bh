@@ -1,0 +1,669 @@
+{
+  "name": "GBH | PROSP-2 | Extrator & Enriquecedor",
+  "nodes": [
+    {
+      "name": "Extrair expositores (CRM)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        128
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gbh-prosp2-extrator-9b27d4f1a8c6503e",
+        "authentication": "none",
+        "responseMode": "onReceived",
+        "options": {
+          "noResponseBody": true,
+          "onlyRunIf": "={{ !!$json.headers['x-prospeccao-token'] && !!$json.body && !!$json.body.evento_id }}"
+        }
+      }
+    },
+    {
+      "name": "Preparar evento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Valida o corpo enviado pela Edge Function e guarda o evento para o tratamento de erro global.\nconst b = ($input.first().json || {}).body || {};\nconst id = String(b.evento_id || '');\nif (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('evento_id inválido');\nconst sd = $getWorkflowStaticData('global');\nsd.prosp2_evento = id;\nsd.prosp2_em = Date.now();\nreturn [{ json: { evento_id: id, nome: String(b.nome || ''), cidade: String(b.cidade || ''), data_inicio: String(b.data_inicio || ''), url_oficial: b.url_oficial || null, url_expositores: b.url_expositores || null } }];"
+      }
+    },
+    {
+      "name": "Baixar página e achar link de expositores",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Lê a página de expositores (ou descobre o link a partir da página oficial). PDF segue para o leitor de PDF.\nconst ev = $input.first().json;\nconst UA = 'Mozilla/5.0 (compatible; SuaGraficaBH-Extrator/1.0)';\nconst baixar = async (url) => {\n  try {\n    const r = await this.helpers.httpRequest({ method: 'GET', url: url, timeout: 15000, headers: { 'User-Agent': UA, 'Accept-Language': 'pt-BR,pt;q=0.9' }, returnFullResponse: true, ignoreHttpStatusCode: true, encoding: 'arraybuffer' });\n    const tipo = String((r.headers || {})['content-type'] || '');\n    if (/pdf/i.test(tipo) || /[.]pdf([?#]|$)/i.test(url)) return { pdf: true, html: '' };\n    const buf = r.body;\n    const html = Buffer.isBuffer(buf) ? buf.toString('utf8') : String(buf || '');\n    return { pdf: false, html: r.statusCode < 400 ? html : '' };\n  } catch (e) { return { pdf: false, html: '' }; }\n};\nconst limpar = (h) => String(h).replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ');\nconst linksDe = (h, base) => {\n  const out = [];\n  const re = /<a[^>]+href=[\"']([^\"'#]+)[\"'][^>]*>([\\s\\S]*?)<\\/a>/gi;\n  let m;\n  while ((m = re.exec(h)) && out.length < 80) {\n    const t = m[2].replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();\n    let u = m[1];\n    if (/^(javascript|mailto|tel):/i.test(u)) continue;\n    try { u = new URL(u, base).href; } catch (e) { continue; }\n    out.push({ t: t.slice(0, 80), u: u });\n  }\n  return out;\n};\nlet alvo = ev.url_expositores || null;\nif (!alvo && ev.url_oficial) {\n  const home = await baixar(ev.url_oficial);\n  alvo = ev.url_oficial;\n  if (home.html) {\n    const achado = linksDe(limpar(home.html), ev.url_oficial).filter((l) => /expositor|exhibitor|patrocin|participante|empresas|marcas|catalogo|catálogo|stands?|estandes?/i.test(l.t + ' ' + l.u))[0];\n    if (achado) alvo = achado.u;\n  }\n}\nif (!alvo) return [{ json: Object.assign({}, ev, { alvo: null, pdf: false, texto: '', links: [] }) }];\nconst pg = await baixar(alvo);\nif (pg.pdf) return [{ json: Object.assign({}, ev, { alvo: alvo, pdf: true, texto: '', links: [] }) }];\nconst h = limpar(pg.html);\nconst links = linksDe(h, alvo).slice(0, 60).map((l) => l.t + ' => ' + l.u);\nconst texto = h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim().slice(0, 12000);\nreturn [{ json: Object.assign({}, ev, { alvo: alvo, pdf: false, texto: texto, links: links }) }];"
+      }
+    },
+    {
+      "name": "É PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        128
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.pdf }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Baixar PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        896,
+        48
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.alvo }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000
+    },
+    {
+      "name": "Ler PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        48
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Texto do PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        48
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ev = $('Baixar página e achar link de expositores').first().json;\nconst t = String(($input.first().json || {}).text || '').replace(/\\s+/g, ' ').trim().slice(0, 12000);\nreturn [{ json: Object.assign({}, ev, { pdf: false, texto: t, links: [] }) }];"
+      }
+    },
+    {
+      "name": "Pedido à IA (lista de expositores)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const d = $input.first().json;\nconst sd = $getWorkflowStaticData('global');\nif (!d.texto || d.texto.length < 200) {\n  delete sd.prosp2_evento;\n  return [{ json: { sem_texto: true, evento_id: d.evento_id, erro_msg: 'Lista de expositores nao encontrada automaticamente; use Adicionar expositores manualmente.' } }];\n}\nconst prompt = 'Evento: ' + d.nome + ' em ' + d.cidade + '. Do texto abaixo, liste os NOMES das empresas expositoras, patrocinadoras ou participantes com estande. Só empresas e marcas: não inclua palestrantes, órgãos públicos, salas, categorias nem o próprio evento. No máximo 40. Se algum dos links levar ao site da empresa, informe em site. Não invente nenhum nome. Responda apenas JSON {\"expositores\":[{\"nome\":\"\",\"site\":\"\"}]}. TEXTO: ' + d.texto + ' LINKS: ' + (d.links || []).join(' | ');\nreturn [{ json: { sem_texto: false, evento: { evento_id: d.evento_id, nome: d.nome, cidade: d.cidade, data_inicio: d.data_inicio }, corpo: { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 4096 } } } }];"
+      }
+    },
+    {
+      "name": "Há texto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        128
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.sem_texto }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "IA lista expositores (Flash-Lite)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2016,
+        48
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.corpo) }}",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "name": "Empresas (até 40)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        48
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ev = $('Pedido à IA (lista de expositores)').first().json.evento;\nconst norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();\nlet lista = [];\ntry {\n  const j = JSON.parse($input.first().json.candidates[0].content.parts[0].text);\n  lista = Array.isArray(j) ? j : (j.expositores || []);\n} catch (e) { lista = []; }\nconst vistos = {};\nconst out = [];\nlista.forEach((e) => {\n  const nome = String((e && e.nome) || '').replace(/\\s+/g, ' ').trim();\n  const k = norm(nome);\n  if (nome.length < 3 || nome.length > 80 || !k || vistos[k]) return;\n  if (/^(expositores?|patrocinadores?|realiza[cç][aã]o|apoio|programa[cç][aã]o|ingressos?|contato)$/i.test(nome)) return;\n  vistos[k] = true;\n  out.push({ nome: nome, site: e.site && /^https?:\\/\\//i.test(String(e.site)) ? String(e.site).slice(0, 300) : null });\n});\nconst lim = out.slice(0, 40);\nif (!lim.length) {\n  const sd = $getWorkflowStaticData('global');\n  delete sd.prosp2_evento;\n  return [{ json: { achou: false, evento_id: ev.evento_id, erro_msg: 'Lista de expositores nao encontrada automaticamente; use Adicionar expositores manualmente.' } }];\n}\nreturn [{ json: { achou: true, evento: ev, empresas: lim } }];"
+      }
+    },
+    {
+      "name": "Achou empresas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2464,
+        48
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.achou }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "name": "Enriquecer (dados comerciais públicos)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Só dado comercial público divulgado pela própria empresa. Nunca inventa telefone: sem fonte confiável fica vazio.\nconst d = $input.first().json;\nconst ev = d.evento;\nconst t0 = Date.now();\nconst UA = 'Mozilla/5.0 (compatible; SuaGraficaBH-Enriquecedor/1.0)';\nconst BLOQ = /(facebook|instagram|linkedin|youtube|twitter|x\\.com|tiktok|wikipedia|mercadolivre|olx|google|bing|cnpj|casadosdados|guiamais|telelistas|apontador|econodata|solutudo|infoplex|reclameaqui|sympla|eventbrite|duckduckgo)/i;\nconst pausa = (ms) => new Promise((r) => setTimeout(r, ms));\nconst baixar = async (url) => {\n  try {\n    const r = await this.helpers.httpRequest({ method: 'GET', url: url, timeout: 8000, headers: { 'User-Agent': UA, 'Accept-Language': 'pt-BR,pt;q=0.9' }, returnFullResponse: true, ignoreHttpStatusCode: true });\n    return r.statusCode < 400 && typeof r.body === 'string' ? r.body : '';\n  } catch (e) { return ''; }\n};\nconst norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();\nconst palavras = (nome) => norm(nome).split(' ').filter((w) => w.length >= 4 && !/^(ltda|eireli|epp|comercio|industria|servicos|brasil|minas|grupo|empresa)$/.test(w));\nconst tels = (html) => {\n  const out = [];\n  const add = (raw) => {\n    let x = String(raw).replace(/[^0-9]/g, '').replace(/^0+/, '');\n    if (x.indexOf('55') === 0 && x.length >= 12) x = x.slice(2);\n    if (x.length !== 10 && x.length !== 11) return;\n    const ddd = Number(x.slice(0, 2));\n    if (ddd < 11 || ddd > 99) return;\n    if (x.length === 11 && x.charAt(2) !== '9') return;\n    if (x.length === 10 && !/[2-5]/.test(x.charAt(2))) return;\n    if (/^(\\d)\\1+$/.test(x.slice(2))) return;\n    if (out.indexOf(x) < 0) out.push(x);\n  };\n  (html.match(/href=[\"']tel:[^\"']+[\"']/gi) || []).forEach((m) => add(m.replace(/href=[\"']tel:/i, '')));\n  const plano = html.replace(/<[^>]+>/g, ' ');\n  (plano.match(/\\(\\d{2}\\)\\s?9?\\d{4}-?\\d{4}/g) || []).forEach(add);\n  (plano.match(/\\b\\d{2}\\s9?\\d{4}-\\d{4}\\b/g) || []).forEach(add);\n  out.sort((a, b) => (/^3[1-8]/.test(b) ? 1 : 0) - (/^3[1-8]/.test(a) ? 1 : 0));\n  return out;\n};\nconst enriquecer = async (emp) => {\n  const r = { nome: emp.nome, site: null, instagram: null, tel1: null, tel2: null, email: null, sobre: '' };\n  let site = emp.site || null;\n  if (!site) {\n    const html = await baixar('https://html.duckduckgo.com/html/?q=' + encodeURIComponent(emp.nome + ' ' + ev.cidade + ' MG'));\n    const achados = (html.match(/class=\"result__a\"[^>]*href=\"([^\"]+)\"/g) || []).map((m) => m.replace(/^.*href=\"/, '').replace(/\"$/, ''));\n    for (const l of achados) {\n      let u = l;\n      const mm = u.match(/uddg=([^&]+)/);\n      if (mm) u = decodeURIComponent(mm[1]);\n      if (u.indexOf('//') === 0) u = 'https:' + u;\n      if (!/^https?:/i.test(u)) continue;\n      if (BLOQ.test(u)) {\n        const ig = u.match(/instagram\\.com\\/([A-Za-z0-9_.]{2,30})/);\n        if (ig && !r.instagram && !/^(p|explore|reel|reels|accounts|tv)$/i.test(ig[1])) r.instagram = '@' + ig[1];\n        continue;\n      }\n      site = u;\n      break;\n    }\n  }\n  if (site) {\n    let home = await baixar(site);\n    const titulo = ((home.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i) || [])[1] || '').replace(/\\s+/g, ' ').trim();\n    const confere = palavras(emp.nome).some((w) => norm(site + ' ' + titulo).indexOf(w) >= 0);\n    if (home && confere) {\n      r.site = site.slice(0, 300);\n      const desc = ((home.match(/<meta[^>]+name=[\"']description[\"'][^>]+content=[\"']([^\"']+)[\"']/i) || [])[1] || '').trim();\n      r.sobre = (titulo + '. ' + desc).slice(0, 220);\n      const contato = (home.match(/href=[\"']([^\"']*(contato|fale-conosco|contact)[^\"']*)[\"']/i) || [])[1];\n      if (contato) {\n        try { home = home + ' ' + (await baixar(new URL(contato, site).href)); } catch (e) { /* segue com a home */ }\n      }\n      const t = tels(home);\n      r.tel1 = t[0] || null;\n      r.tel2 = t[1] || null;\n      const ig = home.match(/instagram\\.com\\/([A-Za-z0-9_.]{2,30})/);\n      if (ig && !r.instagram && !/^(p|explore|reel|reels|accounts|tv|sharer)$/i.test(ig[1])) r.instagram = '@' + ig[1];\n      const em = (home.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][a-z]{2,}/g) || []).filter((e) => !/noreply|no-reply|sentry|wixpress|example|[.](png|jpg|gif|svg|webp)$/i.test(e))[0];\n      if (em) r.email = em.toLowerCase().slice(0, 200);\n    }\n  }\n  return r;\n};\nconst resultado = [];\nconst lista = d.empresas;\nfor (let i = 0; i < lista.length; i += 5) {\n  if (Date.now() - t0 > 170000) { lista.slice(i).forEach((e) => resultado.push({ nome: e.nome, site: null, instagram: null, tel1: null, tel2: null, email: null, sobre: '' })); break; }\n  const parte = lista.slice(i, i + 5);\n  const feitos = await Promise.all(parte.map((e) => enriquecer(e)));\n  feitos.forEach((f) => resultado.push(f));\n  await pausa(700);\n}\nreturn [{ json: { evento: ev, itens: resultado } }];"
+      }
+    },
+    {
+      "name": "Pedido de segmento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const d = $input.first().json;\nconst linhas = d.itens.map((e, i) => i + '. ' + e.nome + (e.sobre ? ' | ' + e.sobre : ''));\nconst prompt = 'Para cada empresa, dê o segmento de atuação em até 3 palavras (ex.: alimentos, móveis, construção, saúde, moda, tecnologia, agro, serviços). Use só o nome e a descrição; se não der para saber, deixe vazio. Responda apenas JSON {\"itens\":[{\"i\":0,\"segmento\":\"\"}]}. EMPRESAS: ' + linhas.join(' ## ');\nreturn [{ json: { corpo: { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 2048 } } } }];"
+      }
+    },
+    {
+      "name": "IA segmento (Flash-Lite)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3136,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.corpo) }}",
+        "options": {
+          "timeout": 40000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "name": "Montar lote",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// O gancho de ligação (sem travessão, com evento, cidade, data e entrega) é montado pelo banco na importação.\nconst e = $('Enriquecer (dados comerciais públicos)').first().json;\nlet seg = {};\ntry {\n  const j = JSON.parse($input.first().json.candidates[0].content.parts[0].text);\n  (Array.isArray(j) ? j : (j.itens || [])).forEach((x) => { if (x && typeof x.i === 'number' && x.segmento) seg[x.i] = String(x.segmento).slice(0, 60); });\n} catch (err) { seg = {}; }\nconst itens = e.itens.map((x, i) => ({\n  nome_empresa: x.nome, segmento: seg[i] || null, telefone_principal: x.tel1, telefone_secundario: x.tel2,\n  site: x.site, instagram: x.instagram, email_comercial: x.email\n}));\nreturn [{ json: { evento_id: e.evento.evento_id, itens: itens } }];"
+      }
+    },
+    {
+      "name": "Gravar lote (prospeccao_expositores_importar_lote)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3584,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/rpc/prospeccao_expositores_importar_lote",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_evento_id: $json.evento_id, p_itens: $json.itens }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000
+    },
+    {
+      "name": "Concluir",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3808,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const sd = $getWorkflowStaticData('global');\ndelete sd.prosp2_evento;\nreturn [{ json: { ok: true, resultado: $input.first().json } }];"
+      }
+    },
+    {
+      "name": "Voltar para aprovado com erro",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2688,
+        224
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/rpc/prospeccao_evento_marcar",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_evento_id: $json.evento_id, p_status: \"aprovado\", p_erro: $json.erro_msg }) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000
+    },
+    {
+      "name": "Erro inesperado",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        368
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Evento do erro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        368
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Falha inesperada: devolve o evento que estava em extração para Aprovado, com o motivo.\nconst sd = $getWorkflowStaticData('global');\nconst id = sd.prosp2_evento;\nconst quando = sd.prosp2_em || 0;\ndelete sd.prosp2_evento;\nif (!id || Date.now() - quando > 20 * 60 * 1000) return [];\nconst msg = String((((($input.first().json || {}).execution || {}).error || {}).message) || 'erro desconhecido').slice(0, 200);\nreturn [{ json: { evento_id: id, erro_msg: 'Falha na extração (' + msg + '). Tente de novo ou use Adicionar expositores.' } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Extrair expositores (CRM)": {
+      "main": [
+        [
+          {
+            "node": "Preparar evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar evento": {
+      "main": [
+        [
+          {
+            "node": "Baixar página e achar link de expositores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baixar página e achar link de expositores": {
+      "main": [
+        [
+          {
+            "node": "É PDF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É PDF?": {
+      "main": [
+        [
+          {
+            "node": "Baixar PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pedido à IA (lista de expositores)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baixar PDF": {
+      "main": [
+        [
+          {
+            "node": "Ler PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler PDF": {
+      "main": [
+        [
+          {
+            "node": "Texto do PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Texto do PDF": {
+      "main": [
+        [
+          {
+            "node": "Pedido à IA (lista de expositores)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedido à IA (lista de expositores)": {
+      "main": [
+        [
+          {
+            "node": "Há texto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Há texto?": {
+      "main": [
+        [
+          {
+            "node": "IA lista expositores (Flash-Lite)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Voltar para aprovado com erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA lista expositores (Flash-Lite)": {
+      "main": [
+        [
+          {
+            "node": "Empresas (até 40)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Empresas (até 40)": {
+      "main": [
+        [
+          {
+            "node": "Achou empresas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Achou empresas?": {
+      "main": [
+        [
+          {
+            "node": "Enriquecer (dados comerciais públicos)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Voltar para aprovado com erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enriquecer (dados comerciais públicos)": {
+      "main": [
+        [
+          {
+            "node": "Pedido de segmento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedido de segmento": {
+      "main": [
+        [
+          {
+            "node": "IA segmento (Flash-Lite)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA segmento (Flash-Lite)": {
+      "main": [
+        [
+          {
+            "node": "Montar lote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar lote": {
+      "main": [
+        [
+          {
+            "node": "Gravar lote (prospeccao_expositores_importar_lote)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar lote (prospeccao_expositores_importar_lote)": {
+      "main": [
+        [
+          {
+            "node": "Concluir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Erro inesperado": {
+      "main": [
+        [
+          {
+            "node": "Evento do erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evento do erro": {
+      "main": [
+        [
+          {
+            "node": "Voltar para aprovado com erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "timezone": "America/Sao_Paulo",
+    "executionTimeout": 300
+  },
+  "tags": [
+    {
+      "name": "gbh"
+    }
+  ],
+  "meta": {
+    "builderVariant": "mcp",
+    "descricao": "Prospecção: chamado pelo CRM ao aprovar um evento. Lê a página ou PDF de expositores, enriquece só dados comerciais públicos (até 40 empresas), grava pelo banco e marca o evento como pronto. Não envia nada pelo WhatsApp."
+  }
+}

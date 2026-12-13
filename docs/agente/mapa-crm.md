@@ -716,3 +716,6 @@ Tabela `retornos_agendados`; regra `RETORNO` em `followup_regras` (família cad�
 - Tabela `loja_eventos` (RLS, só equipe lê), RPCs `loja_evento_registrar` (anon) e `ecommerce_resumo` (equipe), gatilhos `orders_zz_loja_evento_purchase` e `orders_loja_evento_teste`.
 - Tela `/ecommerce` (`src/pages/Ecommerce.tsx`, `src/hooks/ecommerce.ts`); rota da loja `ecommerce/app/api/v1/loja-eventos`; registro em `ecommerce/lib/meta.ts` (`rastrear`).
 - `loja-arquivo` aceita `site` e `ecommerce`; `private.contato_bloqueado_proativo` e `public.followup_reservar` pulam conversa de luto.
+
+## Prospecção de eventos (13/12/2026)
+Rota `/prospeccao` (menu Prospecção). Tabelas `prospeccao_eventos`, `prospeccao_expositores`, `prospeccao_ligacoes` (RLS equipe); RPCs `prospeccao_*`; Edge Function `prospeccao-disparar`; workflows `GBH | PROSP-1` e `GBH | PROSP-2` (`n8n/`). Zero envio automático de WhatsApp. Detalhes em `docs/agente/prospeccao-eventos.md`.
