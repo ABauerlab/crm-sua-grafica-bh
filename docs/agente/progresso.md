@@ -1,5 +1,13 @@
 # Progresso do agente de IA
 
+## 13/12/2026: Prospecção automática (radar diário + aprovação automática + busca de expositores na web)
+- **Pedido do dono:** a máquina de prospecção tem que achar eventos de todo tipo e os expositores sozinha, todo dia, sem clique e com custo controlado. O teste do operador falhou porque o único evento achado não tinha site oficial e o PROSP-2 não tinha plano B.
+- **Causas:** o DuckDuckGo devolvia CAPTCHA ao n8n (as 8 buscas por cidade vinham vazias) e o PROSP-2 só lia páginas já conhecidas. O Flash-Lite também pulava a pesquisa e devolvia lista vazia.
+- **PROSP-1** (versão e7b29f8a): cron `0 6 * * *`; 5 agendas fixas + 4 buscas/dia (8 pelo botão) com Gemini e pesquisa do Google (12 categorias x 7 regiões), janela de 7 a 150 dias, sem show de artista; aprova pelo teto diário e chama o PROSP-2.
+- **PROSP-2** (versão 3eac0ac0 em diante): plano B de pesquisa na web (Gemini 3.5 Flash) e complemento de site, telefone e Instagram em nó próprio. Teste real: Infra Business 2027 (BH) deu 22 empresas, com sites, Instagram e vários telefones, em 75 s.
+- **Banco:** migration 066 (tentativas, teto diário, vigia de 20 min, config), teste `supabase/tests/prospeccao_automatica.sql` (passou, com rollback). Tela: interruptor e limite diário na aba Eventos.
+- **Pendente:** a Meta ainda precisa aprovar o template `prospeccao_evento_b2b` (depois, sincronizar os templates).
+
 ## 13/12/2026: Prospecção de 1 clique + diferenciais da Laura (ajuste pós PR 273)
 - **Template Meta** `prospeccao_evento_b2b` (MARKETING, pt_BR, botões "Quero ver o catálogo" e "Não tenho interesse") submetido: status PENDING. O botão de 1 clique só libera com APPROVED; sincronizar em Templates depois da aprovação.
 - **Migration 065** (aplicada): `prospeccao_disparos` (um por telefone, para sempre), RPCs `prospeccao_disparo_reservar/confirmar/cancelar` e `prospeccao_optout_botao`, fila e funil com bloqueios, limite de 20 por dia, conversa nascendo com a Laura ligada e contexto do evento.

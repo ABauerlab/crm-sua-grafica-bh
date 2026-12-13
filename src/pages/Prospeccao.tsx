@@ -8,6 +8,7 @@ import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { Modal, Sheet } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -441,6 +442,46 @@ function AdicionarExpositores({ evento, onClose }: { evento: Evento | null; onCl
   )
 }
 
+type ConfigAuto = { auto_aprovar: boolean; max_extracoes_dia: number; extracoes_hoje: number }
+
+function PainelAutomacao() {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const cfg = useQuery({
+    queryKey: ['prospeccao', 'config'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('prospeccao_config_ler')
+      if (error) throw new Error(error.message)
+      return data as ConfigAuto
+    },
+  })
+  const salvar = useMutation({
+    mutationFn: async (v: { auto: boolean; max: number }) => {
+      const { error } = await supabase.rpc('prospeccao_config_salvar', { p_auto_aprovar: v.auto, p_max_extracoes_dia: v.max })
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['prospeccao', 'config'] }),
+    onError: (e: Error) => toast('error', e.message),
+  })
+  const c = cfg.data
+  if (!c) return null
+  return (
+    <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border bg-card p-4" aria-label="Automação da prospecção">
+      <label className="flex min-w-0 items-center gap-3 text-sm font-bold">
+        <Switch checked={c.auto_aprovar} onCheckedChange={(v) => salvar.mutate({ auto: v, max: c.max_extracoes_dia })} aria-label="Buscar expositores automaticamente" />
+        Buscar expositores automaticamente
+      </label>
+      <label className="flex min-w-0 items-center gap-2 text-sm">
+        <span className="text-muted-foreground">Limite por dia</span>
+        <Select className="w-24" value={String(c.max_extracoes_dia)} onChange={(e) => salvar.mutate({ auto: c.auto_aprovar, max: Number(e.target.value) })} aria-label="Limite de eventos por dia">
+          {[1, 2, 4, 6, 10, 20].map((n) => <option key={n} value={n}>{n}</option>)}
+        </Select>
+      </label>
+      <p className="min-w-0 text-sm text-muted-foreground">Hoje: {c.extracoes_hoje} de {c.max_extracoes_dia}. O radar roda todo dia às 6h e o limite controla o custo.</p>
+    </section>
+  )
+}
+
 function AbaEventos({ eventos, carregando }: { eventos: Evento[]; carregando: boolean }) {
   const qc = useQueryClient()
   const toast = useToast()
@@ -488,11 +529,13 @@ function AbaEventos({ eventos, carregando }: { eventos: Evento[]; carregando: bo
         <Button variant="outline" onClick={() => setNovo(true)}><Plus className="h-4 w-4" aria-hidden /> Novo evento</Button>
       </div>
 
+      <PainelAutomacao />
+
       {carregando ? <Skeleton className="h-40 w-full" /> : (
         <>
           <section className="space-y-2" aria-labelledby="sec-curadoria">
-            <h2 id="sec-curadoria" className="text-sm font-black uppercase tracking-wide text-muted-foreground">Aguardando curadoria ({novos.length})</h2>
-            {!novos.length ? <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">Nenhum evento novo. O radar roda todo domingo às 20h.</p> : (
+            <h2 id="sec-curadoria" className="text-sm font-black uppercase tracking-wide text-muted-foreground">Novos, aguardando a busca ({novos.length})</h2>
+            {!novos.length ? <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">Nenhum evento novo. O radar roda todo dia às 6h e os eventos são aprovados sozinhos até o limite diário.</p> : (
               <div className="grid gap-3 lg:grid-cols-2">
                 {novos.map((e) => (
                   <article key={e.id} className="min-w-0 space-y-2 rounded-lg border bg-card p-4">

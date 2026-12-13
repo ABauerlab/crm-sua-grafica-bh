@@ -2,7 +2,7 @@
   "name": "GBH | PROSP-1 | Radar Eventos MG",
   "nodes": [
     {
-      "name": "Domingo 20h",
+      "name": "Todo dia 6h",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.3,
       "position": [
@@ -14,7 +14,7 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "0 20 * * 0"
+              "expression": "0 6 * * *"
             }
           ]
         }
@@ -40,81 +40,6 @@
       }
     },
     {
-      "name": "Montar fontes de MG",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        224,
-        96
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "// Fontes públicas de eventos de Minas Gerais. Se uma falhar, as outras seguem.\nconst veioDoCrm = !!(($input.first() || {}).json || {}).headers;\nconst ano = new Date(Date.now() - 3 * 3600 * 1000).getUTCFullYear();\nconst q = function (t) { return encodeURIComponent(t); };\nconst fixas = [\n  ['Expominas BH', 'https://www.expominas.com.br/agenda'],\n  ['Minascentro', 'https://www.minascentro.com.br/agenda'],\n  ['Center Convention Uberlândia', 'https://www.centerconvention.com.br/eventos'],\n  ['Expominas Juiz de Fora', 'https://www.expominasjf.com.br/agenda'],\n  ['Eventbrite MG', 'https://www.eventbrite.com.br/d/brazil--minas-gerais/feira/']\n];\nconst cidades = ['Belo Horizonte', 'Montes Claros', 'Divinópolis', 'Poços de Caldas', 'Pouso Alegre', 'Ipatinga', 'Governador Valadares', 'Sete Lagoas'];\nconst saida = [];\nfor (const f of fixas) saida.push({ json: { fonte: f[0], url: f[1], origem: veioDoCrm ? 'manual' : 'agendado' } });\nfor (const c of cidades) {\n  saida.push({ json: { fonte: 'Busca: ' + c, url: 'https://html.duckduckgo.com/html/?q=' + q('feira exposição congresso expositores ' + c + ' MG ' + ano + ' ' + (ano + 1)), origem: veioDoCrm ? 'manual' : 'agendado' } });\n}\nreturn saida;"
-      }
-    },
-    {
-      "name": "Baixar fonte",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        448,
-        96
-      ],
-      "parameters": {
-        "method": "GET",
-        "url": "={{ $json.url }}",
-        "sendHeaders": true,
-        "specifyHeaders": "keypair",
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "User-Agent",
-              "value": "Mozilla/5.0 (compatible; SuaGraficaBH-Radar/1.0)"
-            },
-            {
-              "name": "Accept-Language",
-              "value": "pt-BR,pt;q=0.9"
-            }
-          ]
-        },
-        "options": {
-          "timeout": 12000,
-          "batching": {
-            "batch": {
-              "batchSize": 4,
-              "batchInterval": 500
-            }
-          },
-          "response": {
-            "response": {
-              "neverError": true,
-              "responseFormat": "text",
-              "outputPropertyName": "data"
-            }
-          }
-        }
-      },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 1000
-    },
-    {
-      "name": "Texto e pedido à IA",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        672,
-        96
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "// Limpa o HTML e monta o pedido de extração (uma chamada JSON por fonte, sem agente).\nconst src = $('Montar fontes de MG').all();\nconst hoje = new Date(Date.now() - 3 * 3600 * 1000);\nconst iso = function (d) { return d.toISOString().slice(0, 10); };\nconst min = iso(new Date(hoje.getTime() + 25 * 86400000));\nconst max = iso(new Date(hoje.getTime() + 90 * 86400000));\nconst out = [];\n$input.all().forEach(function (it, i) {\n  const meta = (src[i] || { json: {} }).json;\n  let html = String((it.json && it.json.data) || '');\n  if (html.length < 200) return;\n  html = html.replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ');\n  const links = [];\n  const re = /<a[^>]+href=[\"']([^\"'#]+)[\"'][^>]*>([\\s\\S]*?)<\\/a>/gi;\n  let m;\n  while ((m = re.exec(html)) && links.length < 40) {\n    const t = m[2].replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();\n    let h = m[1];\n    if (t.length < 4 || /^(javascript|mailto|tel):/i.test(h)) continue;\n    try { h = new URL(h, meta.url).href; } catch (e) { continue; }\n    links.push(t.slice(0, 80) + ' => ' + h);\n  }\n  const plano = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim().slice(0, 6500);\n  if (plano.length < 300) return;\n  const prompt = 'Hoje é ' + iso(hoje) + '. Fonte: ' + meta.fonte + '. Do texto abaixo, extraia SOMENTE eventos B2B com perfil de expositor/estande (feira, exposição, congresso, convenção, simpósio, salão, encontro de negócios) realizados em Minas Gerais, com data de início entre ' + min + ' e ' + max + '. Descarte shows, festas, cursos online, eventos gratuitos sem expositores e eventos fora de MG. Não invente nada: se não tiver certeza da data ou da cidade, omita o evento. Responda apenas JSON no formato {\"eventos\":[{\"nome\":\"\",\"cidade\":\"\",\"local\":\"\",\"data_inicio\":\"AAAA-MM-DD\",\"data_fim\":\"AAAA-MM-DD ou vazio\",\"url_oficial\":\"\",\"url_expositores\":\"\",\"porte_estimado\":\"pequeno|medio|grande\"}]}. TEXTO: ' + plano + ' LINKS: ' + links.join(' | ');\n  out.push({ json: { fonte: meta.fonte, origem: meta.origem, corpo: { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 2048 } } } });\n});\nreturn out;"
-      }
-    },
-    {
       "name": "IA extrai eventos (Flash-Lite)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -132,7 +57,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.corpo) }}",
         "options": {
-          "timeout": 40000,
+          "timeout": 90000,
           "batching": {
             "batch": {
               "batchSize": 3,
@@ -162,8 +87,9 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Confere de novo o que a IA devolveu: MG, janela de 25 a 90 dias, link http(s), sem duplicata.\nconst src = $('Texto e pedido à IA').all();\nconst hoje = new Date(Date.now() - 3 * 3600 * 1000);\nconst dia = function (n) { return new Date(hoje.getTime() + n * 86400000).toISOString().slice(0, 10); };\nconst min = dia(25), max = dia(90);\nconst norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); };\nconst vistos = {};\nconst out = [];\nconst origem = (src[0] && src[0].json.origem) || 'agendado';\n$input.all().forEach(function (it, i) {\n  let lista = [];\n  try {\n    const t = it.json.candidates[0].content.parts[0].text;\n    const j = JSON.parse(t);\n    lista = Array.isArray(j) ? j : (j.eventos || []);\n  } catch (e) { return; }\n  const fonte = (src[i] || { json: {} }).json.fonte || 'radar';\n  lista.forEach(function (e) {\n    if (!e || !e.nome || !e.cidade || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(e.data_inicio))) return;\n    if (e.data_inicio < min || e.data_inicio > max) return;\n    if (/shows?\\b|festa|online|curso|palestra gratuita/i.test(e.nome) && !/feira|expo|congresso|salao|simposio|convencao/i.test(e.nome)) return;\n    const chave = norm(e.nome) + '|' + e.data_inicio;\n    if (vistos[chave]) return;\n    vistos[chave] = true;\n    const url = function (u) { return /^https?:\\/\\//i.test(String(u || '')) ? String(u).slice(0, 500) : null; };\n    out.push({ json: { origem: origem, p_evento: {\n      nome: String(e.nome).slice(0, 200), cidade: String(e.cidade).slice(0, 120), local: e.local ? String(e.local).slice(0, 200) : null,\n      data_inicio: e.data_inicio, data_fim: /^\\d{4}-\\d{2}-\\d{2}$/.test(String(e.data_fim)) ? e.data_fim : null,\n      url_oficial: url(e.url_oficial), url_expositores: url(e.url_expositores), fonte: fonte,\n      porte_estimado: ['pequeno', 'medio', 'grande'].indexOf(e.porte_estimado) >= 0 ? e.porte_estimado : null\n    } } });\n  });\n});\nreturn out.slice(0, 60);"
-      }
+        "jsCode": "// Confere de novo o que a IA devolveu: MG, janela de 7 a 150 dias, link http(s), sem duplicata.\nconst src = $('Montar pedidos do dia').all();\nconst hoje = new Date(Date.now() - 3 * 3600 * 1000);\nconst dia = (n) => new Date(hoje.getTime() + n * 86400000).toISOString().slice(0, 10);\nconst min = dia(7), max = dia(150);\nconst norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();\nconst vistos = {};\nconst out = [];\nconst origem = (src[0] && src[0].json.origem) || 'agendado';\nconst url = (u) => (/^https?:\\/\\//i.test(String(u || '')) ? String(u).slice(0, 500) : null);\n$input.all().forEach((it, i) => {\n  let lista = [];\n  try {\n    const partes = (((it.json.candidates || [])[0] || {}).content || {}).parts || [];\n    let t = partes.map((p) => p.text || '').join('').replace(/```json|```/g, '');\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a < 0 || b < a) return;\n    const j = JSON.parse(t.slice(a, b + 1));\n    lista = Array.isArray(j) ? j : (j.eventos || []);\n  } catch (e) { return; }\n  const fonte = (src[i] || { json: {} }).json.fonte || 'radar';\n  lista.forEach((e) => {\n    if (!e || !e.nome || !e.cidade || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(e.data_inicio))) return;\n    if (e.data_inicio < min || e.data_inicio > max) return;\n    if (/\\b(online|webinar|ead|curso|workshop online)\\b/i.test(e.nome)) return;\n    if (/\\b(show|apresenta|ao vivo|banda|turn[eê]|stand.?up)\\b/i.test(e.nome) && !/(feira|expo|congresso|sal[aã]o|summit|fair|conven|simp[oó]sio|festival|encontro|rodada|f[oó]rum|business)/i.test(e.nome)) return;\n    const chave = norm(e.nome) + '|' + e.data_inicio;\n    if (vistos[chave]) return;\n    vistos[chave] = true;\n    out.push({ json: { origem: origem, p_evento: {\n      nome: String(e.nome).slice(0, 200), cidade: String(e.cidade).slice(0, 120), local: e.local ? String(e.local).slice(0, 200) : null,\n      data_inicio: e.data_inicio, data_fim: /^\\d{4}-\\d{2}-\\d{2}$/.test(String(e.data_fim)) ? e.data_fim : null,\n      url_oficial: url(e.url_oficial), url_expositores: url(e.url_expositores), fonte: String(fonte).slice(0, 80),\n      porte_estimado: ['pequeno', 'medio', 'grande'].indexOf(e.porte_estimado) >= 0 ? e.porte_estimado : null\n    } } });\n  });\n});\nreturn out.slice(0, 80);"
+      },
+      "alwaysOutputData": true
     },
     {
       "name": "Salvar evento (prospeccao_evento_salvar)",
@@ -200,7 +126,8 @@
       "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 1000
+      "waitBetweenTries": 1000,
+      "alwaysOutputData": true
     },
     {
       "name": "Contar eventos novos",
@@ -213,7 +140,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const itens = $input.all();\nconst novos = itens.filter(function (i) { return i.json && i.json.novo === true; }).length;\nconst origem = (($('Montar fontes de MG').first() || { json: {} }).json || {}).origem || 'agendado';\nconst dia = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);\nreturn [{ json: { novos: novos, avisar: novos >= 1 && origem === 'agendado', dia: dia, texto: novos + (novos === 1 ? ' novo evento em MG aguardando curadoria em /prospeccao' : ' novos eventos em MG aguardando curadoria em /prospeccao') } }];"
+        "jsCode": "const itens = $input.all();\nconst novos = itens.filter((i) => i.json && i.json.novo === true).length;\nconst origem = (($('Montar pedidos do dia').first() || { json: {} }).json || {}).origem || 'agendado';\nconst dia = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);\nreturn [{ json: { novos: novos, avisar: novos >= 1 && origem === 'agendado', dia: dia, texto: novos + (novos === 1 ? ' novo evento em MG achado pelo radar; os expositores são buscados automaticamente' : ' novos eventos em MG achados pelo radar; os expositores são buscados automaticamente') } }];"
       }
     },
     {
@@ -275,58 +202,105 @@
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 1000
+    },
+    {
+      "name": "Montar pedidos do dia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Pedidos do dia: 5 agendas fixas (texto) + buscas rotativas na web (IA com Google) por categoria e região de MG.\nconst veioDoCrm = !!(($input.first() || {}).json || {}).headers;\nconst origem = veioDoCrm ? 'manual' : 'agendado';\nconst hoje = new Date(Date.now() - 3 * 3600 * 1000);\nconst iso = (d) => d.toISOString().slice(0, 10);\nconst min = iso(new Date(hoje.getTime() + 7 * 86400000));\nconst max = iso(new Date(hoje.getTime() + 150 * 86400000));\nconst dia = Math.floor(hoje.getTime() / 86400000);\nconst FORM = '{\"eventos\":[{\"nome\":\"\",\"cidade\":\"\",\"local\":\"\",\"data_inicio\":\"AAAA-MM-DD\",\"data_fim\":\"AAAA-MM-DD ou vazio\",\"url_oficial\":\"\",\"url_expositores\":\"\",\"porte_estimado\":\"pequeno|medio|grande\"}]}';\nconst REGRAS = 'Inclua todo tipo de evento com público e empresas participantes ou patrocinadoras (feira, exposição, congresso, convenção, simpósio, salão, festival, rodada de negócios, encontro empresarial, evento esportivo, cultural, religioso, de moda, gastronomia, casamento, agro, construção, tecnologia, saúde ou corporativo). Descarte evento online, curso, show isolado de artista sem patrocinadores, evento fora de Minas Gerais e evento sem data confirmada. Não invente nada: se não tiver certeza da data ou da cidade, omita. Responda apenas JSON no formato ' + FORM + '.';\nconst cats = ['feiras de negócios e exposições setoriais', 'congressos, convenções e simpósios', 'moda, calçados, joias e acessórios', 'gastronomia, alimentos, bebidas e cafés especiais', 'casamento, festas, formaturas e eventos sociais', 'agronegócio, pecuária e agrotecnologia', 'construção, arquitetura, decoração e móveis', 'tecnologia, startups, inovação e educação', 'saúde, estética, beleza e bem-estar', 'rodadas de negócios, empreendedorismo, franquias e varejo', 'festivais, exposições culturais e feiras de artesanato', 'esportes, corridas, motores e eventos religiosos'];\nconst regs = ['Belo Horizonte e Região Metropolitana', 'Triângulo Mineiro e Alto Paranaíba (Uberlândia, Uberaba, Patos de Minas)', 'Sul de Minas (Poços de Caldas, Pouso Alegre, Varginha, Itajubá)', 'Zona da Mata e Juiz de Fora', 'Norte de Minas (Montes Claros)', 'Vale do Aço e Vale do Rio Doce (Ipatinga, Governador Valadares)', 'Centro-Oeste de Minas (Divinópolis, Sete Lagoas, Itaúna)'];\nconst n = veioDoCrm ? 8 : 4;\nconst buscas = [];\nfor (let k = 0; k < n; k++) {\n  const bh = k % 2 === 0;\n  buscas.push({ cat: cats[(dia * 3 + k * 5) % cats.length], reg: bh ? regs[0] : regs[1 + ((dia + k) % (regs.length - 1))] });\n}\nconst fixas = [['Expominas BH', 'https://www.expominas.com.br/agenda'], ['Minascentro', 'https://www.minascentro.com.br/agenda'], ['Center Convention Uberlândia', 'https://www.centerconvention.com.br/eventos'], ['Expominas Juiz de Fora', 'https://www.expominasjf.com.br/agenda'], ['Eventbrite MG', 'https://www.eventbrite.com.br/d/brazil--minas-gerais/feira/']];\nconst baixar = async (u) => {\n  try {\n    const r = await this.helpers.httpRequest({ method: 'GET', url: u, timeout: 12000, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SuaGraficaBH-Radar/1.0)', 'Accept-Language': 'pt-BR,pt;q=0.9' }, returnFullResponse: true, ignoreHttpStatusCode: true });\n    return r.statusCode < 400 && typeof r.body === 'string' ? r.body : '';\n  } catch (e) { return ''; }\n};\nconst out = [];\nconst htmls = await Promise.all(fixas.map((f) => baixar(f[1])));\nfixas.forEach((f, i) => {\n  let html = htmls[i];\n  if (html.length < 200) return;\n  html = html.replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ');\n  const links = [];\n  const re = /<a[^>]+href=[\"']([^\"'#]+)[\"'][^>]*>([\\s\\S]*?)<\\/a>/gi;\n  let m;\n  while ((m = re.exec(html)) && links.length < 40) {\n    const t = m[2].replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();\n    let h = m[1];\n    if (t.length < 4 || /^(javascript|mailto|tel):/i.test(h)) continue;\n    try { h = new URL(h, f[1]).href; } catch (e) { continue; }\n    links.push(t.slice(0, 80) + ' => ' + h);\n  }\n  const plano = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim().slice(0, 6500);\n  if (plano.length < 300) return;\n  const prompt = 'Hoje é ' + iso(hoje) + '. Fonte: ' + f[0] + '. Do texto abaixo, extraia os eventos realizados em Minas Gerais com data de início entre ' + min + ' e ' + max + '. ' + REGRAS + ' TEXTO: ' + plano + ' LINKS: ' + links.join(' | ');\n  out.push({ json: { fonte: f[0], origem: origem, corpo: { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 4096 } } } });\n});\nbuscas.forEach((b) => {\n  const prompt = 'Hoje é ' + iso(hoje) + '. Pesquise na web eventos de ' + b.cat + ' em ' + b.reg + ', com data de início entre ' + min + ' e ' + max + ' (edições confirmadas de feiras anuais também valem). Liste até 15 eventos reais que você encontrou na pesquisa, com o site oficial. ' + REGRAS;\n  out.push({ json: { fonte: 'Busca: ' + b.cat.split(',')[0] + ' / ' + b.reg.split(' (')[0], origem: origem, corpo: { contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0, maxOutputTokens: 4096 } } } });\n});\nreturn out;"
+      }
+    },
+    {
+      "name": "Aprovar automaticamente (teto diário)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2016,
+        288
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/rpc/prospeccao_auto_aprovar",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({}) }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "name": "Separar eventos aprovados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        288
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Um item por evento aprovado automaticamente (o teto diário vem do banco).\nconst r = $input.first().json;\nconst lista = Array.isArray(r) ? ((r[0] || {}).eventos || []) : (r.eventos || []);\nreturn lista.map((e) => ({ json: { evento_id: e.id, nome: e.nome, cidade: e.cidade, data_inicio: e.data_inicio, url_oficial: e.url_oficial || null, url_expositores: e.url_expositores || null } }));"
+      }
+    },
+    {
+      "name": "Chamar extrator PROSP-2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2464,
+        288
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.bauerlab.com.br/webhook/gbh-prosp2-extrator-9b27d4f1a8c6503e",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-prospeccao-token",
+              "value": "interno"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 4000
+            }
+          },
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      }
     }
   ],
   "connections": {
-    "Domingo 20h": {
-      "main": [
-        [
-          {
-            "node": "Montar fontes de MG",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Rodar radar (botão do CRM)": {
       "main": [
         [
           {
-            "node": "Montar fontes de MG",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Montar fontes de MG": {
-      "main": [
-        [
-          {
-            "node": "Baixar fonte",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Baixar fonte": {
-      "main": [
-        [
-          {
-            "node": "Texto e pedido à IA",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Texto e pedido à IA": {
-      "main": [
-        [
-          {
-            "node": "IA extrai eventos (Flash-Lite)",
+            "node": "Montar pedidos do dia",
             "type": "main",
             "index": 0
           }
@@ -373,6 +347,11 @@
             "node": "Houve evento novo no agendado?",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Aprovar automaticamente (teto diário)",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -382,6 +361,50 @@
         [
           {
             "node": "Resumo ao dono (alerta interno)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Todo dia 6h": {
+      "main": [
+        [
+          {
+            "node": "Montar pedidos do dia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar pedidos do dia": {
+      "main": [
+        [
+          {
+            "node": "IA extrai eventos (Flash-Lite)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aprovar automaticamente (teto diário)": {
+      "main": [
+        [
+          {
+            "node": "Separar eventos aprovados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar eventos aprovados": {
+      "main": [
+        [
+          {
+            "node": "Chamar extrator PROSP-2",
             "type": "main",
             "index": 0
           }
@@ -403,6 +426,6 @@
   ],
   "meta": {
     "builderVariant": "mcp",
-    "descricao": "Prospecção: todo domingo 20h (e pelo botão do CRM) busca feiras e congressos B2B em MG, filtra por IA (Flash-Lite, chamada direta) e grava em prospeccao_eventos. Não envia nada pelo WhatsApp."
+    "descricao": "Prospecção: todo dia às 6h (e pelo botão do CRM) busca eventos de todo tipo em MG (agendas fixas e pesquisa na web por categoria e região), grava em prospeccao_eventos, aprova sozinho até o teto diário e aciona o PROSP-2. Não envia nada pelo WhatsApp."
   }
 }

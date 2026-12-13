@@ -1039,10 +1039,23 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
     if (/fornecedor/i.test(txt)) falhas.push(`Prospecção: ${f} cita o fornecedor`)
   }
   const p1 = readFileSync(join(n8n, nomes[0]), 'utf8')
-  if (!p1.includes('prospeccao_evento_salvar') || !p1.includes('0 20 * * 0') || !p1.includes('America/Sao_Paulo')) falhas.push('Prospecção: PROSP-1 precisa agendar domingo 20h (America/Sao_Paulo) e gravar por prospeccao_evento_salvar')
+  if (!p1.includes('prospeccao_evento_salvar') || !p1.includes('0 6 * * *') || !p1.includes('America/Sao_Paulo')) falhas.push('Prospecção: PROSP-1 precisa agendar todo dia 6h (America/Sao_Paulo) e gravar por prospeccao_evento_salvar')
   const p2 = readFileSync(join(n8n, nomes[1]), 'utf8')
   if (!p2.includes('prospeccao_expositores_importar_lote') || !p2.includes('prospeccao_evento_marcar') || !p2.includes('errorTrigger')) falhas.push('Prospecção: PROSP-2 precisa importar o lote, devolver o evento a aprovado no erro e ter o gatilho de erro')
   if (/cpf|document/i.test(p2)) falhas.push('Prospecção: PROSP-2 não coleta CPF nem documento (LGPD B2B)')
+  // Automação (13/12/2026): radar diário com busca na web, aprovação automática com teto e plano B de pesquisa no PROSP-2
+  if (!p1.includes('prospeccao_auto_aprovar') || !p1.includes('gbh-prosp2-extrator') || !p1.includes('google_search')) falhas.push('Prospecção: PROSP-1 precisa pesquisar na web, aprovar pelo teto diário do banco (prospeccao_auto_aprovar) e acionar o PROSP-2')
+  if (!p2.includes('google_search') || !p2.includes('Pedido busca web')) falhas.push('Prospecção: PROSP-2 precisa do plano B de pesquisa na web quando não há página de expositores')
+  if (/duckduckgo\.com/i.test(p1 + p2)) falhas.push('Prospecção: o DuckDuckGo bloqueia o servidor (CAPTCHA); use a pesquisa do Gemini')
+  {
+    const m66 = readFileSync(join(raiz, 'supabase/migrations/20261231000066_prospeccao_automatica.sql'), 'utf8')
+    if (!/lock_timeout/.test(m66)) falhas.push('Prospecção: migration 066 sem lock_timeout')
+    if (!m66.includes('max_extracoes_dia') || !m66.includes('prospeccao_auto_aprovar') || !m66.includes('private.prospeccao_autorizado()')) falhas.push('Prospecção: migration 066 precisa do teto diário e da conferência de acesso')
+    if (/\bto anon\b|grant[^;]*\banon\b/i.test(m66.replace(/revoke[^;]*;/gi, ''))) falhas.push('Prospecção: migration 066 sem grant para anon')
+    if (/fornecedor/i.test(m66)) falhas.push('Prospecção: migration 066 cita o fornecedor')
+    const ui = readFileSync(join(raiz, 'src/pages/Prospeccao.tsx'), 'utf8')
+    if (!ui.includes('prospeccao_config_salvar') || !ui.includes('Buscar expositores automaticamente')) falhas.push('Prospecção: a tela precisa do interruptor e do limite diário da automação')
+  }
 
   const mp = readFileSync(join(raiz, 'supabase/migrations/20261231000064_prospeccao_eventos.sql'), 'utf8')
   if (!/lock_timeout/.test(mp)) falhas.push('Prospecção: migration sem lock_timeout')
