@@ -1067,8 +1067,23 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   const edge = readFileSync(join(raiz, 'supabase/functions/prospeccao-disparar/index.ts'), 'utf8')
   if (!edge.includes('requireStaff') || !edge.includes('N8N_PROSPECCAO_RADAR_WEBHOOK_URL') || !edge.includes('N8N_PROSPECCAO_EXTRATOR_WEBHOOK_URL') || !edge.includes("'aprovado'")) falhas.push('Prospecção: prospeccao-disparar precisa de requireStaff, dos dois segredos e de reverter para aprovado')
   // O único envio da prospecção é o botão de 1 clique, sempre pelas travas do banco e só com o template aprovado
-  if (!edge.includes('prospeccao_disparo_reservar') || !edge.includes('prospeccao_disparo_cancelar') || !edge.includes('prospeccao_disparo_confirmar') || !edge.includes("tpl.status !== 'APPROVED'") || !edge.includes("'prospeccao_evento_b2b'")) falhas.push('Prospecção: o disparo de 1 clique precisa reservar (travas do banco), exigir template APPROVED, cancelar se a Meta recusar e confirmar')
-  if ((edge.match(/\/messages`/g) ?? []).length !== 1) falhas.push('Prospecção: prospeccao-disparar deve ter um único ponto de envio ao WhatsApp')
+  const envio = readFileSync(join(raiz, 'supabase/functions/_shared/prospeccao-envio.ts'), 'utf8')
+  if (!edge.includes('enviarProspeccao') || (edge.match(/\/messages`/g) ?? []).length !== 0) falhas.push('Prospecção: prospeccao-disparar deve enviar só por _shared/prospeccao-envio.ts')
+  if (!envio.includes('prospeccao_disparo_reservar') || !envio.includes('prospeccao_disparo_cancelar') || !envio.includes('prospeccao_disparo_confirmar') || !envio.includes("tpl.status !== 'APPROVED'") || !envio.includes("'prospeccao_evento_b2b'")) falhas.push('Prospecção: o disparo de 1 clique precisa reservar (travas do banco), exigir template APPROVED, cancelar se a Meta recusar e confirmar')
+  if ((envio.match(/\/messages`/g) ?? []).length !== 1) falhas.push('Prospecção: deve haver um único ponto de envio ao WhatsApp (_shared/prospeccao-envio.ts)')
+  const auto = readFileSync(join(raiz, 'supabase/functions/prospeccao-auto/index.ts'), 'utf8')
+  if (!auto.includes('CRON_SECRET') || !auto.includes('prospeccao_auto_proximo') || !auto.includes('enviarProspeccao') || (auto.match(/\/messages`/g) ?? []).length !== 0) falhas.push('Prospecção: prospeccao-auto precisa do segredo do cron, de prospeccao_auto_proximo e do envio compartilhado')
+  if (!envio.includes('prospeccao_expositor_invalido') || !envio.includes('prospeccao_circuito_abrir') || !envio.includes('131026')) falhas.push('Prospecção: o envio precisa marcar número inválido (131026) e abrir o disjuntor em erro de qualidade da Meta')
+  if (!/\[functions\.prospeccao-auto\]\s*\nverify_jwt = false/.test(readFileSync(join(raiz, 'supabase/config.toml'), 'utf8'))) falhas.push('Prospecção: prospeccao-auto precisa de verify_jwt = false (só o cron chama, com x-cron-secret)')
+  {
+    const m67 = readFileSync(join(raiz, 'supabase/migrations/20261231000067_prospeccao_disparo_automatico.sql'), 'utf8')
+    if (!/lock_timeout/.test(m67)) falhas.push('Prospecção: migration 067 sem lock_timeout')
+    if (/to anon\b/i.test(m67.replace(/revoke[^;]*;/gi, ''))) falhas.push('Prospecção: migration 067 não pode liberar anon')
+    if (!m67.includes('prospeccao_auto_proximo') || !m67.includes('prospeccao_circuito_abrir') || !m67.includes('prospeccao_circuito_avaliar') || !m67.includes('prospeccao_celular_valido') || !m67.includes("'09:00'") || !m67.includes("'17:30'") || !m67.includes('prospeccao-disparo-automatico') || !m67.includes('estoque_minimo_pular')) falhas.push('Prospecção: migration 067 incompleta (seleção, horário 09:00-17:30, disjuntor, estoque, cron)')
+    if (!existsSync(join(raiz, 'supabase/tests/prospeccao_disparo_automatico.sql'))) falhas.push('supabase/tests/prospeccao_disparo_automatico.sql não existe')
+    const ui2 = readFileSync(join(raiz, 'src/pages/Prospeccao.tsx'), 'utf8')
+    if (!ui2.includes('Disparo automático') || !ui2.includes('p_limite_disparos_dia')) falhas.push('Prospecção: a tela precisa do interruptor Disparo automático e do limite diário')
+  }
   {
     const m65 = readFileSync(join(raiz, 'supabase/migrations/20261231000065_prospeccao_disparo_1clique.sql'), 'utf8')
     if (!/lock_timeout/.test(m65)) falhas.push('Prospecção: migration 065 sem lock_timeout')

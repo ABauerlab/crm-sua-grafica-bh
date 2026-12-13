@@ -442,7 +442,17 @@ function AdicionarExpositores({ evento, onClose }: { evento: Evento | null; onCl
   )
 }
 
-type ConfigAuto = { auto_aprovar: boolean; max_extracoes_dia: number; extracoes_hoje: number }
+type ConfigAuto = {
+  auto_aprovar: boolean
+  max_extracoes_dia: number
+  extracoes_hoje: number
+  disparo_automatico: boolean
+  limite_disparos_dia: number
+  disparos_hoje: number
+  estoque_celulares: number
+  template_status: string
+  circuito_motivo: string | null
+}
 
 function PainelAutomacao() {
   const qc = useQueryClient()
@@ -456,8 +466,13 @@ function PainelAutomacao() {
     },
   })
   const salvar = useMutation({
-    mutationFn: async (v: { auto: boolean; max: number }) => {
-      const { error } = await supabase.rpc('prospeccao_config_salvar', { p_auto_aprovar: v.auto, p_max_extracoes_dia: v.max })
+    mutationFn: async (v: { auto: boolean; max: number; disparo: boolean; limite: number }) => {
+      const { error } = await supabase.rpc('prospeccao_config_salvar', {
+        p_auto_aprovar: v.auto,
+        p_max_extracoes_dia: v.max,
+        p_disparo_automatico: v.disparo,
+        p_limite_disparos_dia: v.limite,
+      })
       if (error) throw new Error(error.message)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['prospeccao', 'config'] }),
@@ -465,19 +480,54 @@ function PainelAutomacao() {
   })
   const c = cfg.data
   if (!c) return null
+  const base = { auto: c.auto_aprovar, max: c.max_extracoes_dia, disparo: c.disparo_automatico, limite: c.limite_disparos_dia }
+  const aprovado = c.template_status === 'APPROVED'
   return (
-    <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border bg-card p-4" aria-label="Automação da prospecção">
-      <label className="flex min-w-0 items-center gap-3 text-sm font-bold">
-        <Switch checked={c.auto_aprovar} onCheckedChange={(v) => salvar.mutate({ auto: v, max: c.max_extracoes_dia })} aria-label="Buscar expositores automaticamente" />
-        Buscar expositores automaticamente
-      </label>
-      <label className="flex min-w-0 items-center gap-2 text-sm">
-        <span className="text-muted-foreground">Limite por dia</span>
-        <Select className="w-24" value={String(c.max_extracoes_dia)} onChange={(e) => salvar.mutate({ auto: c.auto_aprovar, max: Number(e.target.value) })} aria-label="Limite de eventos por dia">
-          {[1, 2, 4, 6, 10, 20].map((n) => <option key={n} value={n}>{n}</option>)}
-        </Select>
-      </label>
-      <p className="min-w-0 text-sm text-muted-foreground">Hoje: {c.extracoes_hoje} de {c.max_extracoes_dia}. O radar roda todo dia às 6h e o limite controla o custo.</p>
+    <section className="space-y-3 rounded-lg border bg-card p-4" aria-label="Automação da prospecção">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <label className="flex min-w-0 items-center gap-3 text-sm font-bold">
+          <Switch checked={c.auto_aprovar} onCheckedChange={(v) => salvar.mutate({ ...base, auto: v })} aria-label="Buscar expositores automaticamente" />
+          Buscar expositores automaticamente
+        </label>
+        <label className="flex min-w-0 items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Eventos por dia</span>
+          <Select className="w-24" value={String(c.max_extracoes_dia)} onChange={(e) => salvar.mutate({ ...base, max: Number(e.target.value) })} aria-label="Limite de eventos por dia">
+            {[1, 2, 4, 6, 10, 20].map((n) => <option key={n} value={n}>{n}</option>)}
+          </Select>
+        </label>
+        <p className="min-w-0 text-sm text-muted-foreground">Hoje: {c.extracoes_hoje} de {c.max_extracoes_dia}. O radar roda todo dia às 6h; pula o dia se a fila já tiver 40 celulares (hoje: {c.estoque_celulares}).</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t pt-3">
+        <label className="flex min-w-0 items-center gap-3 text-sm font-bold">
+          <Switch checked={c.disparo_automatico} onCheckedChange={(v) => salvar.mutate({ ...base, disparo: v })} aria-label="Disparo automático" />
+          Disparo automático
+        </label>
+        <label className="flex min-w-0 items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Limite de disparos por dia</span>
+          <Input
+            type="number"
+            min={1}
+            max={20}
+            className="w-20"
+            defaultValue={c.limite_disparos_dia}
+            key={c.limite_disparos_dia}
+            aria-label="Limite de disparos por dia"
+            onBlur={(e) => {
+              const n = Math.min(20, Math.max(1, Number(e.target.value) || 1))
+              if (n !== c.limite_disparos_dia) salvar.mutate({ ...base, limite: n })
+            }}
+          />
+        </label>
+        <p className="min-w-0 text-sm text-muted-foreground">
+          Hoje: {c.disparos_hoje} de {c.limite_disparos_dia}. Segunda a sexta, das 9h às 17h30, um expositor a cada 25 minutos, só celular.
+        </p>
+      </div>
+      {!aprovado && (
+        <p className="text-sm text-muted-foreground">O modelo de mensagem ainda não foi aprovado pela Meta ({c.template_status}). O disparo automático só começa depois da aprovação.</p>
+      )}
+      {c.circuito_motivo && (
+        <p className="text-sm font-bold text-destructive" role="alert">Disparo automático pausado: {c.circuito_motivo}</p>
+      )}
     </section>
   )
 }

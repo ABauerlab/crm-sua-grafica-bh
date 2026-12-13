@@ -1,5 +1,11 @@
 # Progresso do agente de IA
 
+## 13/12/2026: Prospecção em modo 100% automático (disparo controlado, migration 067)
+- Função `prospeccao-auto` + cron a cada 5 min (seg a sex, 09:00 a 17:30 de Brasília, 1 por rodada, intervalo 25 min, teto diário 10 ajustável 1 a 20), só celular válido, BH primeiro, evento a 15 a 60 dias. Envio único em `_shared/prospeccao-envio.ts`.
+- Disjuntor (erro de qualidade da Meta ou 3 opt-outs no dia) e número inválido (131026) devolvem a vaga. Aprovação automática de eventos: 2 por dia e pula com 40 ou mais celulares na fila.
+- Tela com interruptor e limite; teste SQL com rollback `prospeccao_disparo_automatico.sql`; gate verde; advisors 0 ERROR.
+- Template `prospeccao_evento_b2b` ainda PENDING na Meta: nada é enviado até aprovar.
+
 ## 13/12/2026: Prospecção automática (radar diário + aprovação automática + busca de expositores na web)
 - **Pedido do dono:** a máquina de prospecção tem que achar eventos de todo tipo e os expositores sozinha, todo dia, sem clique e com custo controlado. O teste do operador falhou porque o único evento achado não tinha site oficial e o PROSP-2 não tinha plano B.
 - **Causas:** o DuckDuckGo devolvia CAPTCHA ao n8n (as 8 buscas por cidade vinham vazias) e o PROSP-2 só lia páginas já conhecidas. O Flash-Lite também pulava a pesquisa e devolvia lista vazia.
