@@ -725,3 +725,8 @@ Prospecção automática (13/12/2026): migration 066 (`extracao_tentativas`, `ex
 Prospecção de 1 clique (13/12/2026): tabela `prospeccao_disparos`, RPCs `prospeccao_disparo_*` e `prospeccao_optout_botao`, template `prospeccao_evento_b2b`, ação `prospectar_whatsapp` em `prospeccao-disparar`, botão "Não tenho interesse" no `whatsapp-webhook` e nó de regras no WF2. Travas e detalhes em `docs/agente/prospeccao-eventos.md`.
 
 Disparo automático (13/12/2026, migration 067): função `prospeccao-auto` (cron `prospeccao-disparo-automatico`), `_shared/prospeccao-envio.ts` (envio único), RPCs `prospeccao_auto_proximo`, `prospeccao_expositor_invalido`, `prospeccao_circuito_abrir` e `private.prospeccao_celular_valido/horario_comercial/estoque_celular/circuito_avaliar`; `prospeccao_config_salvar` com 4 parâmetros; painel de automação em `src/pages/Prospeccao.tsx`.
+
+## Busca de acabamento composto e anúncios órfãos (13/12/2026, migration 068)
+- `acabamento_tags.regex` consome a palavra inteira; `sinonimos_canonicos` 70 a 75 normalizam hot stamping, verniz localizado, laminação fosca/brilho e soft touch; `private.busca_exoticos(acab)` é a lista de materiais exóticos usada por `buscar_produto_base` (libera o acabamento pedido); `catalogo_acabamento_atualizar` lê também `descricao` e `nome_comercial`.
+- `anuncios_orfaos(p_dias)` devolve `titulo` e `nome_meta` (via `private.anuncio_titulo` e `ad_entities`); a tela Campanhas (`AnunciosOrfaos`) exibe o título ao lado do ID e o alerta `anuncio_orfao` também.
+- Anúncios de hot stamping (2), retrovisor e crachá antigo mapeados em `anuncios_produtos` (campanha `permanente`); os dois anúncios de cartão genérico seguem sem mapeamento até decisão do dono.

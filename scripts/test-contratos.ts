@@ -1109,5 +1109,52 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!readFileSync(join(raiz, 'src/components/Layout.tsx'), 'utf8').includes("to: '/prospeccao'")) falhas.push('Prospecção: item /prospeccao sumiu do menu')
   if (!existsSync(join(raiz, 'supabase/tests/prospeccao_eventos.sql'))) falhas.push('supabase/tests/prospeccao_eventos.sql não existe')
 }
+// Busca de acabamento composto (hot stamping) e anúncios órfãos (13/12/2026)
+{
+  const m68 = readFileSync(join(raiz, 'supabase/migrations/20261231000068_busca_acabamento_composto_anuncios_orfaos.sql'), 'utf8')
+  const t68 = readFileSync(join(raiz, 'supabase/tests/busca_acabamento_composto.sql'), 'utf8')
+  if (!/lock_timeout/.test(m68)) falhas.push('Acabamento composto: migration 068 sem lock_timeout')
+  if (/fornecedor/i.test(m68) || /fornecedor/i.test(t68)) falhas.push('Acabamento composto: migration ou teste cita o fornecedor')
+  // O regex de cada acabamento precisa consumir a palavra inteira: sobra de "ing", "izado" ou "ica" quebrava a busca do produto
+  const tags: Record<string, RegExp> = {}
+  for (const m of m68.matchAll(/^\s*\('([a-z_]+)', '(.+)'\),?$/gm)) tags[m[1]] = pgParaJs(m[2])
+  const consome = (tag: string, frase: string, resto: string) => {
+    const r = tags[tag]
+    if (!r) { falhas.push(`Acabamento composto: tag ${tag} sumiu da migration 068`); return }
+    if (!r.test(frase)) { falhas.push(`Acabamento composto: ${tag} não casa "${frase}"`); return }
+    const sobra = frase.replace(new RegExp(r.source, 'gi'), ' ').replace(/\s+/g, ' ').trim()
+    if (sobra !== resto) falhas.push(`Acabamento composto: ${tag} deixa "${sobra}" em "${frase}" (esperado "${resto}")`)
+  }
+  for (const f of ['hot stamping', 'hotstamping', 'hot stamp', 'hot  stamping']) consome('hot_stamping', `cartao de visita com ${f}`, 'cartao de visita com')
+  consome('hot_stamping', 'hot stamping', '')
+  for (const f of ['verniz localizado', 'verniz local', 'uv localizado', 'verniz uv localizado', 'verniz parcial', 'uv local']) consome('verniz_localizado', `cartao de visita ${f}`, 'cartao de visita')
+  for (const f of ['lam fosca', 'laminacao fosca', 'laminado fosco']) consome('laminacao_fosca', `cartao de visita ${f}`, 'cartao de visita')
+  consome('laminacao_brilho', 'cartao de visita laminacao brilhante', 'cartao de visita')
+  consome('soft_touch', 'cartao de visita softtouch', 'cartao de visita')
+  consome('holografica', 'cartao de visita holografica', 'cartao de visita')
+  if (tags.verniz_total?.test('cartao de visita verniz uv localizado')) falhas.push('Acabamento composto: "verniz uv localizado" não pode virar verniz total (UV)')
+  if (!tags.verniz_total?.test('cartao de visita verniz uv') || !tags.verniz_total.test('verniz total')) falhas.push('Acabamento composto: verniz total precisa continuar casando "verniz uv" e "verniz total"')
+  for (const [tag, r] of Object.entries(tags)) if (r.test('cartao de visita 4x4 couche 300g 500 unidades')) falhas.push(`Acabamento composto: ${tag} casou um pedido sem acabamento`)
+  // Filtro de material exótico: o acabamento pedido não pode ser descartado como exótico
+  if (!m68.includes('private.busca_exoticos(v_acab)') || !/hotstamping[\s\S]*metalizad[\s\S]*'hot_stamping' = any/.test(m68)) falhas.push('Acabamento composto: buscar_produto_base precisa liberar hotstamping/metalizado quando o cliente pediu hot stamping')
+  if (!/c\.descricao[\s\S]{0,80}c\.nome_comercial/.test(m68)) falhas.push('Acabamento composto: as tags por SKU precisam considerar descricao e nome_comercial')
+  // Variantes de escrita trocadas pelo nome oficial antes da busca
+  for (const [ordem, canonico] of [[70, 'hot stamping'], [71, 'verniz localizado'], [72, 'verniz localizado'], [73, 'laminacao fosca'], [74, 'laminacao brilho'], [75, 'soft touch']] as const) {
+    if (!new RegExp(`\\(${ordem}, '[^']+', '${canonico}'`).test(m68)) falhas.push(`Acabamento composto: sinônimo canônico ${ordem} (${canonico}) ausente`)
+  }
+  // Anúncios: 18 SKUs de hot stamping, 10 de retrovisor; os genéricos NÃO são mapeados sem decisão do dono
+  for (const sku of ['CFHF50', 'CFHF100', 'CFHF250', 'CFHF50C', 'CFHF100C', 'CFHF250C', 'CFHF500', 'CFHF1000', 'CFHF1000C', 'CFHF1000C1', 'CFHF1000C2', 'CFHF1000CC', 'CHVL500', 'CHVL1000', 'CHVL1000C1', 'CHVL1000C2', 'CHVL1000C3', 'CHVL1000C4']) {
+    if (!m68.includes(`'${sku}'`)) falhas.push(`Acabamento composto: anúncio de hot stamping sem o SKU ${sku}`)
+  }
+  for (let i = 1; i <= 10; i++) if (!m68.includes(`'CRT${String(i).padStart(4, '0')}'`)) falhas.push(`Acabamento composto: anúncio de retrovisor sem o SKU CRT${String(i).padStart(4, '0')}`)
+  for (const ad of ['120248170692250160', '120248122024220160', '120248077705080160', '120248077708990160']) if (!m68.includes(ad)) falhas.push(`Acabamento composto: anúncio ${ad} não mapeado`)
+  for (const ad of ['120248122019110160', '120248077699210160']) if (m68.includes(ad)) falhas.push(`Acabamento composto: anúncio genérico ${ad} foi mapeado sem decisão do dono`)
+  // Painel e alerta mostram o título do anúncio
+  if (!/returns table \(ad_id text, conversas bigint, ultima timestamptz, titulo text, nome_meta text\)/.test(m68) || !m68.includes('private.anuncio_titulo(r.ad_id)')) falhas.push('Acabamento composto: anuncios_orfaos e o alerta precisam devolver o título do anúncio')
+  const camp = readFileSync(join(raiz, 'src/pages/Campaigns.tsx'), 'utf8')
+  if (!camp.includes('a.titulo') || !camp.includes('a.nome_meta') || !camp.includes('data-anuncio-titulo')) falhas.push('Acabamento composto: o painel de anúncios sem produto precisa exibir o título ao lado do ID')
+  // Teste SQL cobre as duas buscas do caso real
+  for (const frase of ["'cartao de visita com hot stamping'", "'hot stamping'", "'hotstamping'", 'acabamento_nao_encontrado', "^(CFHF|CHVL)"]) if (!t68.includes(frase)) falhas.push(`Acabamento composto: teste SQL sem ${frase}`)
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

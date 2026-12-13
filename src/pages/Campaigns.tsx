@@ -61,7 +61,7 @@ function AnunciosOrfaos() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc('anuncios_orfaos', { p_dias: 14 })
       if (error) throw new Error(error.message)
-      return (data ?? []) as { ad_id: string; conversas: number; ultima: string }[]
+      return (data ?? []) as { ad_id: string; conversas: number; ultima: string; titulo: string | null; nome_meta: string | null }[]
     },
   })
   if (!data?.length) return null
@@ -74,7 +74,11 @@ function AnunciosOrfaos() {
       <ul className="mt-2 divide-y text-sm">
         {data.map((a) => (
           <li key={a.ad_id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-            <span className="font-mono text-xs">{a.ad_id}</span>
+            <span className="min-w-0">
+              <span data-anuncio-titulo className="block break-words font-semibold">{a.titulo ?? a.nome_meta ?? 'Anúncio sem título'}</span>
+              {a.titulo && a.nome_meta && <span className="block break-words text-xs text-muted-foreground">{a.nome_meta}</span>}
+              <span className="font-mono text-xs text-muted-foreground">{a.ad_id}</span>
+            </span>
             <span className="text-xs text-muted-foreground">{a.conversas} conversa(s) · última em {new Date(a.ultima).toLocaleDateString('pt-BR')}</span>
           </li>
         ))}
