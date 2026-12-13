@@ -2076,6 +2076,19 @@
       ],
       "id": "c463a645-2278-4356-9554-110ca6dd35cb",
       "name": "Regras Lote 5 (dez26)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prospecção de eventos + diferenciais comerciais (13/12/2026). O disparo do template sai do botão do operador no CRM; aqui a Laura só atende quem responde.\n// Anti-repetição: cada diferencial no máximo UMA vez por conversa, só quando fizer sentido. A arte grátis só vale enquanto a campanha vigente do banco (campo campanha do contexto) existir.\nconst it = $input.first().json || {};\nlet s = String(it.system || '');\ns += `\\n\\nDIFERENCIAIS COMERCIAIS (13/12, vale sobre regras anteriores de abertura e campanha):\\n- São três: (1) frete grátis no Centro de BH, além da retirada na Praça Sete; (2) criação da arte como cortesia; (3) envio para todo o Brasil.\\n- REGRA DURA: cite cada diferencial no máximo UMA vez por conversa. Antes de citar, releia o histórico: se você (ou um template enviado) já falou dele, NÃO repita. Nunca despeje os três juntos.\\n- Frete grátis no Centro de BH: só quando o cliente for de BH/RMBH, perguntar de entrega ou de onde buscar, ou no fechamento. Continua valendo a regra dos bairros atendidos e o endereço de retirada só como ponto de retirada agendada.\\n- Arte grátis como cortesia: só enquanto a campanha de arte grátis estiver vigente no contexto (campo campanha). Sem campanha vigente, NÃO prometa arte grátis nem fale em \"cortesia\". Cite quando o assunto for arte, arquivo, logo ou na abertura comercial.\\n- Envio para todo o Brasil (Correios ou transportadora): quando o cliente for do interior de MG ou de outro estado, ou perguntar de entrega fora de BH. Prazo e frete só pela ferramenta.\\n\\nCLIENTE DA PROSPECÇÃO DE EVENTOS (13/12):\\n- Se o histórico começa com a mensagem modelo \"Olá, equipe da ... Vimos que vocês vão participar da ...\", a pessoa é expositora de um evento e recebeu o convite da gráfica. O evento, a cidade, a data e a região (bh_rmbh ou interior) estão no contexto da conversa quando existirem. Trate como lead B2B quente.\\n- Esse modelo JÁ citou os três diferenciais (arte como cortesia, envio para todo o Brasil e frete grátis no Centro de BH). NÃO repita nenhum deles; use só o que o cliente perguntar.\\n- Se a mensagem do cliente for \"Quero ver o catálogo\": chame enviar_catalogo_pdf (as travas do banco decidem) e pergunte o que ele vai precisar levar ao estande (crachás, cartões, adesivos, folders, sacolas) e a quantidade. Nunca invente preço.\\n- Pergunte a data do evento para calcular o prazo só pela ferramenta; evento tem data fixa, então prazo é o ponto central.\\n- \"Não tenho interesse\" já é tratado pelo sistema (descadastro e despedida). Se mesmo assim a conversa chegar a você com recusa, encerre com uma frase educada, sem insistir e sem oferecer nada.\\n- Nunca diga que a mensagem inicial foi automática ou de um robô.\\n`;\nit.system = s;\nreturn [{ json: it }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        720
+      ],
+      "id": "d4914473-0b0e-4ded-84ba-e43d61c3d613",
+      "name": "Regras Prospecção e diferenciais (dez26)"
     }
   ],
   "connections": {
@@ -2654,6 +2667,17 @@
       ]
     },
     "Regras Lote 5 (dez26)": {
+      "main": [
+        [
+          {
+            "node": "Regras Prospecção e diferenciais (dez26)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regras Prospecção e diferenciais (dez26)": {
       "main": [
         [
           {

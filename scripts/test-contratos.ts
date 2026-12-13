@@ -819,7 +819,7 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
     for (const marca of ['UMA busca ampliada', 'no máximo 2 alternativas', 'Só chame chamar_dono', 'PROIBIDO inventar']) if (!fb.parameters.jsCode?.includes(marca)) falhas.push(`regra de fallback perdeu "${marca}"`)
     if (w.connections['Regra catálogo em PDF']?.main?.[0]?.[0]?.node !== fb.name) falhas.push('fallback precisa vir logo depois de "Regra catálogo em PDF"')
     // Lote 3: as regras do Lote 3 entram entre o fallback e a ficha
-    if (w.connections[fb.name]?.main?.[0]?.[0]?.node !== 'Regras Lote 3 (dez26)' || w.connections['Regras Lote 3 (dez26)']?.main?.[0]?.[0]?.node !== 'Regras Lote 5 (dez26)' || w.connections['Regras Lote 5 (dez26)']?.main?.[0]?.[0]?.node !== 'Ficha do que o cliente já respondeu') falhas.push('fallback precisa ligar em "Regras Lote 3 (dez26)", ela em "Regras Lote 5 (dez26)" e esta em "Ficha do que o cliente já respondeu"')
+    if (w.connections[fb.name]?.main?.[0]?.[0]?.node !== 'Regras Lote 3 (dez26)' || w.connections['Regras Lote 3 (dez26)']?.main?.[0]?.[0]?.node !== 'Regras Lote 5 (dez26)' || w.connections['Regras Lote 5 (dez26)']?.main?.[0]?.[0]?.node !== 'Regras Prospecção e diferenciais (dez26)' || w.connections['Regras Prospecção e diferenciais (dez26)']?.main?.[0]?.[0]?.node !== 'Ficha do que o cliente já respondeu') falhas.push('fallback precisa ligar em "Regras Lote 3 (dez26)", ela em "Regras Lote 5 (dez26)" e esta em "Ficha do que o cliente já respondeu"')
   }
   if (existsSync(join(raiz, 'supabase/functions/orcamento-anexo-manual')) || /orcamento-anexo-manual|orcamento_anexo_manual/.test(ler('supabase/config.toml'))) falhas.push('a função temporária orcamento-anexo-manual não pode voltar')
 }
@@ -1053,7 +1053,29 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (/fornecedor/i.test(mp)) falhas.push('Prospecção: migration cita o fornecedor')
   const edge = readFileSync(join(raiz, 'supabase/functions/prospeccao-disparar/index.ts'), 'utf8')
   if (!edge.includes('requireStaff') || !edge.includes('N8N_PROSPECCAO_RADAR_WEBHOOK_URL') || !edge.includes('N8N_PROSPECCAO_EXTRATOR_WEBHOOK_URL') || !edge.includes("'aprovado'")) falhas.push('Prospecção: prospeccao-disparar precisa de requireStaff, dos dois segredos e de reverter para aprovado')
-  if (/whatsapp|graph\.facebook/i.test(edge)) falhas.push('Prospecção: prospeccao-disparar não fala com o WhatsApp')
+  // O único envio da prospecção é o botão de 1 clique, sempre pelas travas do banco e só com o template aprovado
+  if (!edge.includes('prospeccao_disparo_reservar') || !edge.includes('prospeccao_disparo_cancelar') || !edge.includes('prospeccao_disparo_confirmar') || !edge.includes("tpl.status !== 'APPROVED'") || !edge.includes("'prospeccao_evento_b2b'")) falhas.push('Prospecção: o disparo de 1 clique precisa reservar (travas do banco), exigir template APPROVED, cancelar se a Meta recusar e confirmar')
+  if ((edge.match(/\/messages`/g) ?? []).length !== 1) falhas.push('Prospecção: prospeccao-disparar deve ter um único ponto de envio ao WhatsApp')
+  {
+    const m65 = readFileSync(join(raiz, 'supabase/migrations/20261231000065_prospeccao_disparo_1clique.sql'), 'utf8')
+    if (!/lock_timeout/.test(m65)) falhas.push('Prospecção: migration 065 sem lock_timeout')
+    if (!/prospeccao_disparos[\s\S]*telefone_normalizado text not null unique/.test(m65)) falhas.push('Prospecção: um disparo por telefone para sempre (unique em telefone_normalizado)')
+    if (!/prospeccao_disparos_hoje\(\) >= 20/.test(m65)) falhas.push('Prospecção: limite diário de 20 disparos')
+    for (const motivo of ['ja_prospectado', 'optout', 'conversa_ativa', 'limite_diario']) if (!m65.includes(`'${motivo}'`)) falhas.push(`Prospecção: trava ${motivo} ausente na migration 065`)
+    if (!/prospeccao_disparos enable row level security/.test(m65) || /to anon\b/i.test(m65.replace(/revoke[^;]*;/gi, ''))) falhas.push('Prospecção: prospeccao_disparos com RLS e sem anon')
+    if (!/modo_atendimento, collected_data\)\s*values \(v_contact, true, 'ia'/.test(m65)) falhas.push('Prospecção: a conversa do disparo nasce com a IA ligada e o contexto do evento')
+    if (!/marketing_consent = 'opted_out'/.test(m65) || !/followup_fila set status = 'cancelado'/.test(m65)) falhas.push('Prospecção: "Não tenho interesse" grava opt-out e cancela follow-ups')
+    if (/fornecedor/i.test(m65)) falhas.push('Prospecção: migration 065 cita o fornecedor')
+    const wh = readFileSync(join(raiz, 'supabase/functions/whatsapp-webhook/index.ts'), 'utf8')
+    if (!wh.includes('isProspeccaoNaoInteresse') || !wh.includes('prospeccao_optout_botao') || !wh.includes('!prospeccaoRecusa')) falhas.push('Prospecção: o webhook precisa tratar o botão "Não tenho interesse" sem acionar a Laura')
+    const ui = readFileSync(join(raiz, 'src/pages/Prospeccao.tsx'), 'utf8')
+    if (!ui.includes('Prospectar no WhatsApp (1 clique)') || !ui.includes('bloqueio_texto')) falhas.push('Prospecção: botão de 1 clique com aviso de bloqueio na Fila')
+    const tpl = readFileSync(join(raiz, 'src/lib/agent-templates.ts'), 'utf8')
+    if (!tpl.includes("name: 'prospeccao_evento_b2b'")) falhas.push('Prospecção: template prospeccao_evento_b2b fora da lista oficial')
+    const wf2 = readFileSync(join(n8n, 'GBH-WF2-Agente.json'), 'utf8')
+    if (!wf2.includes('Regras Prospecção e diferenciais (dez26)') || !wf2.includes('no máximo UMA vez por conversa')) falhas.push('Prospecção: WF2 sem as regras de diferenciais sem repetição')
+    if (/"credentials"/.test(wf2)) falhas.push('Prospecção: export do WF2 sem credenciais')
+  }
   if (!/\[functions\.prospeccao-disparar\]\s*\nverify_jwt = true/.test(readFileSync(join(raiz, 'supabase/config.toml'), 'utf8'))) falhas.push('Prospecção: prospeccao-disparar precisa de verify_jwt = true no config.toml')
   if (!readFileSync(join(raiz, 'src/App.tsx'), 'utf8').includes('path="/prospeccao"')) falhas.push('Prospecção: rota /prospeccao não existe')
   if (!readFileSync(join(raiz, 'src/components/Layout.tsx'), 'utf8').includes("to: '/prospeccao'")) falhas.push('Prospecção: item /prospeccao sumiu do menu')

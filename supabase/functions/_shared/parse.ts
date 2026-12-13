@@ -214,3 +214,15 @@ export function isOptOutMessage(body: string): boolean {
     .trim()
   return OPT_OUT_KEYWORDS.has(normalized)
 }
+
+/** Botão "Não tenho interesse" do template de prospecção (a resposta chega como texto do botão). Só vale para quem recebeu a prospecção: o banco confere. */
+export function isProspeccaoNaoInteresse(body: string): boolean {
+  const normalized = body
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return normalized === 'NAO TENHO INTERESSE'
+}

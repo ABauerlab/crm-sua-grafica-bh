@@ -719,3 +719,5 @@ Tabela `retornos_agendados`; regra `RETORNO` em `followup_regras` (família cad�
 
 ## Prospecção de eventos (13/12/2026)
 Rota `/prospeccao` (menu Prospecção). Tabelas `prospeccao_eventos`, `prospeccao_expositores`, `prospeccao_ligacoes` (RLS equipe); RPCs `prospeccao_*`; Edge Function `prospeccao-disparar`; workflows `GBH | PROSP-1` e `GBH | PROSP-2` (`n8n/`). Zero envio automático de WhatsApp. Detalhes em `docs/agente/prospeccao-eventos.md`.
+
+Prospecção de 1 clique (13/12/2026): tabela `prospeccao_disparos`, RPCs `prospeccao_disparo_*` e `prospeccao_optout_botao`, template `prospeccao_evento_b2b`, ação `prospectar_whatsapp` em `prospeccao-disparar`, botão "Não tenho interesse" no `whatsapp-webhook` e nó de regras no WF2. Travas e detalhes em `docs/agente/prospeccao-eventos.md`.

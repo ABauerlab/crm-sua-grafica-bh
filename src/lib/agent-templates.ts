@@ -94,6 +94,13 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
     vars: ['nome', 'número do orçamento', 'condição', 'validade'],
     use: 'Follow-ups F3 e F4 com a janela de 24 h fechada',
   },
+  {
+    name: 'prospeccao_evento_b2b',
+    category: 'MARKETING',
+    body: 'Olá, equipe da {{1}}! Tudo bem?\n\nVimos que vocês vão participar da {{2}} ({{3}}) e já estamos atendendo expositores do evento com crachás, cartões de visita, adesivos, folders e sacolas personalizadas.\n\nTemos criação da arte como cortesia e envio rápido para todo o Brasil (com frete grátis no Centro de BH). Se quiser receber nosso catálogo e orçamento para o evento, é só responder por aqui!',
+    vars: ['empresa', 'evento', 'cidade e data'],
+    use: 'Prospecção de expositores (botão "Prospectar no WhatsApp (1 clique)" em /prospeccao); botões "Quero ver o catálogo" e "Não tenho interesse"; nunca automático',
+  },
 ]
 
 /** Regras da Meta: o corpo não começa nem termina com variável e duas variáveis não ficam coladas. */

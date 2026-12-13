@@ -3,7 +3,7 @@
 Módulo `/prospeccao` do CRM: o radar semanal acha feiras e congressos de Minas Gerais, o dono aprova os que interessam, o extrator lista os expositores e enriquece só dado comercial público, e a **Fila de Ligações** (mobile-first) organiza quem ligar. Quem pedir WhatsApp na ligação vira contato com opt-in e abre direto na Inbox.
 
 ## Regras que não mudam
-- **Zero envio frio de WhatsApp.** Nem a Laura nem os workflows PROSP-1/PROSP-2 mandam mensagem a expositor da fila. O WhatsApp só entra quando o operador toca em "Pediu WhatsApp" depois do opt-in real na ligação; mesmo assim o CRM só cria o contato e a conversa (modo humano), sem enviar nada.
+- **Nenhum envio automático.** Nem a Laura nem os workflows PROSP-1/PROSP-2 mandam mensagem a expositor da fila. O único envio nasce do clique do operador: "Pediu WhatsApp" (opt-in dado na ligação; só cria contato e conversa em modo humano, sem enviar) ou, desde 13/12/2026 (ajuste do dono), "Prospectar no WhatsApp (1 clique)", que manda o template `prospeccao_evento_b2b` (ver abaixo).
 - **LGPD B2B:** só dado comercial divulgado pela própria empresa (empresa, segmento, cidade, telefone comercial, site, Instagram comercial, e-mail comercial). Sem CPF nem dado pessoal sensível.
 - **Custo controlado:** extração e enriquecimento só rodam em evento aprovado pelo operador (limite de 40 expositores por execução).
 - **Sem acesso anon:** tabelas com RLS (`private.is_staff()`), RPCs só para equipe logada ou service role, Edge Function com JWT.
@@ -37,3 +37,15 @@ Não há API de busca (Serper, Tavily) no n8n; o enriquecimento usa DuckDuckGo H
 
 ## Testes
 `supabase/tests/prospeccao_eventos.sql` (rollback em produção), contratos em `scripts/test-contratos.ts`, capturas em `docs/telas/prospeccao/` (`node scripts/screenshots-prospeccao.cjs`, checa 44 px, 16 px e rolagem horizontal no celular).
+
+## Prospecção de 1 clique (13/12/2026, migration 065)
+- **Template** `prospeccao_evento_b2b` (MARKETING, pt_BR, id Meta 29453239191008482): corpo com `{{1}}` empresa, `{{2}}` evento, `{{3}}` "cidade, DD/MM"; botões de resposta rápida "Quero ver o catálogo" e "Não tenho interesse". Enviado pela Meta como PENDING; o botão só libera quando `templates_cache.status = APPROVED` (sincronize em Templates). Enquanto isso o card mostra "aguardando aprovação da Meta" e o botão fica desabilitado.
+- **Botão** "Prospectar no WhatsApp (1 clique)" no card da Fila: Edge Function `prospeccao-disparar` (ação `prospectar_whatsapp`, equipe logada) > `prospeccao_disparo_reservar` (travas) > Meta > `prospeccao_disparo_confirmar`. Se a Meta recusar, a reserva é cancelada e o telefone segue livre.
+- **Travas no banco (nenhuma é pulada):** um disparo por telefone para sempre (`prospeccao_disparos.telefone_normalizado` único, confere a variante com 9º dígito, vale em qualquer evento futuro); nunca para `contacts.optout`, supressão de marketing ou quem clicou "Não tenho interesse"; nunca para telefone com conversa nos últimos 14 dias ou `needs_human`; máximo de 20 disparos por dia (data de Brasília), com trava por advisory lock; evento já passado ou ignorado também bloqueia. A Fila mostra o motivo (`bloqueio_texto`) e desabilita o botão.
+- **Depois do envio:** contato criado ou reaproveitado (tags `prospeccao` e `bh_rmbh`/`interior`, origem "prospeccao_eventos: evento", nota com evento, cidade, data e região), conversa com a **Laura LIGADA** (`modo_atendimento = ia`, `ai_handled`), `conversations.collected_data.prospeccao` com o contexto do evento, mensagem do template no chat e expositor `whatsapp_aberto`. O disparo não inventa consentimento (`marketing_consent` segue `none`).
+- **"Não tenho interesse":** o `whatsapp-webhook` reconhece o texto do botão e chama `prospeccao_optout_botao`, que só age se o telefone recebeu a prospecção: `marketing_consent = opted_out` (logo `contacts.optout`), expositor `sem_interesse` em todos os eventos, `followup_fila` pendente cancelada, e a Laura não é acionada; a confirmação curta é a mesma do PARAR. Quem não recebeu a prospecção segue o fluxo normal.
+- **"Quero ver o catálogo":** chega como mensagem normal; o WF2 (nó `Regras Prospecção e diferenciais (dez26)`) manda o catálogo por `enviar_catalogo_pdf` e conduz a conversa.
+- **Diferenciais da Laura (WF2):** frete grátis no Centro de BH, arte como cortesia (só com campanha vigente no contexto, sem mês fixo) e envio para todo o Brasil, cada um no máximo UMA vez por conversa e só quando fizer sentido; o template já cita os três, então a Laura não repete.
+- **Funil (aba Resultado):** disparos de 1 clique, disparos hoje (de 20), quantos responderam.
+- **Risco a acompanhar:** é marketing para quem não deu opt-in antes. Se a nota de qualidade do número cair, reduza o limite diário (hoje fixo em 20 na migration) e confira o índice de bloqueios em `/laura`.
+- Teste: `supabase/tests/prospeccao_disparo.sql` (rollback em produção).
