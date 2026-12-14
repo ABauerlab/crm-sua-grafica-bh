@@ -1201,5 +1201,24 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   }
   if (!ler('ecommerce/lib/site.ts').includes("razaoSocial: '58.481.181 João Victor Bauer Rocha Gomes'")) falhas.push('SITE.razaoSocial diverge da razão social oficial')
 }
+
+// Botão "Pix direto" envia o link /pagar (14/12/2026): nunca a chave manual (alerta de golpe nos bancos)
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m71 = ler('supabase/migrations/20261231000071_pix_direto_envia_link.sql')
+  for (const marca of ["set lock_timeout = '5s'", "'https://suagraficabh.com.br/pagar/' || o.checkout_token", "'link', v_link", 'Link de pagamento (Pix) enviado', "shortcut = 'pix'", '58.481.181 João Victor Bauer Rocha Gomes', 'revoke all on function public.pix_direto_mensagem(uuid) from public, anon']) {
+    if (!m71.includes(marca)) falhas.push(`migration do Pix direto por link perdeu "${marca}"`)
+  }
+  const corpoMsg = m71.slice(m71.indexOf('function public.pix_direto_mensagem'), m71.indexOf('function public.pix_direto_registrar_envio'))
+  if (/pagamento@|'chave'|cfg ->> 'chave'/.test(corpoMsg) || /—/.test(corpoMsg)) falhas.push('pix_direto_mensagem voltou a usar a chave manual ou travessão')
+  const pixTsx = ler('src/features/orders/PixDireto.tsx')
+  for (const marca of ['EnviarLinkPix', 'Enviar link do Pix', 'm.link', 'semLink', 'comChave', "'pix_direto_mensagem'", "'pix_direto_registrar_envio'"]) {
+    if (!pixTsx.includes(marca)) falhas.push(`PixDireto.tsx perdeu "${marca}"`)
+  }
+  if (/m\.chave|EnviarChavePix|Enviar chave Pix|Copiar chave Pix/.test(pixTsx)) falhas.push('PixDireto.tsx voltou a copiar ou enviar a chave Pix manual')
+  if (/Cliente prefere pagar pela chave Pix/.test(ler('src/features/orders/OrderDrawer.tsx'))) falhas.push('OrderDrawer voltou a orientar o envio da chave Pix')
+  const t71 = ler('supabase/tests/pix_direto_link.sql')
+  if (!t71.includes('mensagem leva o link /pagar do pedido') || !t71.includes('mensagem sem chave manual') || !t71.includes('rollback;')) falhas.push('teste SQL do Pix direto por link precisa cobrir link, ausência da chave e terminar em rollback')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
