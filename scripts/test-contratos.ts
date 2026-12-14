@@ -1220,5 +1220,18 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   const t71 = ler('supabase/tests/pix_direto_link.sql')
   if (!t71.includes('mensagem leva o link /pagar do pedido') || !t71.includes('mensagem sem chave manual') || !t71.includes('rollback;')) falhas.push('teste SQL do Pix direto por link precisa cobrir link, ausência da chave e terminar em rollback')
 }
+
+// Base de conhecimento: Pix só pelo link /pagar, com razão social e chamar_dono (14/12/2026)
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m72 = ler('supabase/migrations/20261231000072_conhecimento_pix_so_pelo_link.sql')
+  for (const marca of ["set lock_timeout = '5s'", "slug = 'pix-so-pelo-link'", "slug = 'pagamento_pix'", "slug = 'pagamento-100-antecipado'", "slug = 'tom-vendedor'", "slug = 'fechar'", "slug = 'fu_f2'",
+    '58.481.181 João Victor Bauer Rocha Gomes', '58.481.181/0001-03', 'chamar_dono', 'embedding = null, embedding_em = null', 'where not exists (select 1 from public.conhecimento where slug = \'pix-so-pelo-link\')']) {
+    if (!m72.includes(marca)) falhas.push(`migration do conhecimento Pix só pelo link perdeu "${marca}"`)
+  }
+  if (/pagamento@|—/.test(m72)) falhas.push('migration do conhecimento Pix só pelo link cita a chave manual ou usa travessão')
+  const t72 = ler('supabase/tests/conhecimento_pix_so_pelo_link.sql')
+  if (!t72.includes('nenhum trecho ativo cita a chave manual') || !t72.includes('saida_travas_pagamento') || !t72.includes('rollback;')) falhas.push('teste SQL do conhecimento Pix só pelo link precisa cobrir a chave, a trava de saída e terminar em rollback')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
