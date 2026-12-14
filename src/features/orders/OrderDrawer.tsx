@@ -644,8 +644,8 @@ function PaymentTab({ order }: { order: OrderCard }) {
 
       {order.payment_status !== 'aprovado' && !order.excluido_em && (
         <fieldset className="space-y-2 rounded-md border p-3">
-          <legend className="px-1 text-xs font-bold uppercase tracking-wide">Pix direto (chave)</legend>
-          <p className="text-xs text-muted-foreground">Cliente prefere pagar pela chave Pix: envie a chave com o valor exato e, quando o Pix cair, confirme aqui (taxa R$ 0,00).</p>
+          <legend className="px-1 text-xs font-bold uppercase tracking-wide">Pix pelo link do pedido</legend>
+          <p className="text-xs text-muted-foreground">Envie o link de pagamento do pedido: o cliente gera o Pix Copia e Cola oficial e a baixa é automática. Nunca envie chave Pix solta (os bancos mostram alerta de golpe). Se o Pix já caiu direto na conta, confirme aqui (taxa R$ 0,00).</p>
           <div className="flex flex-wrap gap-2"><PixDiretoAcoes order={order} total={order.fin.total} /></div>
         </fieldset>
       )}

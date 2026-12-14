@@ -57,9 +57,10 @@ declare m jsonb; s jsonb; t _t%rowtype;
 begin
   select * into t from _t;
   m := public.pix_direto_mensagem(t.ord);
-  insert into _r values ('mensagem com chave e valor',
-    position('pagamento@suagraficabh.com.br' in m ->> 'texto') > 0 and position('R$ 187,43' in m ->> 'texto') > 0
-      and position('comprovante' in m ->> 'texto') > 0 and position('—' in m ->> 'texto') = 0, m ->> 'texto');
+  -- 14/12/2026: a mensagem leva o link /pagar (nunca a chave manual); cobertura completa em pix_direto_link.sql
+  insert into _r values ('mensagem com link e valor',
+    position('https://suagraficabh.com.br/pagar/' in m ->> 'texto') > 0 and position('R$ 187,43' in m ->> 'texto') > 0
+      and position('pagamento@' in m ->> 'texto') = 0 and position('—' in m ->> 'texto') = 0, m ->> 'texto');
   insert into _r values ('janela aberta', (m ->> 'janela_aberta')::boolean, m ->> 'janela_ate');
   perform public.pix_direto_registrar_envio(t.ord, null);
   insert into _r values ('envio registrado', exists (select 1 from public.pix_direto_eventos where order_id = t.ord and tipo = 'pix_chave_enviada'), null);
