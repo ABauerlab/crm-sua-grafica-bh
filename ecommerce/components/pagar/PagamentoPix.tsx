@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Check, Copy, Loader2, QrCode } from 'lucide-react'
 import { brl } from '@/lib/site'
 import { chamar, dataHora } from '@/lib/pagar'
+import { SITE } from '@/lib/site'
 
 interface PixPronto { copia_e_cola: string; qr_base64: string | null; expira_em: string | null }
 
@@ -55,6 +56,7 @@ export function PagamentoPix({ token, total, onErro }: { token: string; total: n
         {copiado ? <><Check className="h-5 w-5" aria-hidden />Código copiado!</> : <><Copy className="h-5 w-5" aria-hidden />Copiar código Pix</>}
       </button>
       <textarea id="pix-codigo" readOnly value={pix.copia_e_cola} rows={2} onFocus={(e) => e.currentTarget.select()} className="mt-2 w-full resize-none rounded-lg border border-black/20 bg-papel p-2 font-mono text-xs" aria-label="Código Pix copia e cola" />
+      <p data-favorecido className="mt-3 rounded-lg border border-[#0E8A3E]/30 bg-[#0E8A3E]/5 p-2.5 text-left text-xs text-black/75">Ao confirmar no app do banco, confira o favorecido: <b className="text-tinta">{SITE.razaoSocial}</b> · CNPJ {SITE.cnpj} ({SITE.nome}). É o nosso CNPJ, com baixa automática do pedido.</p>
       <p className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-black/70"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Aguardando o pagamento{pix.expira_em ? ` (vale até ${dataHora(pix.expira_em)})` : ''}</p>
     </div>
   )

@@ -10,7 +10,7 @@ export function Confianca() {
       <ul className="space-y-2.5">
         <li className="flex gap-2.5">
           <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0E8A3E]" aria-hidden />
-          <span><b className="text-tinta">{SITE.nome}</b> · CNPJ {SITE.cnpj}</span>
+          <span><b className="text-tinta">{SITE.nome}</b> · CNPJ {SITE.cnpj}<br /><span className="text-black/60">Razão social (nome no seu banco): <b data-razao-social>{SITE.razaoSocial}</b></span></span>
         </li>
         <li className="flex gap-2.5">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-magenta" aria-hidden />

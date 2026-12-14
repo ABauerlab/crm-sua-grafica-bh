@@ -1,7 +1,7 @@
 // Testes locais do checkout próprio (Node >= 22): npm run test:checkout
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { corpoPagamento, desfechoCartao, documentoValido, emailTecnico, emailValido, lerEntrada, mensagemRecusa, pagouComJuros, resolverPagador, telefoneMp, TOKEN_CHECKOUT, urlCheckout } from '../supabase/functions/_shared/checkout.ts'
+import { corpoPagamento, desafio3ds, desfechoCartao, enderecoMp, documentoValido, emailTecnico, emailValido, lerEntrada, mensagemRecusa, pagouComJuros, resolverPagador, telefoneMp, TOKEN_CHECKOUT, urlCheckout } from '../supabase/functions/_shared/checkout.ts'
 
 // URL e token
 assert.equal(urlCheckout('a'.repeat(32)), 'https://suagraficabh.com.br/pagar/' + 'a'.repeat(32))
@@ -93,6 +93,53 @@ assert.equal(card.additional_info.payer.phone, undefined, 'sem telefone, sem pho
 assert.match(mensagemRecusa('cc_rejected_high_risk'), /Pix/)
 assert.match(mensagemRecusa('cc_rejected_card_type_not_allowed'), /cartão de crédito/)
 assert.match(mensagemRecusa('cc_rejected_3ds_challenge'), /confirmação extra/)
+
+
+// 14/12/2026: campos de alta aprovação do Mercado Pago (antifraude) em todo pagamento
+{
+  const comEnd = { ...base, pagador: { ...base.pagador, documento: '58.481.181/0001-03', telefone: '5531992829980', endereco: { cep: '30160-040', rua: 'Rua Rio de Janeiro', numero: '462' } } }
+  const c = corpoPagamento({ ...comEnd, entrada: { ok: true, tipo: 'cartao', cardToken: 'tok12345', metodo: 'master', issuer: '24', parcelas: 2 } }) as Record<string, any>
+  assert.equal(c.statement_descriptor, 'SUAGRAFICABH')
+  assert.equal(c.external_reference, 'SG-0407')
+  assert.equal(c.installments, 2)
+  assert.equal(c.payment_method_id, 'master')
+  assert.equal(c.issuer_id, 24)
+  assert.equal(c.three_d_secure_mode, 'optional', 'cartão aceita 3DS quando o banco exigir')
+  assert.equal(c.payer.identification.type, 'CNPJ')
+  assert.ok(c.payer.first_name && c.payer.last_name && c.payer.email)
+  assert.deepEqual(c.additional_info.payer.address, { zip_code: '30160040', street_name: 'Rua Rio de Janeiro', street_number: 462 })
+  assert.deepEqual(c.additional_info.payer.phone, { area_code: '31', number: '992829980' })
+  for (const i of c.additional_info.items) {
+    for (const k of ['id', 'title', 'description', 'category_id', 'quantity', 'unit_price']) assert.ok(i[k] !== undefined && i[k] !== '', `item sem ${k}`)
+  }
+  assert.equal(c.additional_info.items.reduce((n: number, i: any) => n + Math.round(i.unit_price * 100) * i.quantity, 0), 23_680, 'itens fecham com o total')
+  const px = corpoPagamento({ ...comEnd, entrada: { ok: true, tipo: 'pix' } }) as Record<string, any>
+  assert.equal(px.three_d_secure_mode, undefined, 'Pix não usa 3DS')
+  assert.equal(enderecoMp({ cep: '123', rua: 'Rua A', numero: '1' }), null, 'CEP inválido não vai ao antifraude')
+  assert.equal(enderecoMp(null), null)
+  assert.deepEqual(desafio3ds({ status: 'pending', status_detail: 'pending_challenge', three_ds_info: { external_resource_url: 'https://acs.banco.com/x', creq: 'abc' } }), { url: 'https://acs.banco.com/x', creq: 'abc' })
+  assert.equal(desafio3ds({ status: 'pending', status_detail: 'pending_challenge', three_ds_info: { external_resource_url: 'http://inseguro', creq: 'abc' } }), null, '3DS só em https')
+  assert.equal(desafio3ds({ status: 'approved' }), null)
+  // device fingerprint: o script grava window.MP_DEVICE_SESSION_ID (sem atributo output) e o header segue na criação do pagamento
+  const lib = readFileSync(new URL('../ecommerce/lib/pagar.ts', import.meta.url), 'utf8')
+  assert.match(lib, /mercadopago\.com\/v2\/security\.js/)
+  assert.ok(!/setAttribute\('output'/.test(lib), 'security.js sem output (device_id ficava vazio)')
+  assert.match(lib, /MP_DEVICE_SESSION_ID/)
+  const cartaoTsx = readFileSync(new URL('../ecommerce/components/pagar/PagamentoCartao.tsx', import.meta.url), 'utf8')
+  assert.match(cartaoTsx, /device_id: await lerDeviceId\(\)/, 'o cartão espera o device_id antes de enviar')
+  assert.ok(!/setAttribute\('output'/.test(cartaoTsx))
+  const proc = readFileSync(new URL('../supabase/functions/checkout-mp-processar/index.ts', import.meta.url), 'utf8')
+  assert.match(proc, /X-meli-session-id/)
+  assert.match(proc, /bandeira: p\.payment_method_id/, 'recusas registram bandeira, emissor e parcelas para auditoria')
+  assert.match(proc, /desafio_3ds/)
+  // titularidade do Pix no /pagar
+  const site = readFileSync(new URL('../ecommerce/lib/site.ts', import.meta.url), 'utf8')
+  assert.match(site, /razaoSocial: '58\.481\.181 João Victor Bauer Rocha Gomes'/)
+  assert.match(site, /cnpj: '58\.481\.181\/0001-03'/)
+  for (const f of ['Confianca.tsx', 'PagamentoPix.tsx']) {
+    assert.match(readFileSync(new URL('../ecommerce/components/pagar/' + f, import.meta.url), 'utf8'), /SITE\.razaoSocial/, `${f} mostra a razão social`)
+  }
+}
 
 // Juros: total pago maior que o valor do pedido vira alerta
 assert.equal(pagouComJuros({ transaction_amount: 100, transaction_details: { total_paid_amount: 100 } }), null)

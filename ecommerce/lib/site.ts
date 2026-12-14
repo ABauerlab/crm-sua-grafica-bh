@@ -7,6 +7,8 @@ export const SITE = {
   telefone: '(31) 97561-8243',
   email: 'contato@suagraficabh.com.br',
   cnpj: '58.481.181/0001-03',
+  /** Razão social exibida pelo banco ao confirmar o Pix (favorecido). Mostrar no /pagar gera confiança na hora de pagar. */
+  razaoSocial: '58.481.181 João Victor Bauer Rocha Gomes',
   endereco: {
     rua: 'Rua Rio de Janeiro, 462, 22º andar, Sala 2217',
     predio: 'Edifício Helena Passig',

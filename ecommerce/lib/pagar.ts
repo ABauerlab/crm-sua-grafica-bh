@@ -93,3 +93,31 @@ export interface CotacaoFrete {
   frete_gratis?: boolean; grande_bh?: boolean
   envio?: { disponivel: boolean; motivo: string | null; opcoes: OpcaoFrete[] }
 }
+
+
+declare global { interface Window { MP_DEVICE_SESSION_ID?: string } }
+
+/**
+ * Device Fingerprint do Mercado Pago (antifraude). O script grava o identificador em window.MP_DEVICE_SESSION_ID;
+ * NÃO usar o atributo `output` sem um elemento com esse id na página (foi o que deixava o device_id vazio nas recusas).
+ * Carregado ao abrir o checkout, para o aparelho ser observado antes do cartão.
+ */
+export function carregarSeguranca(): void {
+  if (typeof document === 'undefined' || document.querySelector('script[data-mp-security]')) return
+  const sc = document.createElement('script')
+  sc.src = 'https://www.mercadopago.com/v2/security.js'
+  sc.setAttribute('view', 'checkout')
+  sc.setAttribute('data-mp-security', '1')
+  sc.async = true
+  document.head.appendChild(sc)
+}
+
+/** Espera (até 3 s) o identificador do aparelho e devolve; sem ele, segue sem (nunca trava o pagamento). */
+export async function lerDeviceId(): Promise<string | undefined> {
+  for (let i = 0; i < 12; i++) {
+    const v = window.MP_DEVICE_SESSION_ID || (window as unknown as { deviceId?: string }).deviceId
+    if (v && /^[\w-]{8,120}$/.test(v)) return v
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  return undefined
+}
