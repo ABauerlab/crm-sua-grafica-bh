@@ -27,7 +27,7 @@ interface PixMensagem {
   conversation_id: string | null
   referencia: string
   valor: number
-  chave: string
+  link: string
   texto: string
   janela_aberta: boolean
   janela_ate: string | null
@@ -83,8 +83,11 @@ export function useConfirmarPix() {
   })
 }
 
-/** "Enviar chave Pix": prévia da mensagem montada no banco (valor e número do orçamento), envio em 1 clique e registro. */
-export function EnviarChavePix({ order, open, onOpenChange }: { order: PixPedido; open: boolean; onOpenChange: (o: boolean) => void }) {
+/**
+ * "Enviar link do Pix": prévia da mensagem montada no banco (valor, número do orçamento e o link /pagar do pedido), envio em 1 clique e registro.
+ * Nunca envia a chave Pix solta: bancos como o Santander mostram "Alerta de golpe!" para chave colada; o Pix Copia e Cola gerado no /pagar não tem alerta.
+ */
+export function EnviarLinkPix({ order, open, onOpenChange }: { order: PixPedido; open: boolean; onOpenChange: (o: boolean) => void }) {
   const toast = useToast()
   const invalidar = useInvalidarPix()
   const msg = useQuery({
@@ -100,13 +103,16 @@ export function EnviarChavePix({ order, open, onOpenChange }: { order: PixPedido
       const r = await invokeFunction<{ ok: boolean; wa_message_id: string | null }>('whatsapp-send', { conversation_id: order.conversation_id, text: texto.trim() })
       await rpc('pix_direto_registrar_envio', { p_order: order.id, p_wa_message_id: r?.wa_message_id ?? null })
     },
-    onSuccess: () => { toast('ok', 'Chave Pix enviada ao cliente.'); invalidar(); onOpenChange(false) },
+    onSuccess: () => { toast('ok', 'Link de pagamento enviado ao cliente.'); invalidar(); onOpenChange(false) },
     onError: (e: Error) => toast('error', e.message),
   })
   const m = msg.data
+  // trava de segurança: a mensagem precisa levar o link do pedido e nunca a chave manual
+  const semLink = !!m && !texto.includes(m.link)
+  const comChave = /pagamento@suagraficabh|chave\s+pix/i.test(texto)
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title={`Enviar chave Pix do pedido #${order.number}`}
-      description="Mensagem pronta com o valor do pedido, o número do orçamento, a chave e o pedido do comprovante. Confira e envie.">
+    <Modal open={open} onOpenChange={onOpenChange} title={`Enviar link do Pix do pedido #${order.number}`}
+      description="Mensagem pronta com o valor do pedido e o link de pagamento, onde o cliente gera o Pix Copia e Cola oficial (confirmação automática). Não enviamos chave Pix solta: os bancos mostram alerta de golpe.">
       {msg.isLoading && <p className="text-sm text-muted-foreground">Montando a mensagem…</p>}
       {msg.error && <p role="alert" className="text-sm text-brand-red">{(msg.error as Error).message}</p>}
       {m && (
@@ -114,23 +120,25 @@ export function EnviarChavePix({ order, open, onOpenChange }: { order: PixPedido
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Badge className="bg-ink/10 text-ink">{m.referencia}</Badge>
             <span className="font-black tabular">{formatBRL(m.valor)}</span>
-            <span className="text-muted-foreground">Chave: {m.chave}</span>
-            <Button size="sm" variant="ghost" aria-label="Copiar chave Pix" onClick={async () => { await navigator.clipboard.writeText(m.chave); toast('ok', 'Chave copiada.') }}><Copy className="h-4 w-4" /></Button>
+            <span className="break-all text-muted-foreground">Link: {m.link.replace('https://', '')}</span>
+            <Button size="sm" variant="ghost" aria-label="Copiar link de pagamento" onClick={async () => { await navigator.clipboard.writeText(m.link); toast('ok', 'Link copiado.') }}><Copy className="h-4 w-4" /></Button>
           </div>
-          {m.ultimo_envio && <p className="text-xs text-muted-foreground">A chave já foi enviada para este pedido em {dt(m.ultimo_envio)}.</p>}
-          <Textarea aria-label="Mensagem do Pix" rows={9} value={texto} onChange={(e) => setTexto(e.target.value)} />
+          {m.ultimo_envio && <p className="text-xs text-muted-foreground">O link já foi enviado para este pedido em {dt(m.ultimo_envio)}.</p>}
+          <Textarea aria-label="Mensagem do Pix" rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} />
           {!m.janela_aberta && (
             <p role="alert" className="rounded-md border border-brand-yellow bg-brand-yellow/15 p-2 text-xs">
-              A janela de 24 h está fechada: o WhatsApp não aceita mensagem livre agora. Reabra a conversa pelo template aprovado "atualizacao_pedido" (no chat: "Enviar aviso e reabrir a conversa") e envie a chave quando o cliente responder.
+              A janela de 24 h está fechada: o WhatsApp não aceita mensagem livre agora. Reabra a conversa pelo template aprovado "atualizacao_pedido" (no chat: "Enviar aviso e reabrir a conversa") e envie o link quando o cliente responder.
             </p>
           )}
+          {semLink && <p role="alert" className="text-xs text-brand-red">A mensagem precisa conter o link de pagamento do pedido.</p>}
+          {comChave && <p role="alert" className="text-xs text-brand-red">Não envie chave Pix solta: os bancos mostram alerta de golpe. Use só o link de pagamento.</p>}
           {!order.conversation_id && <p role="alert" className="text-xs text-brand-red">Este pedido não tem conversa no WhatsApp.</p>}
         </div>
       )}
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         {m && <Button variant="outline" onClick={async () => { await navigator.clipboard.writeText(texto); toast('ok', 'Mensagem copiada.') }}><Copy className="h-4 w-4" /> Copiar texto</Button>}
         <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-        <Button disabled={!m || !m.janela_aberta || !order.conversation_id || !texto.trim() || enviar.isPending} onClick={() => enviar.mutate()}>
+        <Button disabled={!m || !m.janela_aberta || !order.conversation_id || !texto.trim() || semLink || comChave || enviar.isPending} onClick={() => enviar.mutate()}>
           {enviar.isPending ? 'Enviando…' : 'Enviar ao cliente'}
         </Button>
       </div>
@@ -195,7 +203,7 @@ export function ConfirmarPix({ order, total, open, onOpenChange, mpPaymentId }: 
   )
 }
 
-/** Os dois botões do Pix direto, prontos para o card do pedido e para a Inbox. */
+/** Os dois botões do Pix (link do pedido e confirmação), prontos para o card do pedido e para a Inbox. */
 export function PixDiretoAcoes({ order, total, size = 'sm' }: { order: PixPedido; total: number; size?: 'sm' | 'default' }) {
   const { profile } = useAuth()
   const [enviar, setEnviar] = useState(false)
@@ -203,9 +211,9 @@ export function PixDiretoAcoes({ order, total, size = 'sm' }: { order: PixPedido
   if (order.payment_status === 'aprovado' || order.excluido_em) return null
   return (
     <>
-      <Button size={size} variant="outline" disabled={!order.conversation_id} onClick={() => setEnviar(true)}><QrCode className="h-4 w-4" /> Enviar chave Pix</Button>
+      <Button size={size} variant="outline" disabled={!order.conversation_id} onClick={() => setEnviar(true)}><QrCode className="h-4 w-4" /> Enviar link do Pix</Button>
       {profile?.role === 'admin' && <Button size={size} variant="outline" onClick={() => setConfirmar(true)}><Check className="h-4 w-4" /> Confirmar Pix recebido</Button>}
-      <EnviarChavePix order={order} open={enviar} onOpenChange={setEnviar} />
+      <EnviarLinkPix order={order} open={enviar} onOpenChange={setEnviar} />
       {profile?.role === 'admin' && <ConfirmarPix order={order} total={total} open={confirmar} onOpenChange={setConfirmar} />}
     </>
   )
@@ -237,7 +245,7 @@ export function PixConciliacao() {
         <h2 id="pix-conc" className="text-base font-black">Pix recebidos para conciliar</h2>
         <Button size="sm" variant="outline" disabled={atualizar.isPending} onClick={() => atualizar.mutate()}><RefreshCw className="h-4 w-4" /> {atualizar.isPending ? 'Atualizando…' : 'Atualizar extrato'}</Button>
       </div>
-      <p className="text-xs text-muted-foreground">Pix que caiu pela chave, sem pedido ligado, com o mesmo valor de um pedido aguardando pagamento. Nada é baixado sozinho: confira e confirme.</p>
+      <p className="text-xs text-muted-foreground">Pix que caiu direto na conta, sem pedido ligado, com o mesmo valor de um pedido aguardando pagamento. Nada é baixado sozinho: confira e confirme.</p>
       {isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
       {error && <p role="alert" className="text-sm text-brand-red">{(error as Error).message}</p>}
       {data && data.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma sugestão agora.</p>}
@@ -255,7 +263,7 @@ export function PixConciliacao() {
                 <li key={c.order_id} className="flex flex-wrap items-center gap-2">
                   <Link to={`/kanban?pedido=${c.order_id}`} className="text-link underline">#{c.numero} ({c.referencia})</Link>
                   <span>{c.cliente}</span>
-                  {c.chave_enviada_em && <Badge className="bg-brand-green/10 text-brand-green">chave enviada {dt(c.chave_enviada_em)}</Badge>}
+                  {c.chave_enviada_em && <Badge className="bg-brand-green/10 text-brand-green">link enviado {dt(c.chave_enviada_em)}</Badge>}
                   <Button size="sm" className="ml-auto" onClick={() => setAlvo({ s, c })}>Confirmar Pix deste pedido</Button>
                 </li>
               ))}
