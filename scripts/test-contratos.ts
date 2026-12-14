@@ -1233,5 +1233,23 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   const t72 = ler('supabase/tests/conhecimento_pix_so_pelo_link.sql')
   if (!t72.includes('nenhum trecho ativo cita a chave manual') || !t72.includes('saida_travas_pagamento') || !t72.includes('rollback;')) falhas.push('teste SQL do conhecimento Pix só pelo link precisa cobrir a chave, a trava de saída e terminar em rollback')
 }
+
+// Base de conhecimento: trecho de acabamentos de cordões e credenciais limpo, com slug e vetor (14/12/2026). O nome do fornecedor nunca é escrito aqui:
+// a migration lê o termo do título antigo e aborta se sobrar qualquer menção; o sigilo do repositório é conferido pelo teste de regras.
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m73 = ler('supabase/migrations/20261231000073_conhecimento_acabamentos_cordoes_limpeza.sql')
+  for (const marca of ["set lock_timeout = '5s'", "slug = 'acabamentos-cordoes-credenciais'", "titulo ilike 'Acabamentos de Cord%'", 'raise exception', "regexp_replace(titulo, '^.*Credenciais\\s+', '')", 'embedding = null, embedding_em = null', "categoria = 'guia'", 'ferramenta de produto e de orçamento']) {
+    if (!m73.includes(marca)) falhas.push(`migration de limpeza dos acabamentos perdeu "${marca}"`)
+  }
+  if (/R\$|—/.test(m73.slice(m73.indexOf('conteudo ='), m73.indexOf('proximo_passo =')))) falhas.push('trecho de acabamentos não pode ter valor fixo nem travessão')
+  const m74 = ler('supabase/migrations/20261231000074_conhecimento_acabamentos_resposta_pronta.sql')
+  for (const marca of ["set lock_timeout = '5s'", "coalesce(resposta_pronta, '') = ''", 'revisar = true', 'revisar = false']) {
+    if (!m74.includes(marca)) falhas.push(`migration da resposta pronta dos acabamentos perdeu "${marca}"`)
+  }
+  if (!ler('supabase/functions/conhecimento/index.ts').includes(".not('resposta_pronta', 'is', null)")) falhas.push('a função conhecimento mudou o critério de indexação: revise a migration 074')
+  const t73 = ler('supabase/tests/conhecimento_limpeza_acabamentos.sql')
+  if (!t73.includes('nenhum registro sem slug') || !t73.includes('resposta pronta') || !t73.includes('rollback;')) falhas.push('teste SQL da limpeza dos acabamentos precisa cobrir slug, resposta pronta e terminar em rollback')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
