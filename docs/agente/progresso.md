@@ -1,5 +1,11 @@
 # Progresso do agente de IA
 
+## 14/12/2026: Varredura da base de conhecimento (Pix só pelo link /pagar, migration 072)
+- **Varredura:** 9 trechos ativos citam Pix (`fechar`, `fu_f2`, `obj_parcelar`, `pag-parcelar`, `pagamento_boleto`, `pagamento_cartao`, `pagamento_pix`, `pagamento-100-antecipado`, `tom-vendedor`). Nenhum cita `pagamento@`, "titular" ou manda enviar chave; nenhum citava "comprovante". Havia ambiguidade: "link do Pix" em `fechar`, `fu_f2` e `pagamento_pix`; `pagamento-100-antecipado` sem razão social nem `chamar_dono`; `tom-vendedor` mandava nunca chamar o dono antes do pagamento.
+- **Ajustes (aditivos, idempotentes):** `fechar`, `fu_f2`, `pagamento_pix`, `pagamento-100-antecipado` e `tom-vendedor` reescritos (link de pagamento, Pix exclusivamente pelo `/pagar`, confirmação automática, sem comprovante, razão social 58.481.181 João Victor Bauer Rocha Gomes, CNPJ 58.481.181/0001-03, dificuldade chama `chamar_dono`). Novo trecho `pix-so-pelo-link` para quando o cliente pede a chave, não consegue abrir o link, pergunta o nome no banco ou viu alerta de golpe. `obj_parcelar`, `pag-parcelar`, `pagamento_cartao` e `pagamento_boleto` só citam Pix como opção e ficaram como estavam.
+- **Reindexação:** chamada da função `conhecimento` (mesmo caminho do cron); os 6 trechos tiveram o vetor refeito em 14/12 às 20:52Z, sem chave nem "link do Pix" no texto indexado.
+- **Testes:** `supabase/tests/conhecimento_pix_so_pelo_link.sql` (rollback, 8 testes OK; toda resposta pronta ativa passa na trava de saída), contratos em `scripts/test-contratos.ts`, `npm run gate`. Nenhum cenário com Gemini.
+
 ## 14/12/2026: Fechamento do PR 279 (deploy, reindexação) e botão "Pix direto" envia o link /pagar (migration 071)
 - **Deploy conferido:** `checkout-mp-processar` v14 publicada pelo CI às 20:33:49Z (após o merge), com `desafio3ds`, endereço do pagador e eventos com bandeira, emissor e device (conferido no código servido pelo Supabase). `checkout-dados` e `mp-criar-link` também foram republicadas pelo `_shared/checkout.ts`.
 - **Reindexação:** o trecho `pagamento-100-antecipado` voltou a ter vetor às 20:35:46Z (mesma chamada do cron `conhecimento-reindexar`, segredo do cofre); o texto do vetor não tem mais a chave. Nenhum outro trecho ativo cita a chave manual.
