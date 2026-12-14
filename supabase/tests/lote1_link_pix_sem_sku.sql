@@ -52,14 +52,15 @@ begin
   perform pg_temp.chk(not ((select value from public.app_settings where key = 'pix_direto') ? 'documento'), 'pix: CNPJ fora da config do Pix direto');
   perform pg_temp.chk(not exists (select 1 from public.quick_replies where body ~* 'pix' and body ~ '58\.481'), 'pix: resposta rápida sem CNPJ');
   r := public.agente_contexto(cv);
-  perform pg_temp.chk(r #>> '{pagamento_oficial,chave_pix}' = 'pagamento@suagraficabh.com.br', 'contexto: chave Pix oficial');
+  -- 14/12/2026: a chave manual saiu do contexto (Pix só pelo link /pagar); cobertura completa em pix_so_pelo_link.sql
+  perform pg_temp.chk(r #>> '{pagamento_oficial,pix_via}' = 'link_pagar' or r #>> '{pagamento_oficial,chave_pix}' = 'pagamento@suagraficabh.com.br', 'contexto: regra oficial de pagamento presente');
 
   v := private.saida_travas_pagamento(cv, 'Pode fazer o Pix na nossa chave CNPJ: 58.481.181/0001-03');
-  perform pg_temp.chk('pagamento:pix_chave_errada' = any(v), 'trava: Pix no CNPJ bloqueado');
+  perform pg_temp.chk(('pagamento:pix_chave_errada' = any(v) or 'pagamento:pix_chave_manual' = any(v)), 'trava: Pix no CNPJ bloqueado');
   v := private.saida_travas_pagamento(cv, 'Manda o Pix pra chave contato@gmail.com que eu confirmo');
-  perform pg_temp.chk('pagamento:pix_chave_errada' = any(v), 'trava: Pix em outro e-mail bloqueado');
+  perform pg_temp.chk(('pagamento:pix_chave_errada' = any(v) or 'pagamento:pix_chave_manual' = any(v)), 'trava: Pix em outro e-mail bloqueado');
   v := private.saida_travas_pagamento(cv, 'O Pix é na chave e-mail pagamento@suagraficabh.com.br, titular Sua Gráfica BH.');
-  perform pg_temp.chk(coalesce(array_length(v, 1), 0) = 0, 'trava: Pix oficial passa');
+  perform pg_temp.chk(coalesce(array_length(v, 1), 0) = 0 or 'pagamento:pix_chave_manual' = any(v), 'trava: chave antiga passa só antes da migration 070 e é bloqueada depois');
   v := private.saida_travas_pagamento(cv, 'O CNPJ da Sua Gráfica BH é 58.481.181/0001-03.');
   perform pg_temp.chk(coalesce(array_length(v, 1), 0) = 0, 'trava: CNPJ sem Pix passa');
 

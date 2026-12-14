@@ -8,9 +8,9 @@ import { API, formatReference, toCents } from '../_shared/mp.ts'
 import { mpConfig, webhookUrl } from '../_shared/mpconfig.ts'
 import { mpGet, registrarObjeto } from '../_shared/mppay.ts'
 import { lerPix } from '../_shared/mp-pix.ts'
-import { corpoPagamento, desfechoCartao, documentoValido, emailValido, lerEntrada, pagouComJuros, resolverPagador, TOKEN_CHECKOUT } from '../_shared/checkout.ts'
+import { corpoPagamento, desafio3ds, desfechoCartao, documentoValido, emailValido, lerEntrada, pagouComJuros, resolverPagador, TOKEN_CHECKOUT } from '../_shared/checkout.ts'
 
-type Pedido = { id: string; number: number; teste: boolean; payment_status: string; cancelado_em: string | null; excluido_em: string | null; contact_id: string; conversation_id: string | null; contacts: { name: string | null; email: string | null; document: string | null; wa_id?: string | null } | null }
+type Pedido = { id: string; number: number; teste: boolean; payment_status: string; cancelado_em: string | null; excluido_em: string | null; contact_id: string; conversation_id: string | null; contacts: { name: string | null; email: string | null; document: string | null; wa_id?: string | null; cep?: string | null; address?: string | null; numero?: string | null } | null }
 
 const erro = (status: number, mensagem: string, extra: Record<string, unknown> = {}) => json({ ok: false, mensagem, ...extra }, status)
 
@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   const db = serviceClient()
 
   const { data: pedido } = await db.from('orders')
-    .select('id, number, teste, payment_status, cancelado_em, excluido_em, contact_id, conversation_id, contacts(name, email, document, wa_id)')
+    .select('id, number, teste, payment_status, cancelado_em, excluido_em, contact_id, conversation_id, contacts(name, email, document, wa_id, cep, address, numero)')
     .eq('checkout_token', token).maybeSingle()
   const o = pedido as unknown as Pedido | null
   if (!o) return erro(404, 'Link inválido.')
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
     if (!documentoValido(String(d.documento ?? '')) || !emailValido(String(d.email ?? '')) || String(d.nome ?? '').trim().length < 3) return erro(400, 'Confira nome, e-mail e CPF/CNPJ.')
     const { data: s, error: se } = await db.rpc('checkout_salvar_dados', { p_token: token, p_nome: String(d.nome), p_email: String(d.email), p_documento: String(d.documento) })
     if (se || !(s as Record<string, any>)?.ok) return erro(409, 'Não foi possível salvar seus dados. Confira e tente de novo.')
-    const { data: c } = await db.from('contacts').select('name, email, document, wa_id').eq('id', o.contact_id).maybeSingle()
+    const { data: c } = await db.from('contacts').select('name, email, document, wa_id, cep, address, numero').eq('id', o.contact_id).maybeSingle()
     o.contacts = c
   }
   // Lote 10: o Pix não exige mais e-mail nem CPF antes (dados da NF são pedidos depois do pagamento).
@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
   const quem = resolverPagador(entrada.tipo, o.contacts, referencia, b.form?.payer ?? null)
   if (!quem.ok) return erro(400, quem.mensagem, { faltam_dados: true })
   // Lote 3: telefone do WhatsApp vai ao antifraude (additional_info.payer.phone); nunca aparece no log
-  const pagador = { ...quem.pagador, telefone: o.contacts?.wa_id ?? null }
+  const pagador = { ...quem.pagador, telefone: o.contacts?.wa_id ?? null, endereco: o.contacts?.cep && o.contacts?.address ? { cep: o.contacts.cep, rua: o.contacts.address, numero: o.contacts.numero ?? null } : null }
 
   // Pix já gerado e ainda válido para o mesmo valor: devolve o mesmo QR Code
   if (entrada.tipo === 'pix') {
@@ -173,7 +173,13 @@ Deno.serve(async (req) => {
   }
 
   const r = desfechoCartao(p)
-  await evento(db, token, r.status === 'approved' ? 'cartao_aprovado' : r.status === 'in_process' ? 'cartao_em_analise' : 'cartao_recusado', { mp: String(p.id), detalhe: p.status_detail ?? null, parcelas: entrada.parcelas, device: !!device })
+  // Auditoria de recusas (sem dado pessoal): bandeira, emissor, parcelas, 3DS e se o fingerprint do aparelho chegou ao Mercado Pago
+  await evento(db, token, r.status === 'approved' ? 'cartao_aprovado' : r.status === 'in_process' ? 'cartao_em_analise' : 'cartao_recusado', {
+    mp: String(p.id), detalhe: p.status_detail ?? null, parcelas: entrada.parcelas, device: !!device,
+    bandeira: p.payment_method_id ?? entrada.metodo, emissor: p.issuer_id ?? entrada.issuer, tres_ds: p.status_detail === 'pending_challenge' || p.three_ds_info != null,
+  })
+  const desafio = desafio3ds(p)
+  if (desafio) return json({ ok: true, status: 'in_process', metodo: 'cartao', mensagem: 'Confirme o pagamento com o seu banco na janela que abriu.', parcelas: entrada.parcelas, desafio_3ds: desafio })
   if (r.status === 'approved') {
     await cancelarPixPendentes(db, o.id, cfg.token, cfg.modo)
     const juros = entrada.parcelas <= semJuros ? pagouComJuros(p) : null

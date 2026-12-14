@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Calendar, Check, ChevronDown, CreditCard, Lock, MessageCircle, QrCode } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { brl, linkWhatsApp, MENSAGENS_WHATSAPP } from '@/lib/site'
-import { artesDoPedido, chamar, dataCurta, unidadesDoItem, type Checkout, type OpcaoArte } from '@/lib/pagar'
+import { artesDoPedido, carregarSeguranca, chamar, dataCurta, unidadesDoItem, type Checkout, type OpcaoArte } from '@/lib/pagar'
 import { PreviaArte } from './PreviaArte'
 import { ArteUpsell } from './ArteUpsell'
 import { BuscaProdutos } from './BuscaProdutos'
@@ -50,6 +50,7 @@ export function CheckoutCliente({ token }: { token: string }) {
   }, [token])
 
   useEffect(() => { void carregar() }, [carregar])
+  useEffect(() => { carregarSeguranca() }, []) // fingerprint do aparelho desde a abertura do checkout
 
   // Confirmação em tempo real: confere o pagamento a cada 4 s enquanto a página está aberta
   const estado = fase.tipo === 'ok' ? fase.c.estado : null

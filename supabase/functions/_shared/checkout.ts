@@ -62,7 +62,17 @@ export function lerEntrada(form: FormBrick | null | undefined, maxParcelas: numb
   return { ok: true, tipo: 'cartao', cardToken, metodo, issuer, parcelas }
 }
 
-export interface Pagador { email: string; nome: string; documento: string | null; telefone?: string | null }
+export interface EnderecoPagador { cep: string; rua: string; numero: string | null }
+export interface Pagador { email: string; nome: string; documento: string | null; telefone?: string | null; endereco?: EnderecoPagador | null }
+
+/** Endereço do cadastro no formato do antifraude (additional_info.payer.address). Sem CEP válido de 8 dígitos e rua, não envia nada. */
+export function enderecoMp(e: EnderecoPagador | null | undefined): { zip_code: string; street_name: string; street_number?: number } | null {
+  const cep = String(e?.cep ?? '').replace(/\D/g, '')
+  const rua = String(e?.rua ?? '').trim()
+  if (cep.length !== 8 || rua.length < 3) return null
+  const n = Number(String(e?.numero ?? '').replace(/\D/g, ''))
+  return { zip_code: cep, street_name: rua.slice(0, 80), ...(Number.isInteger(n) && n > 0 && n < 1_000_000 ? { street_number: n } : {}) }
+}
 
 /** Lote 3: telefone do WhatsApp (55 + DDD + número) no formato do antifraude do Mercado Pago. */
 export function telefoneMp(waId: string | null | undefined): { area_code: string; number: string } | null {
@@ -138,7 +148,7 @@ export function corpoPagamento(d: DadosCobranca): Record<string, unknown> {
     payer: { email: pag.email, first_name: pag.first_name, last_name: pag.last_name, ...(pag.identification ? { identification: pag.identification } : {}) },
     additional_info: {
       items: buildItems(d.itens, d.valorCents).map((i) => ({ id: i.id, title: i.title, description: i.description, category_id: i.category_id, quantity: i.quantity, unit_price: i.unit_price })),
-      payer: { first_name: pag.first_name, last_name: pag.last_name, ...(telefoneMp(d.pagador.telefone) ? { phone: telefoneMp(d.pagador.telefone) } : {}) },
+      payer: { first_name: pag.first_name, last_name: pag.last_name, ...(telefoneMp(d.pagador.telefone) ? { phone: telefoneMp(d.pagador.telefone) } : {}), ...(enderecoMp(d.pagador.endereco) ? { address: enderecoMp(d.pagador.endereco) } : {}) },
     },
   }
   if (d.entrada.tipo === 'pix') {
@@ -149,6 +159,8 @@ export function corpoPagamento(d: DadosCobranca): Record<string, unknown> {
     token: d.entrada.cardToken,
     installments: d.entrada.parcelas,
     payment_method_id: d.entrada.metodo,
+    // 3DS só quando o banco exigir: reduz recusa por risco (cc_rejected_high_risk / 3ds); o desafio abre num quadro na própria tela
+    three_d_secure_mode: 'optional',
     ...(d.entrada.issuer ? { issuer_id: Number(d.entrada.issuer) } : {}),
   }
 }
@@ -178,6 +190,14 @@ export function mensagemRecusa(statusDetail: string | null | undefined): string 
 }
 
 export type DesfechoCartao = { status: 'approved' | 'in_process' | 'rejected'; mensagem: string }
+
+/** Desafio 3DS devolvido pelo Mercado Pago (status pending_challenge): a tela abre o quadro do banco com a URL e o creq. */
+export function desafio3ds(p: Record<string, any>): { url: string; creq: string } | null {
+  if (p.status_detail !== 'pending_challenge') return null
+  const url = String(p.three_ds_info?.external_resource_url ?? '')
+  const creq = String(p.three_ds_info?.creq ?? '')
+  return /^https:\/\//.test(url) && creq ? { url, creq } : null
+}
 
 export function desfechoCartao(p: Record<string, any>): DesfechoCartao {
   if (p.status === 'approved') return { status: 'approved', mensagem: 'Pagamento aprovado!' }

@@ -730,3 +730,9 @@ Disparo automático (13/12/2026, migration 067): função `prospeccao-auto` (cro
 - `acabamento_tags.regex` consome a palavra inteira; `sinonimos_canonicos` 70 a 75 normalizam hot stamping, verniz localizado, laminação fosca/brilho e soft touch; `private.busca_exoticos(acab)` é a lista de materiais exóticos usada por `buscar_produto_base` (libera o acabamento pedido); `catalogo_acabamento_atualizar` lê também `descricao` e `nome_comercial`.
 - `anuncios_orfaos(p_dias)` devolve `titulo` e `nome_meta` (via `private.anuncio_titulo` e `ad_entities`); a tela Campanhas (`AnunciosOrfaos`) exibe o título ao lado do ID e o alerta `anuncio_orfao` também.
 - Anúncios de hot stamping (2), retrovisor e crachá antigo mapeados em `anuncios_produtos` (campanha `permanente`); os dois anúncios de cartão genérico seguem sem mapeamento até decisão do dono.
+
+
+## Pix só pelo link /pagar e antifraude do cartão (14/12/2026)
+- Laura nunca envia chave Pix manual: contexto sem `chave_pix` (`pagamento_oficial.pix_via = link_pagar`), trava de saída `pagamento:pix_chave_manual` em `private.saida_travas_pagamento` (migration 070) e regra no nó `Regra saudação e conflitos (auditoria)` do WF2. Dificuldade com o link chama `chamar_dono`.
+- `/pagar`: `SITE.razaoSocial` + CNPJ no bloco de confiança e no aviso do favorecido ao gerar o Pix.
+- Cartão: `ecommerce/lib/pagar.ts` (`carregarSeguranca`, `lerDeviceId`), `three_d_secure_mode: optional` + `desafio_3ds` em `checkout-mp-processar`, `additional_info.payer.address` em `_shared/checkout.ts`, eventos `cartao_*` com bandeira, emissor, parcelas, 3DS e device. Teste: `supabase/tests/pix_so_pelo_link.sql` e `scripts/test-checkout.ts`.

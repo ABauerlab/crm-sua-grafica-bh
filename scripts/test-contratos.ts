@@ -608,7 +608,7 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   }
   if (/\bloja\b/i.test(conf)) falhas.push('o balcão é ponto de retirada, nunca "loja"')
   const cartao = readFileSync(join(raiz, 'ecommerce/components/pagar/PagamentoCartao.tsx'), 'utf8')
-  if (!cartao.includes('security.js') || !cartao.includes('device_id: lerDeviceId()')) falhas.push('cartão precisa manter o security.js e o device_id (X-meli-session-id)')
+  if (!cartao.includes('carregarSeguranca()') || !cartao.includes('device_id: await lerDeviceId()') || !readFileSync(join(raiz, 'ecommerce/lib/pagar.ts'), 'utf8').includes('security.js')) falhas.push('cartão precisa manter o security.js (lib/pagar.ts) e o device_id (X-meli-session-id)')
   if (!readFileSync(join(raiz, 'ecommerce/components/pagar/Confirmado.tsx'), 'utf8').includes('<DadosNota')) falhas.push('tela de sucesso precisa pedir os dados da nota fiscal')
   if (!readFileSync(join(raiz, 'ecommerce/components/pagar/PreviaArte.tsx'), 'utf8').includes("marca d&apos;água")) falhas.push('prévia da arte precisa avisar da marca d\'água')
 }
@@ -1176,6 +1176,30 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
     if (!mapeados.includes(`'${ad}'`)) falhas.push(`Anúncios genéricos: anúncio ${ad} sem mapeamento nas migrations 068/069`)
   }
   if (!t69.includes('120248077699210160') || !t69.includes('orfaos_total_14d') || !t69.includes('ainda orfas')) falhas.push('Anúncios genéricos: teste SQL precisa conferir que os 6 anúncios saíram da lista de órfãos')
+}
+
+// Pix só pelo link /pagar (14/12/2026): a Laura nunca envia chave Pix manual (alerta de golpe nos bancos)
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m70 = ler('supabase/migrations/20261231000070_pix_so_pelo_link.sql')
+  for (const marca of ["set lock_timeout = '5s'", 'private.agente_contexto_pre_pix', "'pix_via', 'link_pagar'", 'pagamento:pix_chave_manual', "p_texto ~* 'pagamento@suagraficabh'", '000201', "slug = 'pagamento-100-antecipado'", 'embedding = null', 'chamar_dono']) {
+    if (!m70.includes(marca)) falhas.push(`migration Pix só pelo link perdeu "${marca}"`)
+  }
+  if (/'chave_pix'/.test(m70)) falhas.push('migration Pix só pelo link voltou a expor chave_pix ao contexto da Laura')
+  const t70 = ler('supabase/tests/pix_so_pelo_link.sql')
+  if (!t70.includes('mensagens reais sem falso positivo') || !t70.includes("'bloqueia: '") || !t70.includes('rollback;')) falhas.push('teste SQL Pix só pelo link precisa cobrir mensagens reais (0 falsos positivos) e terminar em rollback')
+  const w70 = JSON.parse(wf2) as { nodes: { name: string; parameters: { jsCode?: string } }[] }
+  const aud70 = w70.nodes.find((n) => n.name === 'Regra saudação e conflitos (auditoria)')?.parameters.jsCode ?? ''
+  for (const marca of ['NUNCA envie chave Pix', 'chame chamar_dono (gravidade alta)', 'ctx.pagamento_oficial']) {
+    if (!aud70.includes(marca)) falhas.push(`WF2 perdeu a regra de Pix só pelo link ("${marca}")`)
+  }
+  if (/chavePix|A ÚNICA chave Pix/.test(aud70)) falhas.push('WF2 voltou a mandar a chave Pix manual')
+  if (/pagamento@suagraficabh/.test(wf2)) falhas.push('WF2 cita a chave Pix manual')
+  // /pagar: razão social do favorecido na aba Pix e no bloco de confiança
+  for (const f of ['ecommerce/components/pagar/Confianca.tsx', 'ecommerce/components/pagar/PagamentoPix.tsx']) {
+    if (!ler(f).includes('SITE.razaoSocial')) falhas.push(`${f} precisa mostrar a razão social do favorecido`)
+  }
+  if (!ler('ecommerce/lib/site.ts').includes("razaoSocial: '58.481.181 João Victor Bauer Rocha Gomes'")) falhas.push('SITE.razaoSocial diverge da razão social oficial')
 }
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
