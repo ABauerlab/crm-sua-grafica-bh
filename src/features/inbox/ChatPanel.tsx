@@ -1,3 +1,4 @@
+import { renovarLinkPagar } from '@/lib/linkPagar'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Bot, ChevronDown, ChevronUp, FileText, Info, Link2, Loader2, Lock, Mic, MoreVertical, Paperclip, Printer, Search, Send, Sparkles, Square, StickyNote, User, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
@@ -727,9 +728,15 @@ export function ChatPanel({ conversation }: { conversation: ConversationWithCont
                 <FileText className="h-4 w-4 md:h-3.5 md:w-3.5" aria-hidden /> <span className="md:hidden">PDF</span><span className="hidden md:inline">Enviar PDF do orçamento</span>
               </button>
               <button
-                disabled={!openOrder?.payment_link}
-                title={openOrder?.payment_link ? undefined : 'O pedido ainda não tem link de pagamento'}
-                onClick={() => openOrder?.payment_link && setText(`Segue o link para pagamento (${formatBRL(openOrder.fin.total)}): ${openOrder.payment_link}`)}
+                disabled={!openOrder}
+                title={openOrder ? 'Confere e renova o link antes de inserir' : 'Sem pedido aberto'}
+                onClick={() => {
+                  if (!openOrder) return
+                  const total = openOrder.fin.total
+                  renovarLinkPagar(openOrder.id)
+                    .then((link) => setText(`Segue o link para pagamento (${formatBRL(total)}): ${link}`))
+                    .catch((e) => toast('error', e instanceof Error ? e.message : 'Link indisponível.'))
+                }}
                 className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-sm font-semibold disabled:opacity-40 md:min-h-9 md:rounded-sm md:px-2.5 md:text-xs"
               >
                 <Link2 className="h-4 w-4 md:h-3.5 md:w-3.5" aria-hidden /> <span className="md:hidden">Link</span><span className="hidden md:inline">Link de pagamento</span>

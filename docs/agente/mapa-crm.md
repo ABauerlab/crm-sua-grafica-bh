@@ -741,3 +741,9 @@ Disparo automático (13/12/2026, migration 067): função `prospeccao-auto` (cro
 
 ## Auditoria dos 6 casos da Laura (16/12/2026)
 Migration 075: `private.laura_auditoria_motivos` (camada nova de `agente_saida_segura`, só acrescenta motivos), `public.verificar_frete_conversa` (frete olhando o pedido da conversa) e vigia de silêncio que ignora a frase neutra. `produto-opcoes` devolve `fotos_enviadas`. Detalhes em `docs/agente/progresso.md`.
+
+
+## Lote B (16/12/2026): reativação com link renovado, 3% visível e falha assíncrona da prospecção
+- Todo envio de reativação ou follow-up com link `/pagar` renova o link no banco antes: `public.link_pagar_renovar_para_envio` (front, `src/lib/linkPagar.ts`), `reativa3_preparar` e `followup_montar`. As listas `pagamentos_pendentes_reativar_listar` e `reativar_hoje_listar` montam o link pelo `checkout_token` quando `payment_link` está vazio.
+- `/pagar` no celular mostra valor original, desconto (% e R$) e total no card principal (`ecommerce/components/pagar/CheckoutCliente.tsx`).
+- Prospecção: `prospeccao_disparos.status` ganhou `falhou` (+ `erro_codigo`, `falhou_em`); `prospeccao_disparo_falha_meta` é chamada pelo `whatsapp-webhook` quando a Meta recusa depois do envio; a vaga do dia só conta `enviado` (ou `reservado` recente).

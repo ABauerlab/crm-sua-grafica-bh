@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/toast'
 import { useOrcamentoNumeros, useReativarHoje, type ReativarHoje } from '@/hooks/orders'
 import { invokeFunction } from '@/lib/api'
+import { renovarLinkPagar } from '@/lib/linkPagar'
 import { formatPhone } from '@/lib/format'
 import { formatBRL } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -81,9 +82,11 @@ export function PainelJanelaAberta({ onFechar }: { onFechar: () => void }) {
     for (const { p, i } of alvos) {
       setRes((r) => new Map(r).set(p.conversation_id, 'enviando'))
       try {
+        // o link /pagar é validado e renovado no banco ANTES de enviar (nunca sai link vencido)
+        const pedido = p.order_id && p.stage === 'aguardando_pagamento' ? { ...p, payment_link: await renovarLinkPagar(p.order_id) } : p
         await invokeFunction('whatsapp-send', {
           conversation_id: p.conversation_id,
-          text: mensagemReativarHoje(p, i),
+          text: mensagemReativarHoje(pedido, i),
           proativo: {},
         })
         setRes((r) => new Map(r).set(p.conversation_id, 'ok'))
