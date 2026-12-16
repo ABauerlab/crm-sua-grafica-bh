@@ -10,6 +10,7 @@ const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Laura = lazy(() => import('@/pages/Laura'))
 const Ecommerce = lazy(() => import('@/pages/Ecommerce'))
 const Kanban = lazy(() => import('@/pages/Kanban'))
+const LigarAgora = lazy(() => import('@/pages/LigarAgora'))
 const Orders = lazy(() => import('@/pages/Orders'))
 const Inbox = lazy(() => import('@/pages/Inbox'))
 const Contacts = lazy(() => import('@/pages/Contacts'))
@@ -63,6 +64,7 @@ export default function App() {
             <Route path="/laura" element={<Laura />} />
             <Route path="/ecommerce" element={<Ecommerce />} />
             <Route path="/kanban" element={<Kanban />} />
+            <Route path="/ligar-agora" element={<LigarAgora />} />
             <Route path="/pedidos" element={<Orders />} />
             <Route path="/arte" element={<Navigate to="/pedidos?aba=arte" replace />} />
             <Route path="/inbox/:conversationId?" element={<Inbox />} />

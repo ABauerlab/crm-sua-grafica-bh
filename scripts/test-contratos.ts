@@ -1306,5 +1306,55 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   const orig = 348.89, pct = 3, desc = Math.round(orig * pct) / 100, total = Math.round((orig - desc) * 100) / 100
   if (Math.abs(orig - desc - total) > 0.005 || desc !== 10.47 || total !== 338.42) falhas.push('conta do desconto de 3% não fecha (348,89 - 10,47 = 338,42)')
 }
+// Lote C (16/12/2026): fila "Ligar agora" (prioridade e higiene no banco) e "Calcular frete" na conversa (motor real, sem custo)
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const lig = await import('../src/lib/ligarAgora.ts')
+  const fr = await import('../src/lib/freteManual.ts')
+  const m = ['079', '080', '081'].map((n) => readdirSync(join(raiz, 'supabase/migrations')).find((f) => f.startsWith(`20261231000${n}_`))).map((f) => (f ? ler(`supabase/migrations/${f}`) : ''))
+  const sql = m.join('\n').toLowerCase()
+  // banco: higiene da fila
+  for (const marca of [
+    "payment_status is distinct from 'aprovado'", "status_lead, '') <> 'perdido'", 'marketing_consent is distinct from', 'marketing_suppressions', 'private.l5_conversa_luto', 'private.cliente_encerrado',
+    "interval '4 hours'", "'descartado'", 'adiar_ate', "'aguardando_pagamento' then 1 when 'parado_arte' then 2 else 3", "interval '72 hours'", 'lock_timeout',
+  ]) if (!sql.includes(marca.toLowerCase())) falhas.push(`fila Ligar agora (migrations 079 a 081): falta a regra ${marca}`)
+  if (!/revoke all on function public\.ligar_agora_listar\(\) from public, anon/.test(sql) || !/alter table public\.ligacao_fila_acoes enable row level security/.test(sql)) falhas.push('fila Ligar agora: precisa de RLS e sem execute para anon')
+  const ctxFn = sql.slice(sql.indexOf('create or replace function public.frete_manual_contexto'), sql.indexOf('revoke all on function public.frete_manual_contexto'))
+  const retorno = ctxFn.slice(ctxFn.lastIndexOf('return jsonb_build_object('))
+  if (!ctxFn || /custo|unit_cost|piso|fornecedor|margem/.test(retorno)) falhas.push('frete manual: o contexto não pode devolver custo, piso, fornecedor nem margem')
+  const t = ler('supabase/tests/lote_c_fila_ligar_agora.sql')
+  for (const marca of ['rollback;', 'higiene: ', 'prioridade 1', 'prioridade 2', 'prioridade 3', 'snooze vencido', 'frete: contexto']) if (!t.includes(marca)) falhas.push(`teste SQL do Lote C precisa cobrir "${marca}"`)
+  // prioridade e apresentação (funções puras)
+  const linha = { item_principal: 'Cartão de visita', quantidade: 500, itens: 2, total: 331.06, etapa: 'aguardando_pagamento', horas_parado: 3, titulo: null, ligacoes: 1 }
+  const r = lig.resumoLigacao(linha)
+  if (!r.includes('500x Cartão de visita') || !r.includes('(+1 item)') || !r.includes('331,06') || !r.includes('Aguardando pagamento') || !r.includes('há 3 h') || !r.includes('já ligou 1x')) falhas.push(`resumo da ligação fora do padrão: ${r}`)
+  if (lig.telHref('553184891672') !== 'tel:+553184891672' || lig.telHref('3184891672') !== 'tel:+553184891672') falhas.push('tel: precisa discar em E.164 com 55')
+  if (lig.tempoParado(0.4) !== 'há 24 min' || lig.tempoParado(30) !== 'há 30 h' || lig.tempoParado(72) !== 'há 3 dias') falhas.push('tempoParado fora do padrão')
+  const ordem = lig.CATEGORIAS_LIGACAO.map((c) => c.value).join(',')
+  if (ordem !== 'aguardando_pagamento,parado_arte,orcamento_quente') falhas.push('ordem de prioridade das categorias mudou')
+  const g = lig.agruparPorCategoria([{ ...linha, categoria: 'orcamento_quente', order_id: 'a' }, { ...linha, categoria: 'aguardando_pagamento', order_id: 'b' }] as never)
+  if (g.aguardando_pagamento.length !== 1 || g.orcamento_quente.length !== 1 || g.parado_arte.length !== 0) falhas.push('agruparPorCategoria separou errado')
+  // frete manual: CEP, resumo e motivos
+  if (!fr.cepValido('30160-040') || fr.cepValido('3016004') || fr.cepFormatado('30160040') !== '30160-040') falhas.push('CEP do frete manual mal tratado')
+  const res = { ok: true, endereco: { cep: '33903403', logradouro: null, bairro: 'Centro', cidade: 'Ribeirão das Neves', uf: 'MG' }, frete_gratis: false, regiao_central: false, pedido_minimo: 150, valor_considerado: 331.06, falta_para_frete_gratis: 20,
+    opcoes: [{ tipo: 'retirada', nome: 'Retirada agendada no centro de BH', valor: 0, prazo_dias: null, gratis: true }, { tipo: 'aplicativo', nome: 'Entrega por aplicativo', valor: null, prazo_dias: null, gratis: false, a_combinar: true }, { tipo: 'pac', nome: 'PAC (Correios)', valor: 18.5, prazo_dias: 6, gratis: false }],
+    correios: { disponivel: true, motivo: null, origem_pacote: 'padrao' } }
+  const txt = fr.resumoFrete(res as never)
+  if (!txt.includes('33903-403') || !txt.includes('Grátis') || !txt.includes('A combinar') || !txt.includes('R$') || !txt.includes('até 6 dias úteis') || !txt.includes('Faltam')) falhas.push(`resumo do frete fora do padrão: ${txt}`)
+  if (/custo|piso|margem|fornecedor|rua rio de janeiro/i.test(txt)) falhas.push('resumo do frete vazou dado interno')
+  // Edge Function: motor real, login do atendente, nada inventado sem token
+  const ef = ler('supabase/functions/frete-manual/index.ts')
+  for (const marca of ['requireStaff', "rpc('verificar_frete_conversa'", 'SUPERFRETE_TOKEN', "'a_confirmar'", 'corpoSuperFrete', 'juntarPacotes']) if (!ef.includes(marca)) falhas.push(`frete-manual precisa de ${marca}`)
+  if (!/\[functions\.frete-manual\]\s*verify_jwt = true/.test(ler('supabase/config.toml'))) falhas.push('frete-manual precisa de verify_jwt = true no config.toml')
+  // Telas
+  const pag = ler('src/pages/LigarAgora.tsx')
+  for (const marca of ['telHref', 'Liguei, retornar depois', 'Reativado', 'Descartar', 'Abrir conversa', 'useRegistrarLigacao']) if (!pag.includes(marca)) falhas.push(`tela Ligar agora precisa de ${marca}`)
+  if (!ler('src/App.tsx').includes('/ligar-agora') || !ler('src/components/Layout.tsx').includes("'/ligar-agora'")) falhas.push('Ligar agora precisa de rota e item de menu')
+  const fb = ler('src/features/inbox/FreteBotao.tsx')
+  for (const marca of ['frete_manual_contexto', "'frete-manual'", 'Copiar resumo', 'Calcular frete', 'resumoFrete']) if (!fb.includes(marca)) falhas.push(`FreteBotao precisa de ${marca}`)
+  if (!ler('src/features/inbox/ChatPanel.tsx').includes('<FreteBotao')) falhas.push('ChatPanel precisa exibir o botão Calcular frete')
+  // não mexe no WF2 nem nos workflows do n8n
+  for (const f of readdirSync(n8n)) if (/ligar_agora|frete_manual|frete-manual/.test(readFileSync(join(n8n, f), 'utf8'))) falhas.push(`${f}: o Lote C não toca nos workflows do n8n`)
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
