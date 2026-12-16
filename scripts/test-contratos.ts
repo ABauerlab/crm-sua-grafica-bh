@@ -1356,5 +1356,25 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   // não mexe no WF2 nem nos workflows do n8n
   for (const f of readdirSync(n8n)) if (/ligar_agora|frete_manual|frete-manual/.test(readFileSync(join(n8n, f), 'utf8'))) falhas.push(`${f}: o Lote C não toca nos workflows do n8n`)
 }
+
+// Lote D (16/12/2026): convite de avaliação no Google 7 dias depois da entrega, um por cliente para sempre
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m = ler('supabase/migrations/20261231000082_lote_d_avaliacao_google_pos_entrega.sql')
+  if (!/lock_timeout/.test(m)) falhas.push('Lote D: migration sem lock_timeout')
+  for (const marca of ['telefone_chave text not null unique', 'avaliacao_chave', 'avaliacao_convite_chave', 'avaliacao_bloqueio', 'avaliacao_google_proximo', 'avaliacao_google_confirmar', 'avaliacao_google_falhar',
+    'menos_de_7_dias', 'fora_da_janela', 'ja_convidado', 'optout', "'luto'", 'reclamacao_aberta', 'cancelado_estornado_excluido', "'teste'", 'marketing_sem_consentimento',
+    "'link_confirmado', false", "'ligado', false", 'avaliacao-google-disparo', '*/15 12-20 * * 1-6', "'pos_venda_avaliacao', 'avaliacao_google_pos_entrega'", 'template_nao_aprovado', 'fora_do_horario']) {
+    if (!m.includes(marca)) falhas.push(`Lote D: migration sem ${marca}`)
+  }
+  if (/pos_venda_avaliacao['"]?\s*;/.test(ler('supabase/migrations/20261231000082_lote_d_avaliacao_google_pos_entrega.sql').replace(/'pos_venda_avaliacao', 'avaliacao_google_pos_entrega'/g, ''))) falhas.push('Lote D: não pode religar o template antigo pos_venda_avaliacao')
+  const ef = ler('supabase/functions/avaliacao-google/index.ts')
+  for (const marca of ['CRON_SECRET', 'avaliacao_google_proximo', 'avaliacao_google_confirmar', 'avaliacao_google_falhar', 'r.codigo == null']) if (!ef.includes(marca)) falhas.push(`Lote D: avaliacao-google sem ${marca}`)
+  if (!/\[functions\.avaliacao-google\]\s*\nverify_jwt = false/.test(ler('supabase/config.toml'))) falhas.push('Lote D: avaliacao-google precisa de verify_jwt = false (só o cron chama, com x-cron-secret)')
+  if (/https:\/\/g\.page\//.test(ef) || /https:\/\/g\.page\//.test(ler('supabase/functions/_shared/templates.ts'))) falhas.push('Lote D: o link do Google fica só em app_settings.avaliacao_google, nunca no código')
+  if (!ler('supabase/functions/_shared/templates.ts').includes("'avaliacao_google_pos_entrega'") || !ler('src/lib/templates-oficiais.ts').includes("'avaliacao_google_pos_entrega'")) falhas.push('Lote D: template avaliacao_google_pos_entrega fora da lista oficial')
+  if (!ler('supabase/tests/lote_d_avaliacao_google.sql').includes('raise exception')) falhas.push('Lote D: teste SQL sumiu ou perdeu o rollback')
+  for (const f of readdirSync(n8n)) if (/avaliacao_google|avaliacao-google/.test(readFileSync(join(n8n, f), 'utf8'))) falhas.push(`${f}: o Lote D não toca nos workflows do n8n`)
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
