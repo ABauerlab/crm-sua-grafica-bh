@@ -737,3 +737,7 @@ Disparo automático (13/12/2026, migration 067): função `prospeccao-auto` (cro
 - `/pagar`: `SITE.razaoSocial` + CNPJ no bloco de confiança e no aviso do favorecido ao gerar o Pix.
 - Cartão: `ecommerce/lib/pagar.ts` (`carregarSeguranca`, `lerDeviceId`), `three_d_secure_mode: optional` + `desafio_3ds` em `checkout-mp-processar`, `additional_info.payer.address` em `_shared/checkout.ts`, eventos `cartao_*` com bandeira, emissor, parcelas, 3DS e device. Teste: `supabase/tests/pix_so_pelo_link.sql` e `scripts/test-checkout.ts`.
 - Botão "Pix direto" (Inbox e detalhe do pedido): `pix_direto_mensagem` devolve `link` (`/pagar/<token>`) e o texto com a razão social do favorecido; o front (`EnviarLinkPix` em `PixDireto.tsx`) nunca envia chave Pix solta (migration 071, teste `supabase/tests/pix_direto_link.sql`).
+
+
+## Auditoria dos 6 casos da Laura (16/12/2026)
+Migration 075: `private.laura_auditoria_motivos` (camada nova de `agente_saida_segura`, só acrescenta motivos), `public.verificar_frete_conversa` (frete olhando o pedido da conversa) e vigia de silêncio que ignora a frase neutra. `produto-opcoes` devolve `fotos_enviadas`. Detalhes em `docs/agente/progresso.md`.

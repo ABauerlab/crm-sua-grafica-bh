@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { arquivoNoBucketFotos, fotosDoSku } from '../_shared/foto-opcao.ts'
+import { arquivoNoBucketFotos, fotosDoSku, urlPublicaDaVitrine } from '../_shared/foto-opcao.ts'
 import { tituloOpcao } from '../_shared/fotos.ts'
 
 // Opções com foto para o agente (uma mensagem por opção): "opcoes: <produto>; <quantidade>".
@@ -107,7 +107,8 @@ Deno.serve(async (req) => {
   const { data: cfgRow } = await db.from('app_settings').select('value').eq('key', 'fotos').maybeSingle()
   const fotosLigadas = ((cfgRow?.value ?? {}) as { ligado?: boolean }).ligado !== false
   const { data: lim } = await db.rpc('foto_limites', { p_conversation: conv.id, p_contact: conv.contact_id })
-  let restantesHoje = Math.max(0, 10 - Number(lim?.imagens_hoje ?? 0))
+  const limiteImagensDia = Math.max(1, Number(((cfgRow?.value ?? {}) as { imagens_por_contato_dia?: number }).imagens_por_contato_dia ?? 10))
+  let restantesHoje = Math.max(0, limiteImagensDia - Number(lim?.imagens_hoje ?? 0))
 
   // Lote A (30/11/2026): sem foto para reação ou agradecimento do cliente, e sem repetir as opções na mesma rodada.
   const { data: ultimaEntrada } = await db.from('messages').select('type, body').eq('conversation_id', conv.id).eq('direction', 'in').order('created_at', { ascending: false }).limit(1).maybeSingle()
@@ -178,6 +179,7 @@ Deno.serve(async (req) => {
 
   let enviadas = 0
   let fotos = 0
+  const opcoesSemFoto: number[] = []
   let bytes = 0
   const fotosUsadasNestaRodada = new Set<string>()
 
@@ -192,6 +194,7 @@ Deno.serve(async (req) => {
     // Lote 7: hierarquia segura. 1) foto própria do SKU (produto_fotos ou a da página do SKU em loja_fichas);
     // 2) foto de outro tamanho/acabamento do MESMO produto (ilustrativa); 3) nada: vai só o texto. Nunca foto de grupo genérico.
     let arquivo: string | null = null
+    let urlPublica: string | null = null
     let ilustrativa = false
     if (fotosLigadas && restantesHoje > 0) {
       try {
@@ -205,13 +208,21 @@ Deno.serve(async (req) => {
             ilustrativa = candidatoInedito.aproximada
             bytes += candidatoInedito.bytes
             fotosUsadasNestaRodada.add(candidatoInedito.arquivo)
+          } else {
+            // a cópia para o bucket privado falhou: usa a URL pública da vitrine em vez de cair em texto sem avisar
+            urlPublica = urlPublicaDaVitrine(db, candidatoInedito)
+            if (urlPublica) {
+              ilustrativa = candidatoInedito.aproximada
+              bytes += candidatoInedito.bytes
+              fotosUsadasNestaRodada.add(candidatoInedito.arquivo)
+            }
           }
         }
       } catch (e) {
         console.error('foto da opção falhou', e instanceof Error ? e.message : 'erro')
       }
     }
-    if (arquivo && ilustrativa) linhas.push('Foto ilustrativa: o acabamento e a medida do seu pedido podem variar.')
+    if ((arquivo || urlPublica) && ilustrativa) linhas.push('Foto ilustrativa: o acabamento e a medida do seu pedido podem variar.')
 
     const legenda = linhas.join('\n').slice(0, 1000)
 
@@ -224,7 +235,13 @@ Deno.serve(async (req) => {
         fotos++
       }
     }
+    if (!corpo && urlPublica) {
+      corpo = { messaging_product: 'whatsapp', to: waId, type: 'image', image: { link: urlPublica, caption: legenda } }
+      restantesHoje--
+      fotos++
+    }
     if (!corpo) {
+      opcoesSemFoto.push(i + 1)
       corpo = { messaging_product: 'whatsapp', to: waId, type: 'text', text: { body: legenda } }
     }
     const ok = await enviarTexto(corpo, corpo.type === 'image' ? `[foto] ${legenda}` : legenda, corpo.type === 'image' ? 'image' : 'text', `Opção ${i + 1}`, corpo.type === 'image' && arquivo ? { media_path: `${BUCKET}/${arquivo}`, meta: { mime_type: 'image/jpeg' } } : {})
@@ -235,5 +252,11 @@ Deno.serve(async (req) => {
   }
   if (!enviadas) return json({ error: 'Não foi possível enviar as opções agora. Descreva as opções por texto.' }, 502)
   if (fotos) await db.rpc('foto_registrar_envio', { p_conversation: conv.id, p_contact: conv.contact_id, p_grupo: null, p_quantidade: fotos, p_bytes: bytes, p_via: 'cache', p_resultado: 'enviada' })
-  return json({ enviadas, ja_enviou_abertura: true, legenda_sugerida: '' })
+  // Honestidade: `enviadas` conta mensagens (texto ou imagem). `fotos_enviadas` conta só as imagens realmente anexadas.
+  const orientacao = fotos === 0
+    ? 'Nenhuma foto foi enviada (só texto). NÃO diga que enviou ou vai enviar fotos. Se o cliente quer ver foto, chame chamar_dono (gravidade baixa) pedindo a foto desses produtos e diga só que a equipe vai mandar, sem prazo.'
+    : opcoesSemFoto.length
+      ? `Fotos enviadas: ${fotos}. As opções ${opcoesSemFoto.join(', ')} saíram só em texto. Não diga que todas têm foto.`
+      : undefined
+  return json({ enviadas, fotos_enviadas: fotos, opcoes_sem_foto: opcoesSemFoto, ...(orientacao ? { orientacao } : {}), ja_enviou_abertura: true, legenda_sugerida: '' })
 })

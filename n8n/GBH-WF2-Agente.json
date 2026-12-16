@@ -1512,7 +1512,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ (() => { const t = $(\"Trava de saída (estilo, vazamento, valor)\").first().json || {}; const m = (Array.isArray(t.motivos) ? t.motivos : []).map((x) => String(x)); if ($runIndex >= 1) return false; const leve = t.soft_only === true && m.some((x) => (x === 'preco_nao_verificado' || x.startsWith('promessa:')) && x !== 'promessa:pergunta_apos_encerramento'); const l2 = m.some((x) => x === 'promessa:a_confirmar' || x === 'prazo:sku_fora_do_pedido' || x === 'preco:soma_avulsa_do_kit' || x === 'promessa:oferta_consulta' || x === 'especificacao:nao_verificada'); return leve || l2; })() }}",
+              "leftValue": "={{ (() => { const t = $(\"Trava de saída (estilo, vazamento, valor)\").first().json || {}; const m = (Array.isArray(t.motivos) ? t.motivos : []).map((x) => String(x)); if ($runIndex >= 1) return false; const leve = t.soft_only === true && m.some((x) => (x === 'preco_nao_verificado' || x.startsWith('promessa:')) && x !== 'promessa:pergunta_apos_encerramento'); const l2 = m.some((x) => x === 'promessa:a_confirmar' || x === 'prazo:sku_fora_do_pedido' || x === 'preco:soma_avulsa_do_kit' || x === 'promessa:oferta_consulta' || x === 'especificacao:nao_verificada'); const aud = m.some((x) => x === 'foto:prometida_sem_envio' || x === 'documento:prometido_sem_envio' || x === 'espera:resposta_seca' || x === 'espera:protelatoria_sem_acao' || x === 'compra:fora_da_empresa' || x === 'catalogo:nega_sem_busca_alternativa'); return leve || l2 || aud; })() }}",
               "operator": {
                 "operation": "true",
                 "singleValue": true,
@@ -2089,6 +2089,19 @@
       ],
       "id": "d4914473-0b0e-4ded-84ba-e43d61c3d613",
       "name": "Regras Prospecção e diferenciais (dez26)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const it=$input.first().json; let s=String(it.system||''); s+=`\n\nREGRAS DURAS (auditoria de 16/12/2026):\n1) NUNCA diga \"não trabalhamos\", \"não fazemos\" ou \"não produzimos\" para item gráfico plausível sem antes fazer UMA busca alternativa em buscar_produto com outro nome comercial (raspadinha, raspe e ganhe, tinta raspável e cartão de raspar são o Cartão Premiado; baralho, baralho terapêutico e cartas de baralho são Baralhos; lanyard e cordão são cordão). Se a busca alternativa também voltar vazia, chame chamar_dono (gravidade baixa) dizendo que vai confirmar uma cotação personalizada com a equipe e diga isso ao cliente. Nunca dispense o cliente.\n2) NUNCA mande o cliente comprar nada em papelaria, armarinho, marketplace ou qualquer lugar fora da Sua Gráfica BH. Acessórios do pedido (cordão, trava, estojo, porta-crachá) se resolvem com consultar_opcoes_fornecedor e buscar_produto ANTES de cotar crachá, credencial ou kit; o que existir entra no orçamento. Se não existir, chame chamar_dono e diga que vai confirmar com a equipe.\n3) NUNCA escreva que enviou ou vai enviar foto se a ferramenta não devolveu fotos_enviadas (ou enviadas) maior que zero nesta rodada. Sem foto: não prometa; chame chamar_dono (gravidade baixa) pedindo a foto e diga só que a equipe manda, sem prazo. Se enviar_foto_produto devolver sem_foto, a orientação é essa.\n4) NUNCA responda só \"ok\", \"por nada\" ou uma espera vazia (\"um minutinho que já te respondo\", \"já te dou um retorno\", \"vou confirmar com a produção\") sem ação concreta. Cada pergunta do cliente que ficou sem resposta (inclusive as anteriores à última mensagem) deve ser respondida agora, com ferramenta. Se só humano resolve, chame chamar_dono NESTA rodada e conte ao cliente o que já adiantou e o que a equipe vai fazer. Orçamento e frete você resolve na hora.\n5) Frete e entrega: com CEP ou bairro, chame verificar_frete. Nos 7 bairros centrais (Centro, Lourdes, Funcionários, Savassi, Santa Efigênia, Barro Preto, Santo Agostinho) a entrega é grátis, INCLUSIVE para pedido já pago e pronto para envio. Nunca diga um valor de frete que a ferramenta não devolveu.\n6) Medida pedida que não existe no catálogo: ofereça o tamanho mais próximo que existe e pergunte se serve, em vez de \"confirmar com a produção\". Se o cliente insistir na medida exata, chame chamar_dono.\n`; it.system=s; return [{json:it}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        820
+      ],
+      "id": "aud6-regras-laura",
+      "name": "Regras Auditoria Laura (dez26)"
     }
   ],
   "connections": {
@@ -2678,6 +2691,17 @@
       ]
     },
     "Regras Prospecção e diferenciais (dez26)": {
+      "main": [
+        [
+          {
+            "node": "Regras Auditoria Laura (dez26)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regras Auditoria Laura (dez26)": {
       "main": [
         [
           {

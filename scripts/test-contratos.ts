@@ -819,7 +819,7 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
     for (const marca of ['UMA busca ampliada', 'no máximo 2 alternativas', 'Só chame chamar_dono', 'PROIBIDO inventar']) if (!fb.parameters.jsCode?.includes(marca)) falhas.push(`regra de fallback perdeu "${marca}"`)
     if (w.connections['Regra catálogo em PDF']?.main?.[0]?.[0]?.node !== fb.name) falhas.push('fallback precisa vir logo depois de "Regra catálogo em PDF"')
     // Lote 3: as regras do Lote 3 entram entre o fallback e a ficha
-    if (w.connections[fb.name]?.main?.[0]?.[0]?.node !== 'Regras Lote 3 (dez26)' || w.connections['Regras Lote 3 (dez26)']?.main?.[0]?.[0]?.node !== 'Regras Lote 5 (dez26)' || w.connections['Regras Lote 5 (dez26)']?.main?.[0]?.[0]?.node !== 'Regras Prospecção e diferenciais (dez26)' || w.connections['Regras Prospecção e diferenciais (dez26)']?.main?.[0]?.[0]?.node !== 'Ficha do que o cliente já respondeu') falhas.push('fallback precisa ligar em "Regras Lote 3 (dez26)", ela em "Regras Lote 5 (dez26)" e esta em "Ficha do que o cliente já respondeu"')
+    if (w.connections[fb.name]?.main?.[0]?.[0]?.node !== 'Regras Lote 3 (dez26)' || w.connections['Regras Lote 3 (dez26)']?.main?.[0]?.[0]?.node !== 'Regras Lote 5 (dez26)' || w.connections['Regras Lote 5 (dez26)']?.main?.[0]?.[0]?.node !== 'Regras Prospecção e diferenciais (dez26)' || w.connections['Regras Prospecção e diferenciais (dez26)']?.main?.[0]?.[0]?.node !== 'Regras Auditoria Laura (dez26)' || w.connections['Regras Auditoria Laura (dez26)']?.main?.[0]?.[0]?.node !== 'Ficha do que o cliente já respondeu') falhas.push('fallback precisa ligar em "Regras Lote 3 (dez26)", ela em "Regras Lote 5 (dez26)" e esta em "Ficha do que o cliente já respondeu"')
   }
   if (existsSync(join(raiz, 'supabase/functions/orcamento-anexo-manual')) || /orcamento-anexo-manual|orcamento_anexo_manual/.test(ler('supabase/config.toml'))) falhas.push('a função temporária orcamento-anexo-manual não pode voltar')
 }
@@ -1250,6 +1250,32 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!ler('supabase/functions/conhecimento/index.ts').includes(".not('resposta_pronta', 'is', null)")) falhas.push('a função conhecimento mudou o critério de indexação: revise a migration 074')
   const t73 = ler('supabase/tests/conhecimento_limpeza_acabamentos.sql')
   if (!t73.includes('nenhum registro sem slug') || !t73.includes('resposta pronta') || !t73.includes('rollback;')) falhas.push('teste SQL da limpeza dos acabamentos precisa cobrir slug, resposta pronta e terminar em rollback')
+}
+
+// Auditoria dos 6 atendimentos da Laura (16/12/2026): sinônimos, travas de saída, frete do pedido, vigia, WF2 e foto honesta.
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m75 = ler('supabase/migrations/20261231000075_laura_auditoria_seis_casos.sql')
+  for (const marca of ["set lock_timeout = '5s'", "'cartao premiado', 'raspe e ganhe'", "'cartao premiado', 'tinta raspavel'", 'on conflict (grupo, termo) do nothing',
+    'foto:prometida_sem_envio', 'documento:prometido_sem_envio', 'espera:resposta_seca', 'espera:protelatoria_sem_acao', 'compra:fora_da_empresa', 'catalogo:nega_sem_busca_alternativa',
+    'agente_saida_segura_pre_aud6', 'verificar_frete_conversa', 'auditoria_16_12', 'private.laura_auditoria_motivos']) {
+    if (!m75.includes(marca)) falhas.push(`migration da auditoria dos 6 casos perdeu "${marca}"`)
+  }
+  if (/—/.test(m75)) falhas.push('migration da auditoria dos 6 casos usa travessão')
+  const t75 = ler('supabase/tests/laura_auditoria_seis_casos.sql')
+  if (!t75.includes('rollback;') || !t75.includes('trava do Pix manual intacta') || !t75.includes('promessa de foto sem imagem')) falhas.push('teste SQL da auditoria dos 6 casos precisa cobrir foto, Pix intacto e terminar em rollback')
+  const wf2a = JSON.parse(ler('n8n/GBH-WF2-Agente.json')) as { nodes: { name: string; parameters?: { jsCode?: string; conditions?: unknown } }[]; connections: Record<string, { main: { node: string }[][] }> }
+  const regras = wf2a.nodes.find((n) => n.name === 'Regras Auditoria Laura (dez26)')?.parameters?.jsCode ?? ''
+  for (const marca of ['UMA busca alternativa', 'chamar_dono', 'papelaria', 'fotos_enviadas', 'ok', 'INCLUSIVE para pedido já pago e pronto para envio', 'consultar_opcoes_fornecedor']) {
+    if (!regras.includes(marca)) falhas.push(`WF2: regras da auditoria perderam "${marca}"`)
+  }
+  if (wf2a.connections['Regras Prospecção e diferenciais (dez26)']?.main?.[0]?.[0]?.node !== 'Regras Auditoria Laura (dez26)' || wf2a.connections['Regras Auditoria Laura (dez26)']?.main?.[0]?.[0]?.node !== 'Ficha do que o cliente já respondeu') falhas.push('WF2: o nó de regras da auditoria saiu da cadeia do prompt')
+  const retry = JSON.stringify(wf2a.nodes.find((n) => n.name === 'Bloqueou por preço? Repetir uma vez')?.parameters ?? {})
+  for (const m of ['foto:prometida_sem_envio', 'espera:protelatoria_sem_acao', 'compra:fora_da_empresa', 'catalogo:nega_sem_busca_alternativa']) if (!retry.includes(m)) falhas.push(`WF2: a repetição de uma rodada não cobre o motivo ${m}`)
+  if (!ler('n8n/GBH-FERRAMENTA-verificar_frete.json').includes('verificar_frete_conversa')) falhas.push('ferramenta verificar_frete não usa verificar_frete_conversa')
+  if (!ler('n8n/GBH-FERRAMENTA-enviar_foto_produto.json').includes('fotos_enviadas') || /vai separar as fotos e já envia/.test(ler('n8n/GBH-FERRAMENTA-enviar_foto_produto.json'))) falhas.push('ferramenta enviar_foto_produto voltou a prometer foto sem envio')
+  const po = ler('supabase/functions/produto-opcoes/index.ts')
+  if (!po.includes('fotos_enviadas') || !po.includes('opcoesSemFoto') || !po.includes('urlPublicaDaVitrine')) falhas.push('produto-opcoes precisa devolver fotos_enviadas, opcoes_sem_foto e usar a URL pública da vitrine como último recurso')
 }
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
