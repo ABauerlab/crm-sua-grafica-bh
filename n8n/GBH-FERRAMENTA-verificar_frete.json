@@ -55,7 +55,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const i = $input.first().json || {};\nlet itens = [];\ntry { const t = typeof i.itens === 'string' && i.itens.trim() ? JSON.parse(i.itens) : (i.itens || []); itens = (Array.isArray(t) ? t : []).map((x) => ({ sku: String((x && x.sku) || '').trim(), quantidade: Math.max(1, Math.round(Number(x && x.quantidade) || 1)) })).filter((x) => x.sku).slice(0, 10); } catch (e) { itens = []; }\nconst lugar = String(i.cep_ou_bairro || '').trim().slice(0, 80);\nconst digitos = lugar.replace(/[^0-9]/g, '');\nconst cep8 = /^[0-9]{8}$/.test(digitos) ? digitos : '';\nconst valor = Number(i.valor_pedido);\nconst conv = String(i.conversation_id || '').trim();\nreturn [{ json: { valido: lugar.length >= 2, cep8, conversation_id: /^[0-9a-fA-F-]{36}$/.test(conv) ? conv : '', skus: itens.map((x) => x.sku), itens, body: { p_cep_ou_bairro: lugar, p_itens: itens, p_valor_pedido: Number.isFinite(valor) && valor > 0 ? valor : null, p_pacote_arte: false } } }];"
+        "jsCode": "const i = $input.first().json || {};\nlet itens = [];\ntry { const t = typeof i.itens === 'string' && i.itens.trim() ? JSON.parse(i.itens) : (i.itens || []); itens = (Array.isArray(t) ? t : []).map((x) => ({ sku: String((x && x.sku) || '').trim(), quantidade: Math.max(1, Math.round(Number(x && x.quantidade) || 1)) })).filter((x) => x.sku).slice(0, 10); } catch (e) { itens = []; }\nconst lugar = String(i.cep_ou_bairro || '').trim().slice(0, 80);\nconst digitos = lugar.replace(/[^0-9]/g, '');\nconst cep8 = /^[0-9]{8}$/.test(digitos) ? digitos : '';\nconst valor = Number(i.valor_pedido);\nconst conv = String(i.conversation_id || '').trim();\nreturn [{ json: { valido: lugar.length >= 2, cep8, conversation_id: /^[0-9a-fA-F-]{36}$/.test(conv) ? conv : '', skus: itens.map((x) => x.sku), itens, body: { p_conversation: /^[0-9a-fA-F-]{36}$/.test(conv) ? conv : null, p_cep_ou_bairro: lugar, p_itens: itens, p_valor_pedido: Number.isFinite(valor) && valor > 0 ? valor : null, p_pacote_arte: false } } }];"
       }
     },
     {
@@ -97,7 +97,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/rpc/verificar_frete",
+        "url": "https://bhlosshvwmlyzhbghsrc.supabase.co/rest/v1/rpc/verificar_frete_conversa",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendBody": true,

@@ -17,12 +17,23 @@ export async function fotosDoSku(db: SupabaseClient, sku: string, limite = 4): P
  */
 export async function arquivoNoBucketFotos(db: SupabaseClient, f: FotoOpcao, bucketFotos: string): Promise<string | null> {
   if (f.bucket === bucketFotos) return f.arquivo
-  try {
-    const { data: blob, error } = await db.storage.from(f.bucket).download(f.arquivo)
-    if (error || !blob) return null
-    const { error: up } = await db.storage.from(bucketFotos).upload(f.arquivo, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' })
-    return up ? null : f.arquivo
-  } catch {
-    return null
+  // Auditoria 16/12/2026: a cópia falhava em silêncio e a opção saía só em texto; agora tenta duas vezes antes de desistir.
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    try {
+      const { data: blob, error } = await db.storage.from(f.bucket).download(f.arquivo)
+      if (!error && blob) {
+        const { error: up } = await db.storage.from(bucketFotos).upload(f.arquivo, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' })
+        if (!up) return f.arquivo
+      }
+    } catch { /* tenta de novo */ }
+    await new Promise((res) => setTimeout(res, 400))
   }
+  return null
+}
+
+/** Último recurso: a vitrine (bucket público loja-produtos) tem URL pública; vale para o WhatsApp, sem passar pelo bucket privado. */
+export function urlPublicaDaVitrine(db: SupabaseClient, f: FotoOpcao): string | null {
+  if (f.bucket !== 'loja-produtos') return null
+  const { data } = db.storage.from(f.bucket).getPublicUrl(f.arquivo)
+  return data?.publicUrl ?? null
 }
