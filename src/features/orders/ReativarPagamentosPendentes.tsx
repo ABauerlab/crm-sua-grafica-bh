@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useOrcamentoNumeros, usePagamentosPendentes, type PagamentoPendente } from '@/hooks/orders'
 import { useTemplates } from '@/hooks/queries'
 import { invokeFunction } from '@/lib/api'
+import { renovarLinkPagar } from '@/lib/linkPagar'
 import { formatPhone } from '@/lib/format'
 import { formatBRL } from '@/lib/money'
 import { MOTIVO_PERDA, type MotivoPerda } from '@/lib/orcamentos'
@@ -154,9 +155,14 @@ export function PainelJanelaFechada({ onFechar, excluirConversas }: { onFechar: 
     let ok = 0
     let falhas = 0
     for (const p of alvos) {
-      const acao = acaoPara(p).acao!
+      let acao = acaoPara(p).acao!
       setResultados((r) => new Map(r).set(p.order_id, 'enviando'))
       try {
+        // o link /pagar é validado e renovado no banco ANTES de enviar (nunca sai link vencido)
+        if (acao.tipo === 'template' && p.stage === 'aguardando_pagamento' && acao.nome === 'pagamento_pendente') {
+          const link = await renovarLinkPagar(p.order_id)
+          acao = { ...acao, variaveis: [acao.variaveis[0], acao.variaveis[1], link] }
+        }
         // o servidor confere a trava (1 por dia, opt-out, máximo de 2, lembrete só com orçamento válido) e registra o envio
         const proativo = { order_id: p.order_id }
         await invokeFunction(

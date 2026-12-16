@@ -1,3 +1,4 @@
+import { renovarLinkPagar } from '@/lib/linkPagar'
 import {
   DndContext,
   DragOverlay,
@@ -268,9 +269,13 @@ export default function Kanban() {
     markPaid: (o) => setPayConfirm({ order: o }),
     addNote: (o) => setNote({ order: o, text: '' }),
     copyPaymentLink: async (o) => {
-      if (!o.payment_link) return toast('error', 'Este pedido ainda não tem link de pagamento.')
-      await navigator.clipboard.writeText(o.payment_link)
-      toast('ok', 'Link de pagamento copiado.')
+      try {
+        const link = await renovarLinkPagar(o.id)
+        await navigator.clipboard.writeText(link)
+        toast('ok', 'Link de pagamento copiado.')
+      } catch (e) {
+        toast('error', e instanceof Error ? e.message : 'Este pedido ainda não tem link de pagamento.')
+      }
     },
   }
 

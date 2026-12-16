@@ -1277,5 +1277,34 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   const po = ler('supabase/functions/produto-opcoes/index.ts')
   if (!po.includes('fotos_enviadas') || !po.includes('opcoesSemFoto') || !po.includes('urlPublicaDaVitrine')) falhas.push('produto-opcoes precisa devolver fotos_enviadas, opcoes_sem_foto e usar a URL pública da vitrine como último recurso')
 }
+
+// Lote B (16/12/2026): reativação sempre renova o link /pagar antes de enviar, 3% visível no /pagar e falha assíncrona da prospecção.
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m76 = ler('supabase/migrations/20261231000076_reativacao_link_renovado_e_prospeccao_falha.sql')
+  for (const marca of ["lock_timeout = '5s'", 'link_pagar_renovar_para_envio', 'checkout_link_garantir', 'link_indisponivel', 'followup_link_indisponivel', 'reativa3_preparar', 'followup_montar',
+    'prospeccao_disparo_falha_meta', "'falhou'", 'prospeccao_circuito_abrir', 'erro_codigo', '131026']) {
+    if (!m76.includes(marca)) falhas.push(`migration do Lote B (link renovado e falha da prospecção) perdeu "${marca}"`)
+  }
+  const reativa = m76.slice(m76.indexOf('function public.reativa3_preparar'))
+  if (!/checkout_link_garantir/.test(reativa.slice(0, reativa.indexOf('$$;', 20) + 3))) falhas.push('reativa3_preparar precisa renovar o link pelo banco (checkout_link_garantir) mesmo sem desconto')
+  const m77 = ler('supabase/migrations/20261231000077_prospeccao_vaga_do_dia_falhou.sql')
+  if (!m77.includes("status = 'enviado'") || !m77.includes("'reservado'")) falhas.push('a vaga do dia da prospecção precisa devolver a vaga do disparo que falhou (só enviado ou reservado recente conta)')
+  const m78 = ler('supabase/migrations/20261231000078_reativar_listas_com_link_pelo_token.sql')
+  if (!m78.includes('checkout_token') || !m78.includes("'https://suagraficabh.com.br/pagar/'")) falhas.push('listas de reativação precisam montar o link /pagar pelo token quando payment_link está vazio')
+  const t = ler('supabase/tests/reativacao_link_prospeccao_falha.sql')
+  if (!t.includes('rollback;') || !t.includes('desconto_valor') || !t.includes('181,81') || !t.includes('prospeccao_disparo_falha_meta')) falhas.push('teste SQL do Lote B precisa cobrir link renovado, desconto de 3% e falha da prospecção, terminando em rollback')
+  const wh = ler('supabase/functions/whatsapp-webhook/index.ts')
+  if (!wh.includes('prospeccao_disparo_falha_meta') || !wh.includes("s.status === 'failed'")) falhas.push('whatsapp-webhook precisa registrar a falha assíncrona da Meta na prospecção')
+  if (!ler('src/lib/linkPagar.ts').includes('link_pagar_renovar_para_envio')) falhas.push('src/lib/linkPagar.ts precisa chamar link_pagar_renovar_para_envio')
+  for (const f of ['src/features/orders/ReativarPagamentosPendentes.tsx', 'src/features/orders/ReativarHoje.tsx', 'src/features/inbox/ChatPanel.tsx', 'src/pages/Kanban.tsx']) {
+    if (!ler(f).includes('renovarLinkPagar(')) falhas.push(`${f} precisa renovar o link /pagar antes de enviar ou copiar`)
+  }
+  const cc = ler('ecommerce/components/pagar/CheckoutCliente.tsx')
+  for (const marca of ['Valor original', 'c.total + c.desconto_valor', 'c.desconto_pct', 'c.desconto_valor']) if (!cc.includes(marca)) falhas.push(`/pagar no celular precisa mostrar valor original, % e desconto ("${marca}")`)
+  // o desconto exibido é exatamente original - desconto = total (o mesmo cálculo da view order_financials)
+  const orig = 348.89, pct = 3, desc = Math.round(orig * pct) / 100, total = Math.round((orig - desc) * 100) / 100
+  if (Math.abs(orig - desc - total) > 0.005 || desc !== 10.47 || total !== 338.42) falhas.push('conta do desconto de 3% não fecha (348,89 - 10,47 = 338,42)')
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

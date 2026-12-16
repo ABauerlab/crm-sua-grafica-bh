@@ -126,7 +126,13 @@ export function CheckoutCliente({ token }: { token: string }) {
                 {produtos.length > 3 && <li className="text-black/60">+ {produtos.length - 3} {produtos.length - 3 === 1 ? 'item' : 'itens'}</li>}
               </ul>
               {data && <p className="mt-2 flex items-center gap-1.5 text-sm text-black/70"><Calendar className="h-4 w-4 shrink-0 text-magenta" aria-hidden />Previsão: <b className="text-tinta">{data}</b></p>}
-              <div className="mt-3 flex items-end justify-between gap-3 border-t border-black/10 pt-3">
+              {c.desconto_valor > 0 && (
+                <div className="mt-3 space-y-1 border-t border-black/10 pt-3 text-sm" data-testid="resumo-desconto">
+                  <p className="flex justify-between gap-3 text-black/60"><span>Valor original</span><s>{brl(c.total + c.desconto_valor)}</s></p>
+                  <p className="flex justify-between gap-3 font-bold text-green-700"><span>Desconto{c.desconto_pct > 0 ? ` de ${String(c.desconto_pct).replace('.', ',')}%` : ''}</span><span>− {brl(c.desconto_valor)}</span></p>
+                </div>
+              )}
+              <div className={`${c.desconto_valor > 0 ? 'mt-2' : 'mt-3 border-t border-black/10 pt-3'} flex items-end justify-between gap-3`}>
                 <span className="text-sm text-black/60">Total{c.desconto_valor > 0 ? ' com desconto' : ''}</span>
                 <span className="text-2xl font-black leading-none">{brl(c.total)}</span>
               </div>

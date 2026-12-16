@@ -127,6 +127,15 @@ async function processarEvento(db: SupabaseClient, payload: any): Promise<boolea
         .update({ status: s.status, error: s.status === 'failed' ? s.error : null })
         .eq('wa_message_id', s.waMessageId)
       if (error) throw error
+      // Lote B: a Meta pode recusar um disparo da prospecção DEPOIS do envio (ex.: 131049). Registra a falha, devolve a vaga do dia
+      // e, em erro de qualidade, abre o disjuntor. Nunca derruba o processamento do evento.
+      if (s.status === 'failed') {
+        const codigo = Number(/^\s*(\d{3,6})\b/.exec(s.error ?? '')?.[1] ?? 0)
+        if (codigo) {
+          const { error: pErr } = await db.rpc('prospeccao_disparo_falha_meta', { p_wa_message_id: s.waMessageId, p_codigo: codigo })
+          if (pErr) console.error('Falha ao registrar erro assíncrono da prospecção:', pErr.message)
+        }
+      }
     }
     return true
   } catch (err) {
