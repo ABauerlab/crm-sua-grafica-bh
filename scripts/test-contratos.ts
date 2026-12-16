@@ -1373,6 +1373,8 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!/\[functions\.avaliacao-google\]\s*\nverify_jwt = false/.test(ler('supabase/config.toml'))) falhas.push('Lote D: avaliacao-google precisa de verify_jwt = false (só o cron chama, com x-cron-secret)')
   if (/https:\/\/g\.page\//.test(ef) || /https:\/\/g\.page\//.test(ler('supabase/functions/_shared/templates.ts'))) falhas.push('Lote D: o link do Google fica só em app_settings.avaliacao_google, nunca no código')
   if (!ler('supabase/functions/_shared/templates.ts').includes("'avaliacao_google_pos_entrega'") || !ler('src/lib/templates-oficiais.ts').includes("'avaliacao_google_pos_entrega'")) falhas.push('Lote D: template avaliacao_google_pos_entrega fora da lista oficial')
+  const m83 = ler('supabase/migrations/20261231000083_lote_d_link_oficial_avaliacao.sql')
+  if (!/lock_timeout/.test(m83) || !m83.includes('https://g.page/r/CZ6eNNGjdgO4EBM/review') || !m83.includes("'link_confirmado', true") || !m83.includes('VOLTEI5,link_avaliacao')) falhas.push('Lote D: migration 083 do link oficial incompleta')
   if (!ler('supabase/tests/lote_d_avaliacao_google.sql').includes('raise exception')) falhas.push('Lote D: teste SQL sumiu ou perdeu o rollback')
   for (const f of readdirSync(n8n)) if (/avaliacao_google|avaliacao-google/.test(readFileSync(join(n8n, f), 'utf8'))) falhas.push(`${f}: o Lote D não toca nos workflows do n8n`)
 }
