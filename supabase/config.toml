@@ -143,3 +143,7 @@ verify_jwt = true
 # Disparo automático da prospecção: só o agendamento do banco chama, com x-cron-secret (sem JWT)
 [functions.prospeccao-auto]
 verify_jwt = false
+
+# Lote C: calcular frete na conversa do CRM (atendente logado)
+[functions.frete-manual]
+verify_jwt = true
