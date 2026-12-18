@@ -1378,5 +1378,21 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   if (!ler('supabase/tests/lote_d_avaliacao_google.sql').includes('raise exception')) falhas.push('Lote D: teste SQL sumiu ou perdeu o rollback')
   for (const f of readdirSync(n8n)) if (/avaliacao_google|avaliacao-google/.test(readFileSync(join(n8n, f), 'utf8'))) falhas.push(`${f}: o Lote D não toca nos workflows do n8n`)
 }
+// Recesso de fim de ano 2026 (18/12/2026): 24/12, 25/12, 31/12 e 01/01 fechados, fonte única em holidays
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m84 = ler('supabase/migrations/20261231000084_recesso_fim_de_ano_2026.sql')
+  for (const marca of ["lock_timeout = '5s'", "'2026-12-24'", "'2026-12-31'", 'on conflict (day) do nothing', 'public.is_business_day', 'private.prospeccao_horario_comercial', 'from public.holidays h where h.day = v_loc::date', 'empresa-recesso-fim-de-ano-2026', '04/01/2027', 'resposta_pronta', 'revisar = false']) {
+    if (!m84.includes(marca)) falhas.push(`migration do recesso de fim de ano perdeu "${marca}"`)
+  }
+  if (/delete\s+from\s+public\.holidays|drop\s+table/i.test(m84)) falhas.push('recesso: a migration precisa ser aditiva')
+  // 25/12 e 01/01 já são feriado desde a Etapa 7 (fonte única do cálculo de prazo)
+  const m07 = ler('supabase/migrations/20261028000007_prazo_entrega.sql')
+  for (const dia of ["'2026-12-25'", "'2027-01-01'"]) if (!m07.includes(dia)) falhas.push(`holidays perdeu ${dia}`)
+  const t84 = ler('supabase/tests/recesso_fim_de_ano_2026.sql')
+  for (const marca of ["'2026-12-28'", "'2027-01-04'", 'RECESSO OK', 'add_business_days']) if (!t84.includes(marca)) falhas.push(`teste SQL do recesso perdeu "${marca}"`)
+  // nenhum cálculo paralelo de dia útil no front da loja nem no /pagar: a data de pronto sempre vem do banco
+  for (const f of ['ecommerce/lib/pagar.ts', 'ecommerce/lib/vitrine.ts']) if (/add_business|isBusinessDay|diasUteis\(/i.test(ler(f))) falhas.push(`${f}: calcula dia útil por conta própria (use a data do banco)`)
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)

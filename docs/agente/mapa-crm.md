@@ -15,7 +15,7 @@ Fotografia do CRM como ele estava em 28/10/2026, antes das migrations da Etapa 1
 | Catálogo | `products` (20.381 linhas, uma por opção de quantidade), `kits`, `kit_items`, view `products_priced`, `product_categories` |
 | Pagamento (Mercado Pago, em produção) | `pagamentos`, `eventos_pagamento`, `pagamentos_alertas`, funções `private.confirmar_pagamento`, `mp_registrar_pagamento`, `confirmar_pagamento_manual`, `validar_antes_de_cobrar` |
 | Campanhas | `ad_entities`, `ad_daily`, `ad_manual_spend`, função `ad_performance`, view `contact_stats` |
-| Prazo | `holidays` (30 feriados 2026/2027), `is_business_day`, `add_business_days` |
+| Prazo | `holidays` (feriados 2026/2027 + recesso de fim de ano 24/12 e 31/12/2026, migration 084), `is_business_day`, `add_business_days`; prospecção e convite de avaliação também respeitam dias fechados |
 | Configuração | `app_settings` (`pricing`, `kanban`, `owner`, `agent`, `company`, `labels`, `campaign_goals`, `repurchase`, `deadline`), `agent_logs` |
 
 **Orçamento em PDF:** `orcamentos.itens_exibicao` e `orcamentos.alternativas` (exibição consolidada e quadro de alternativas, migration `20261106000001`).
