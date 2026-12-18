@@ -1415,6 +1415,14 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   const corpo = m85.slice(m85.indexOf('$t$') + 3, m85.indexOf('$t$', m85.indexOf('$t$') + 3))
   if (!corpo.startsWith('Olá, {{1}}!') || !corpo.includes('confiança') || !corpo.includes('ótimos') || !corpo.includes('você') || !corpo.includes('04/01/2027')) falhas.push('felicitação: texto do template fora do aprovado pelo dono')
   if (/parar|desconto|promo|compre|oferta|pre[çc]o|R\$/i.test(corpo)) falhas.push('felicitação: o texto não pode ter venda nem instrução de PARAR')
+  // ajustes do dono (086): reclamação aberta e needs_human não bloqueiam mais; consentimento none e opted_in entram
+  const m86 = ler('supabase/migrations/20261231000086_felicitacao_ajustes_dono.sql')
+  if (!/lock_timeout/.test(m86)) falhas.push('felicitação 086: migration sem lock_timeout')
+  if (/needs_human|reclamacao_aberta|reclama\|defeito/.test(m86.replace(/^--.*$/gm, ''))) falhas.push('felicitação 086: a função não pode mais bloquear por reclamação nem needs_human')
+  for (const marca of ["'optout'", "'luto'", "'teste'", "'sem_pedido_pago'", "'ja_enviado'", 'exigir_optin']) if (!m86.includes(marca)) falhas.push(`felicitação 086: sem ${marca}`)
+  if (/exigir_optin['"]?\s*[:,]\s*true|"exigir_optin":true/.test(m86)) falhas.push('felicitação 086: exigir_optin segue false (opted_in e none)')
+  // a função só aceita o cron do banco: segredo interno no header, comparado inteiro
+  if (!/sent\.length !== cronSecret\.length \|\| sent !== cronSecret/.test(ef) || !/x-cron-secret/.test(ef) || !m85.includes("'x-cron-secret'")) falhas.push('felicitação: a função precisa validar x-cron-secret igual ao enviado pelo cron')
   const t85 = ler('supabase/tests/felicitacao_fim_de_ano_e_recesso.sql')
   for (const marca of ['FELICITACAO OK', 'raise exception', "'2027-01-04 03:00:00+00'", 'fora_da_janela', 'template_nao_aprovado', 'ja_enviado', 'recesso_limpar']) if (!t85.includes(marca)) falhas.push(`felicitação: teste SQL perdeu "${marca}"`)
   for (const f of readdirSync(n8n)) if (/felicitacao_fim|felicitacao-fim/.test(readFileSync(join(n8n, f), 'utf8'))) falhas.push(`${f}: a felicitação não toca nos workflows do n8n`)

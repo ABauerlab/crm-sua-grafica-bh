@@ -4,7 +4,7 @@
 do $t$
 declare
   v_in timestamptz := timestamptz '2026-12-23 19:30:00+00';  -- 23/12/2026 16:30 em Brasília (dentro da janela)
-  c1 uuid; c1b uuid; c2 uuid; c3 uuid; c4 uuid; c5 uuid; c6 uuid; c7 uuid; c8 uuid; c9 uuid; cv5 uuid; cv6 uuid;
+  c1 uuid; c1b uuid; c2 uuid; c3 uuid; c4 uuid; c5 uuid; c6 uuid; c7 uuid; c8 uuid; c9 uuid; c10 uuid; cv5 uuid; cv6 uuid; cv10 uuid;
   r jsonb; v_ok boolean := true; v_msg text := ''; x text; v_id uuid; v_n int; v_ids uuid[] := '{}'; v_wa text[] := '{}'; i int;
   v_ativo boolean; v_job int;
 begin
@@ -24,6 +24,9 @@ begin
   insert into public.contacts (wa_id, name) values ('5531999991007', 'Bruno Estorno') returning id into c7;
   insert into public.contacts (wa_id, name, tags) values ('5531999991008', 'Teste Tag', array['teste']) returning id into c8;
   insert into public.contacts (wa_id, name) values ('5531999991009', 'Dora Segunda') returning id into c9;
+  insert into public.contacts (wa_id, name, marketing_consent, marketing_consent_at, marketing_consent_source) values ('5531999991010', 'Edu Humano', 'opted_in', now(), 'whatsapp') returning id into c10;
+  insert into public.conversations (contact_id) values (c10) returning id into cv10;
+  update public.conversations set needs_human = true where id = cv10;
   insert into public.conversations (contact_id) values (c1b);
   insert into public.conversations (contact_id) values (c4);
   insert into public.conversations (contact_id) values (c9);
@@ -39,7 +42,8 @@ begin
     (c5, 'P5 luto', 'entregue', 'aprovado', v_in - interval '20 days', false),
     (c6, 'P6 reclama', 'entregue', 'aprovado', v_in - interval '20 days', false),
     (c8, 'P8 tag teste', 'entregue', 'aprovado', v_in - interval '20 days', false),
-    (c9, 'P9', 'entregue', 'aprovado', v_in - interval '20 days', false);
+    (c9, 'P9', 'entregue', 'aprovado', v_in - interval '20 days', false),
+    (c10, 'P10 humano', 'entregue', 'aprovado', v_in - interval '20 days', false);
   insert into public.orders (contact_id, title, stage, payment_status, paid_at, estornado_em, teste) values (c7, 'P7 estornado', 'entregue', 'aprovado', v_in - interval '20 days', v_in - interval '5 days', false);
   insert into public.messages (conversation_id, wa_message_id, direction, type, body) values (cv5, 'wamid.TESTE_FELIC_5', 'in', 'text', 'Preciso dos santinhos da missa de 7º dia da minha mãe');
   update public.conversations set labels = array['reclamação'] where id = cv6;
@@ -49,7 +53,8 @@ begin
   if private.felicitacao_bloqueio(c2) is distinct from 'sem_pedido_pago' then v_ok := false; v_msg := v_msg || ' [não pago deveria sair: ' || coalesce(private.felicitacao_bloqueio(c2), 'null') || ']'; end if;
   if private.felicitacao_bloqueio(c3) is distinct from 'optout' then v_ok := false; v_msg := v_msg || ' [opt-out deveria sair]'; end if;
   if private.felicitacao_bloqueio(c5) is distinct from 'luto' then v_ok := false; v_msg := v_msg || ' [luto deveria sair: ' || coalesce(private.felicitacao_bloqueio(c5), 'null') || ']'; end if;
-  if private.felicitacao_bloqueio(c6) is distinct from 'reclamacao_aberta' then v_ok := false; v_msg := v_msg || ' [reclamação deveria sair]'; end if;
+  -- decisão do dono (086): reclamação aberta e needs_human NÃO bloqueiam mais (consentimento none e opted_in entram)
+  if private.felicitacao_bloqueio(c6) is not null or private.felicitacao_bloqueio(c10) is not null or private.felicitacao_bloqueio(c4) is not null then v_ok := false; v_msg := v_msg || ' [reclamação/needs_human/consent none deveriam entrar]'; end if;
   if private.felicitacao_bloqueio(c7) is distinct from 'sem_pedido_pago' then v_ok := false; v_msg := v_msg || ' [estornado deveria sair: ' || coalesce(private.felicitacao_bloqueio(c7), 'null') || ']'; end if;
   if private.felicitacao_bloqueio(c8) is distinct from 'teste' then v_ok := false; v_msg := v_msg || ' [teste deveria sair]'; end if;
   select count(*) into v_n from private.felicitacao_candidatos() where contact_id in (c1, c1b);
@@ -88,16 +93,16 @@ begin
   v_ids := array[(r ->> 'envio_id')::uuid]; v_wa := array[r ->> 'wa_id'];
   perform public.felicitacao_confirmar((r ->> 'envio_id')::uuid, 'wamid.TESTE_FELIC_OUT_0', 'Olá, Teste! felicitação');
   update public.felicitacao_fim_ano_envios set criado_em = criado_em - interval '2 minutes';
-  for i in 1..10 loop
+  for i in 1..12 loop
     r := public.felicitacao_proximo(v_in);
     exit when not coalesce((r ->> 'ok')::boolean, false);
     v_ids := v_ids || (r ->> 'envio_id')::uuid; v_wa := v_wa || (r ->> 'wa_id');
     perform public.felicitacao_confirmar((r ->> 'envio_id')::uuid, 'wamid.TESTE_FELIC_OUT_' || i, 'Olá, Teste! felicitação');
   end loop;
   if r ->> 'motivo' is distinct from 'sem_candidato' then v_ok := false; v_msg := v_msg || ' [fila não terminou: ' || r::text || ']'; end if;
-  -- elegíveis esperados: uma só vez a pessoa c1/c1b (mesmo telefone com e sem o 9), c4 e c9; os pedidos reais pagos viraram teste só dentro do rollback
-  if (select count(*) from public.felicitacao_fim_ano_envios where contact_id in (c1, c1b, c4, c9)) <> 3 then v_ok := false; v_msg := v_msg || ' [esperava 3 envios para c1/c4/c9]'; end if;
-  if exists (select 1 from public.felicitacao_fim_ano_envios where contact_id in (c2, c3, c5, c6, c7, c8)) then v_ok := false; v_msg := v_msg || ' [reservou para quem deveria estar excluído]'; end if;
+  -- elegíveis esperados: uma só vez a pessoa c1/c1b (mesmo telefone com e sem o 9), c4, c6 (reclamação), c9 e c10 (needs_human); os pedidos reais pagos viraram teste só dentro do rollback
+  if (select count(*) from public.felicitacao_fim_ano_envios where contact_id in (c1, c1b, c4, c6, c9, c10)) <> 5 then v_ok := false; v_msg := v_msg || ' [esperava 5 envios para c1/c4/c6/c9/c10]'; end if;
+  if exists (select 1 from public.felicitacao_fim_ano_envios where contact_id in (c2, c3, c5, c7, c8)) then v_ok := false; v_msg := v_msg || ' [reservou para quem deveria estar excluído]'; end if;
   -- a mesma pessoa (c1 e a variante c1b sem o 9) recebe UMA só vez
   if (select count(*) from public.felicitacao_fim_ano_envios where contact_id in (c1, c1b)) <> 1 then v_ok := false; v_msg := v_msg || ' [a variante sem o 9 recebeu em duplicidade]'; end if;
 

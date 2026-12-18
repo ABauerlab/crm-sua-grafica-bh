@@ -765,3 +765,4 @@ Migration 075: `private.laura_auditoria_motivos` (camada nova de `agente_saida_s
 - **Funções:** `private.felicitacao_candidatos`, `private.felicitacao_bloqueio`, `public.felicitacao_proximo/confirmar/falhar` (só service role) e `private.recesso_limpar` (desativa `empresa-recesso-fim-de-ano-2026` a partir de 04/01/2027 e remove os próprios agendamentos).
 - **Edge Function** `felicitacao-fim-de-ano` (sem JWT, `x-cron-secret`) + crons `felicitacao-fim-de-ano-2026` (`* 19-20 23 12 *` UTC) e `recesso-fim-de-ano-limpeza` (`10 3 * * *` UTC). Template `felicitacao_fim_de_ano_2026` (MARKETING) na lista oficial.
 - Teste: `supabase/tests/felicitacao_fim_de_ano_e_recesso.sql`. Detalhes em `docs/agente/progresso.md`.
+- **Ajustes (migration 086):** `private.felicitacao_bloqueio` sem filtro de reclamação/`needs_human` (47 elegíveis em 18/12); `exigir_optin` segue false.
