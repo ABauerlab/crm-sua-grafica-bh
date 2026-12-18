@@ -148,6 +148,10 @@ verify_jwt = false
 [functions.avaliacao-google]
 verify_jwt = false
 
+# Felicitação de fim de ano 2026: só o agendamento do banco chama, com x-cron-secret (sem JWT)
+[functions.felicitacao-fim-de-ano]
+verify_jwt = false
+
 # Lote C: calcular frete na conversa do CRM (atendente logado)
 [functions.frete-manual]
 verify_jwt = true

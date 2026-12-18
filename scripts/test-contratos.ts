@@ -1394,5 +1394,30 @@ if (!existsSync(join(raiz, 'supabase/tests/lote2_antispam_dez.sql'))) falhas.pus
   // nenhum cálculo paralelo de dia útil no front da loja nem no /pagar: a data de pronto sempre vem do banco
   for (const f of ['ecommerce/lib/pagar.ts', 'ecommerce/lib/vitrine.ts']) if (/add_business|isBusinessDay|diasUteis\(/i.test(ler(f))) falhas.push(`${f}: calcula dia útil por conta própria (use a data do banco)`)
 }
+// Felicitação de fim de ano 2026 + limpeza do recesso em 04/01/2027 (migration 085)
+{
+  const ler = (f: string) => readFileSync(join(raiz, f), 'utf8')
+  const m85 = ler('supabase/migrations/20261231000085_felicitacao_fim_de_ano_e_limpeza_recesso.sql')
+  if (!/lock_timeout/.test(m85)) falhas.push('felicitação: migration sem lock_timeout')
+  if (/drop\s+table|delete\s+from\s+public\./i.test(m85)) falhas.push('felicitação: a migration precisa ser aditiva')
+  for (const marca of ['private.recesso_limpar', "date '2027-01-04'", "slug = 'empresa-recesso-fim-de-ano-2026' and ativo", 'cron.unschedule', 'recesso-fim-de-ano-limpeza',
+    'felicitacao_fim_ano_envios', 'telefone_chave text not null unique', 'felicitacao_candidatos', 'felicitacao_bloqueio', 'felicitacao_proximo', 'felicitacao_confirmar', 'felicitacao_falhar',
+    "'ligado', true", "'data', '2026-12-23'", "'hora_inicio', '16:00'", "'hora_fim', '17:45'", "'por_minuto', 25", 'felicitacao-fim-de-ano-2026', "'* 19-20 23 12 *'",
+    'fora_da_janela', 'template_nao_aprovado', 'cadencia', 'desligado', 'sem_pedido_pago', "'optout'", "'luto'", 'reclamacao_aberta', 'ja_enviado', 'prospeccao_variantes_tel', 'avaliacao_chave', 'fu_nome', '131049']) {
+    if (!m85.includes(marca)) falhas.push(`felicitação: migration sem ${marca}`)
+  }
+  const ef = ler('supabase/functions/felicitacao-fim-de-ano/index.ts')
+  for (const marca of ['CRON_SECRET', 'felicitacao_proximo', 'felicitacao_confirmar', 'felicitacao_falhar', 'r.codigo == null', 'statusTemplate', 'erroPermanente', '130429']) if (!ef.includes(marca)) falhas.push(`felicitação: função sem ${marca}`)
+  if (!/\[functions\.felicitacao-fim-de-ano\]\s*\nverify_jwt = false/.test(ler('supabase/config.toml'))) falhas.push('felicitação: precisa de verify_jwt = false (só o cron chama, com x-cron-secret)')
+  const tpl = "{ name: 'felicitacao_fim_de_ano_2026', language: 'pt_BR', category: 'MARKETING', vars: 1 }"
+  if (!ler('supabase/functions/_shared/templates.ts').includes(tpl) || !ler('src/lib/templates-oficiais.ts').includes(tpl)) falhas.push('felicitação: template fora da lista oficial')
+  // texto aprovado pelo dono: sem venda, sem PARAR, com acentuação
+  const corpo = m85.slice(m85.indexOf('$t$') + 3, m85.indexOf('$t$', m85.indexOf('$t$') + 3))
+  if (!corpo.startsWith('Olá, {{1}}!') || !corpo.includes('confiança') || !corpo.includes('ótimos') || !corpo.includes('você') || !corpo.includes('04/01/2027')) falhas.push('felicitação: texto do template fora do aprovado pelo dono')
+  if (/parar|desconto|promo|compre|oferta|pre[çc]o|R\$/i.test(corpo)) falhas.push('felicitação: o texto não pode ter venda nem instrução de PARAR')
+  const t85 = ler('supabase/tests/felicitacao_fim_de_ano_e_recesso.sql')
+  for (const marca of ['FELICITACAO OK', 'raise exception', "'2027-01-04 03:00:00+00'", 'fora_da_janela', 'template_nao_aprovado', 'ja_enviado', 'recesso_limpar']) if (!t85.includes(marca)) falhas.push(`felicitação: teste SQL perdeu "${marca}"`)
+  for (const f of readdirSync(n8n)) if (/felicitacao_fim|felicitacao-fim/.test(readFileSync(join(n8n, f), 'utf8'))) falhas.push(`${f}: a felicitação não toca nos workflows do n8n`)
+}
 if (falhas.length) { console.error('FALHOU contratos:\n- ' + falhas.join('\n- ')); process.exit(1) }
 console.log(`OK: contratos (${rpcs.size} RPCs e ${edges.size} Edge Functions do n8n conferidas, prompt sem instruções conflitantes)`)
