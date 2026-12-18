@@ -758,3 +758,10 @@ Migration 075: `private.laura_auditoria_motivos` (camada nova de `agente_saida_s
 - **Funções:** `private.avaliacao_chave`, `private.avaliacao_bloqueio(order, agora, retentativa)`, `private.avaliacao_msg_problema`, e (só service role) `avaliacao_google_proximo`, `avaliacao_google_confirmar`, `avaliacao_google_falhar`.
 - **Edge Function** `avaliacao-google` (sem JWT, `x-cron-secret`) + cron `avaliacao-google-disparo` (`*/15 12-20 * * 1-6` UTC, seg a sáb 9h às 18h de Brasília). Template `avaliacao_google_pos_entrega` (UTILITY, só APPROVED). Não toca o n8n nem a regra `POS_ENTREGA`.
 - Teste: `supabase/tests/lote_d_avaliacao_google.sql`. Detalhes em `docs/agente/progresso.md`.
+
+## Felicitação de fim de ano 2026 e limpeza do recesso (18/12/2026, migration 085)
+- **Tabela** `felicitacao_fim_ano_envios` (RLS só equipe lê; escrita só service role): 1 envio por telefone para sempre (`telefone_chave` UNIQUE, 9º dígito unificado por trigger).
+- **Configuração** `app_settings.felicitacao_fim_ano_2026` (`ligado`, `template`, `data`, `hora_inicio`, `hora_fim`, `por_minuto`, `limite_total`, `exigir_optin`). `ligado = false` é o desligamento rápido.
+- **Funções:** `private.felicitacao_candidatos`, `private.felicitacao_bloqueio`, `public.felicitacao_proximo/confirmar/falhar` (só service role) e `private.recesso_limpar` (desativa `empresa-recesso-fim-de-ano-2026` a partir de 04/01/2027 e remove os próprios agendamentos).
+- **Edge Function** `felicitacao-fim-de-ano` (sem JWT, `x-cron-secret`) + crons `felicitacao-fim-de-ano-2026` (`* 19-20 23 12 *` UTC) e `recesso-fim-de-ano-limpeza` (`10 3 * * *` UTC). Template `felicitacao_fim_de_ano_2026` (MARKETING) na lista oficial.
+- Teste: `supabase/tests/felicitacao_fim_de_ano_e_recesso.sql`. Detalhes em `docs/agente/progresso.md`.

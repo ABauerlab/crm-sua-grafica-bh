@@ -34,6 +34,7 @@ export const TEMPLATES_OFICIAIS = [
   { name: 'pedido_pronto_retirada', language: 'pt_BR', category: 'UTILITY', vars: 2 },
   { name: 'pedido_saiu_entrega', language: 'pt_BR', category: 'UTILITY', vars: 3 },
   { name: 'avaliacao_google_pos_entrega', language: 'pt_BR', category: 'UTILITY', vars: 3 },
+  { name: 'felicitacao_fim_de_ano_2026', language: 'pt_BR', category: 'MARKETING', vars: 1 },
   { name: 'pos_venda_avaliacao', language: 'pt_BR', category: 'MARKETING', vars: 2 },
   { name: 'pos_venda_satisfacao', language: 'pt_BR', category: 'UTILITY', vars: 2 },
   { name: 'recompra_lembrete', language: 'pt_BR', category: 'MARKETING', vars: 2 },
