@@ -25,9 +25,10 @@ export interface SkuProduto {
   variacoes: { produto_slug: string; titulo: string; impressao: string | null; formato: string | null; a_partir_de: number; foto: string | null; ref: string; sku_slug: string }[]
 }
 export interface ProdutoResumo {
-  produto_slug: string; titulo: string; categoria: string; categoria_slug: string; impressao: string | null; formato: string | null
-  foto: string | null; a_partir_de: number; parcela_2x_a_partir_de: number; prazo_dias_uteis: number | null; opcoes: Opcao[]; sku?: string | null
+  produto_slug: string; sku_slug?: string | null; titulo: string; categoria: string; categoria_slug: string; impressao: string | null; formato: string | null
+  foto: string | null; a_partir_de: number; parcela_2x_a_partir_de: number; prazo_dias_uteis: number | null; opcoes: Opcao[]; sku?: string | null; quantidade?: number | null
 }
+export interface CampanhaLoja { ativa: boolean; titulo?: string; ate?: string; dias_restantes?: number; texto?: string }
 export interface Ficha {
   titulo?: string; material?: string | null; material_catalogo?: string | null; gramatura_g?: number | null; codigo_cores?: string | null
   acabamentos_catalogo?: string[] | null; espessura?: string | null; impressao?: string | null; tamanho_final?: string | null
@@ -238,3 +239,21 @@ export function impressaoCurta(i: string | null | undefined): string | null {
 
 /** Texto do card sem espaços duplos nem pontas soltas. */
 export const limparTitulo = (t: string) => t.replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').replace(/^[\s,.-]+|[\s,.-]+$/g, '')
+
+/** Campanha comercial ativa (ex.: arte grátis em dezembro). Sempre vem do banco; fora da vigência retorna ativa: false. */
+export async function campanhaLoja(): Promise<CampanhaLoja> {
+  const r = await rpc<CampanhaLoja>('loja_campanha', {}, 300)
+  return r?.ativa ? r : { ativa: false }
+}
+
+/** Identifica impressão preto e branco (1x0 / 1x1) para não destacá-la como vitrine principal quando há opção colorida. */
+export function ehPretoEBranco(impressao: string | null | undefined): boolean {
+  const t = (impressao ?? '').trim().toLowerCase()
+  return t.startsWith('preto e branco') || /\b1\s*x\s*[01]\b/.test(t)
+}
+
+/** Identifica impressão colorida (4x0 / 4x1 / 4x4) para priorizar nos destaques da loja. */
+export function ehColorido(impressao: string | null | undefined): boolean {
+  const t = (impressao ?? '').trim().toLowerCase()
+  return !ehPretoEBranco(t) && (t.includes('colorido') || /\b4\s*x\s*[014]\b/.test(t))
+}
