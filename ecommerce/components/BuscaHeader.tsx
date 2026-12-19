@@ -13,7 +13,7 @@ export function BuscaHeader({ itens, className = '', placeholder }: { itens: Ite
     <form action="/busca" role="search" className={`relative ${className}`} onFocus={() => setFoco(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFoco(false) }}>
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40" aria-hidden />
       <input name="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} aria-label="Buscar produto" autoComplete="off" enterKeyHint="search"
-        className="h-11 w-full rounded-lg bg-white pl-9 pr-3 text-base text-tinta outline-none ring-amarelo focus:ring-2" />
+        className="h-10 w-full rounded-lg bg-white pl-9 pr-3 text-base text-tinta outline-none ring-amarelo focus:ring-2 md:h-11" />
       {foco && sugestoes.length > 0 && (
         <ul className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-lg bg-white text-tinta shadow-xl" aria-label="Sugestões">
           {sugestoes.map((s) => (

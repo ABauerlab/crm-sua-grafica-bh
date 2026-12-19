@@ -41,7 +41,22 @@ export default function PagamentoCartao({ token, total, email, chavePublica, max
   return (
     <div>
       {desafio && <Desafio3ds url={desafio.url} creq={desafio.creq} onFechar={() => setDesafio(null)} />}
-      {!pronto && <p className="py-6 text-center text-sm text-black/60">Carregando o formulário seguro do cartão...</p>}
+      <p className="mb-3 rounded-lg bg-papel px-3 py-2 text-center text-xs text-black/75">
+        À vista {brl(total)} ou <b>{semJuros}x de {brl(Math.round((total / semJuros) * 100) / 100)} sem juros</b>. De 3x a {maxParcelas}x o Mercado Pago mostra o total com juros antes de pagar.
+      </p>
+      {!pronto && (
+        <div aria-live="polite" className="min-h-[360px] space-y-3 rounded-xl border border-black/10 bg-papel/60 p-4">
+          <div className="h-11 animate-pulse rounded-lg bg-black/10" />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-11 animate-pulse rounded-lg bg-black/10" />
+            <div className="h-11 animate-pulse rounded-lg bg-black/10" />
+          </div>
+          <div className="h-11 animate-pulse rounded-lg bg-black/10" />
+          <div className="h-11 animate-pulse rounded-lg bg-black/10" />
+          <div className="h-12 animate-pulse rounded-lg bg-magenta/20" />
+          <p className="pt-1 text-center text-xs font-semibold text-black/60">Carregando o formulário seguro do cartão...</p>
+        </div>
+      )}
       {/* o Brick refaz o formulário quando o total muda (arte ou item acrescentado) */}
       <Payment
         key={Math.round(total * 100)}

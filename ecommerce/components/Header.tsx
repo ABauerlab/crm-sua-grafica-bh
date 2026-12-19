@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { FileText, Search } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import { IconeWhatsApp } from './IconeWhatsApp'
 import { Logo } from './Logo'
 import { CarrinhoIcone } from './CarrinhoIcone'
@@ -24,7 +24,7 @@ export async function Header() {
           <span className="flex gap-4"><Link href="/blog">Blog</Link><Link href="/ajuda">Dúvidas frequentes</Link><a href={linkWhatsApp(MENSAGENS_WHATSAPP.home)}>Acompanhe seu pedido</a></span>
         </div>
       </div>
-      <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 py-2">
+      <div className="mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-1.5 sm:gap-3 sm:px-4 md:py-2">
         <Link href="/" className="shrink-0" aria-label="Página inicial"><Logo /></Link>
         <BuscaHeader itens={itens} placeholder="O que você quer imprimir hoje?" className="hidden flex-1 md:block" />
         <a href={linkWhatsApp(MENSAGENS_WHATSAPP.home)} target="_blank" rel="noopener" className="ml-auto hidden items-center gap-2 text-xs leading-tight lg:flex">
@@ -32,18 +32,18 @@ export async function Header() {
         </a>
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
           <CarrinhoIcone />
-          <Link href="/ajuda#orcamento" className="inline-flex items-center gap-2 rounded-lg bg-amarelo px-3 py-2.5 text-sm font-bold text-tinta hover:bg-amarelo-escuro md:ml-0 md:px-4">
+          <Link href="/ajuda#orcamento" className="inline-flex items-center gap-1.5 rounded-lg bg-amarelo px-2.5 py-2 text-xs font-bold text-tinta hover:bg-amarelo-escuro sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm">
             <FileText className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">Solicitar orçamento</span><span className="sm:hidden">Orçamento</span>
           </Link>
         </div>
       </div>
-      <div className="px-4 pb-2 md:hidden"><BuscaHeader itens={itens} placeholder="O que você quer imprimir hoje?" /></div>
+      <div className="px-3 pb-1.5 sm:px-4 md:hidden"><BuscaHeader itens={itens} placeholder="O que você quer imprimir hoje?" /></div>
       <nav aria-label="Departamentos" className="border-t border-white/10">
-        <ul className="relative mx-auto flex max-w-[1440px] items-center gap-0.5 overflow-x-auto px-4 text-sm text-white/85 [scrollbar-width:none] lg:overflow-visible">
+        <ul className="relative mx-auto flex max-w-[1440px] items-center gap-0.5 overflow-x-auto px-3 text-xs text-white/85 [scrollbar-width:none] sm:px-4 sm:text-sm lg:overflow-visible">
           <li className="shrink-0 py-0.5"><BotaoDepartamentos verticais={todas} /></li>
           {verticais.map((v) => (
             <li key={v.id} className="group whitespace-nowrap">
-              <Link href={`/categorias?vertical=${v.id}`} className="flex min-h-10 items-center px-2 hover:text-amarelo">{CURTO[v.id] ?? v.nome}</Link>
+              <Link href={`/categorias?vertical=${v.id}`} className="flex min-h-9 items-center px-2 hover:text-amarelo md:min-h-10">{CURTO[v.id] ?? v.nome}</Link>
               <div className="invisible absolute left-4 top-full z-50 w-[min(44rem,90vw)] rounded-b-xl2 bg-white p-4 text-tinta opacity-0 shadow-xl transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 max-lg:hidden">
                 <p className="text-sm font-black">{v.nome}</p><p className="mb-3 text-xs text-black/55">{v.descricao}</p>
                 <ul className="grid grid-cols-2 gap-x-4 gap-y-0.5 whitespace-normal">
@@ -53,8 +53,8 @@ export async function Header() {
               </div>
             </li>
           ))}
-          {mostruario && <li className="whitespace-nowrap"><Link href={`/categoria/${mostruario.slug}`} className="flex min-h-10 items-center rounded px-2 font-semibold text-amarelo">Kit de Mostruário</Link></li>}
-          <li className="whitespace-nowrap"><a href={linkWhatsApp('Olá! Quero um projeto sob medida / atendimento consultivo.')} target="_blank" rel="noopener" className="flex min-h-10 items-center px-2 hover:text-amarelo">Projetos sob medida</a></li>
+          {mostruario && <li className="whitespace-nowrap"><Link href={`/categoria/${mostruario.slug}`} className="flex min-h-9 items-center rounded px-2 font-semibold text-amarelo md:min-h-10">Kit de Mostruário</Link></li>}
+          <li className="whitespace-nowrap"><a href={linkWhatsApp('Olá! Quero um projeto sob medida / atendimento consultivo.')} target="_blank" rel="noopener" className="flex min-h-9 items-center px-2 hover:text-amarelo md:min-h-10">Projetos sob medida</a></li>
         </ul>
       </nav>
     </header>

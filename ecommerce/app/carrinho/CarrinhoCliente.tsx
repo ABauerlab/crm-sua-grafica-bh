@@ -5,7 +5,7 @@ import { Lock, Minus, Plus, Trash2 } from 'lucide-react'
 import { CobrimosBanner } from '@/components/CobrimosBanner'
 import { SelosSeguranca } from '@/components/SelosSeguranca'
 import { brl, carrinho, salvarCarrinhoNoServidor, useCarrinho, type Arte } from '@/lib/carrinho'
-import { fotoUrl } from '@/lib/vitrine'
+import { fotoUrl, type CampanhaLoja } from '@/lib/vitrine'
 
 interface Calculo {
   ok: boolean; subtotal: number; total: number; arte: { tipo: Arte; valor: number; texto: string }
@@ -13,9 +13,13 @@ interface Calculo {
   itens: { ref: string; preco: number; unidades: number }[]
 }
 
-const ARTES: [Arte, string][] = [['pronta', 'Já tenho a arte pronta (grátis)'], ['conferencia', 'Conferência e ajuste técnico (+ R$ 14,90)'], ['criacao', 'Criação completa da arte (+ R$ 39,90)']]
+const ARTES_TITULO: [Arte, string][] = [
+  ['pronta', 'Já tenho a arte pronta'],
+  ['conferencia', 'Conferência e ajuste técnico'],
+  ['criacao', 'Criação completa da arte'],
+]
 
-export function CarrinhoCliente() {
+export function CarrinhoCliente({ campanha }: { campanha?: CampanhaLoja }) {
   const { itens } = useCarrinho()
   const [arte, setArte] = useState<Arte>('pronta')
   const [calc, setCalc] = useState<Calculo | null>(null)
@@ -42,6 +46,18 @@ export function CarrinhoCliente() {
         <Link href="/categorias" className="mt-6 inline-block rounded-lg bg-amarelo px-5 py-3 font-bold">Ver produtos</Link>
       </div>
     )
+  }
+
+  function sufixoArte(id: Arte): { texto: string; gratis?: boolean } {
+    if (id === 'pronta') return { texto: 'grátis' }
+    if (calc?.arte.tipo === id) {
+      const v = Number(calc.arte.valor)
+      if (v <= 0) return { texto: id === 'criacao' && campanha?.ativa ? 'grátis na campanha' : 'grátis', gratis: true }
+      return { texto: `+ ${brl(v)}` }
+    }
+    if (id === 'conferencia') return { texto: '+ R$ 14,90' }
+    if (campanha?.ativa) return { texto: 'grátis na campanha', gratis: true }
+    return { texto: '+ R$ 39,90' }
   }
 
   const precoDe = (ref: string, padrao: number) => calc?.itens.find((x) => x.ref === ref)?.preco ?? padrao
@@ -76,10 +92,28 @@ export function CarrinhoCliente() {
         </ul>
 
         <div role="group" className="space-y-2 rounded-xl2 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-black uppercase tracking-wide">Arte do pedido</h2>
-          {ARTES.map(([id, t]) => (
-            <label key={id} className="flex items-center gap-2 text-sm"><input type="radio" name="arte" checked={arte === id} onChange={() => { setArte(id); carrinho.salvarArte(id) }} className="accent-magenta" />{t}</label>
-          ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-black uppercase tracking-wide">Arte do pedido</h2>
+            {campanha?.ativa && (
+              <span className="rounded-full bg-[#0E8A3E]/10 px-2.5 py-0.5 text-[11px] font-black text-[#0E8A3E]">
+                Criação de arte grátis na campanha
+              </span>
+            )}
+          </div>
+          {ARTES_TITULO.map(([id, t]) => {
+            const s = sufixoArte(id)
+            return (
+              <label key={id} className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-black/5 px-3 py-2 text-sm hover:bg-papel">
+                <span className="flex items-center gap-2">
+                  <input type="radio" name="arte" checked={arte === id} onChange={() => { setArte(id); carrinho.salvarArte(id) }} className="accent-magenta" />
+                  <span>{t}</span>
+                </span>
+                <span className={`whitespace-nowrap text-xs font-bold ${s.gratis ? 'rounded-full bg-[#0E8A3E]/10 px-2 py-0.5 text-[#0E8A3E]' : 'text-black/65'}`}>
+                  {s.texto}
+                </span>
+              </label>
+            )
+          })}
         </div>
 
         <CobrimosBanner />
