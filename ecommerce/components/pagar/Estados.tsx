@@ -16,7 +16,7 @@ export function Estado({ tipo, onTentar }: { tipo: Tipo; onTentar?: () => void }
   const Icone = tipo === 'expirado' ? Clock : tipo === 'erro' ? WifiOff : SearchX
   return (
     <div className="entra mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-6 text-center">
-      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-amarelo/30"><Icone className="h-10 w-10 text-tinta" aria-hidden /></span>
+      <span className="flex h-14 w-14 items-center justify-center rounded-lg border border-black/10 bg-white"><Icone className="h-7 w-7 text-tinta/70" aria-hidden /></span>
       <h1 className="mt-5 text-2xl font-black">{t.titulo}</h1>
       <p className="mt-2 text-black/70">{t.texto}</p>
       {tipo === 'erro' && onTentar && <button type="button" onClick={onTentar} className="mt-5 h-12 rounded-lg bg-tinta px-6 font-bold text-white hover:bg-magenta">Tentar de novo</button>}

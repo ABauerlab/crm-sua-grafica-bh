@@ -18,7 +18,7 @@ export function HeroSlider({ slides, compacto = false }: { slides: Slide[]; comp
   }, [pausa, slides.length])
   const ir = (n: number) => setI((n + slides.length) % slides.length)
   return (
-    <section aria-roledescription="carrossel" aria-label="Destaques" className={`relative overflow-hidden bg-tinta ${compacto ? 'rounded-xl2' : ''}`} onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)} onFocus={() => setPausa(true)} onBlur={() => setPausa(false)}>
+    <section aria-roledescription="carrossel" aria-label="Destaques" className={`relative overflow-hidden bg-tinta ${compacto ? 'rounded-lg' : ''}`} onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)} onFocus={() => setPausa(true)} onBlur={() => setPausa(false)}>
       {slides.map((s, n) => (
         <Link
           key={s.href + n}

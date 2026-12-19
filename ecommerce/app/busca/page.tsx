@@ -28,7 +28,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<Pa
         <p className="mt-1 text-sm text-black/60">{r.total.toLocaleString('pt-BR')} {r.total === 1 ? 'produto' : 'produtos'}{ajustes ? '. Entendemos o que você quis dizer e já aplicamos os filtros abaixo.' : ''}</p>
         {bruto && <FiltrosBarra base="/busca" facetas={f.facetas} filtros={filtros} q={bruto} ordem={ordem} total={r.total} />}
         {r.total === 0 && bruto && (
-          <p className="mt-6 rounded-xl2 bg-white p-6 text-sm">Não achamos esse item no site, mas fazemos sob medida.{' '}
+          <p className="mt-6 rounded-lg border border-black/10 bg-white p-6 text-sm">Não achamos esse item no site, mas fazemos sob medida.{' '}
             <a className="font-semibold text-magenta underline" href={linkWhatsApp(`Olá! Procurei "${bruto}" no site e não achei. Vocês fazem?`)} target="_blank" rel="noopener">Pergunte no WhatsApp</a>.</p>
         )}
         <ListaModelos modelos={r.modelos} />

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CalendarCheck, Check, Loader2, MapPin, ShoppingCart, Rocket, Store, Truck } from 'lucide-react'
+import { Check, Loader2, ShoppingCart } from 'lucide-react'
 import { brl, carrinho, type Arte } from '@/lib/carrinho'
 import { rastrear } from '@/lib/meta'
 import { linkWhatsApp } from '@/lib/site'
@@ -136,7 +136,7 @@ export function Configurador({
           <div className="flex flex-wrap gap-2">
             {mesmoTamanho.map((i) => (
               <Link key={i.produto_slug} href={`/produto/${i.sku_slug ?? i.produto_slug}`} scroll={false} aria-current={i.produto_slug === slug ? 'page' : undefined}
-                className={`rounded-lg border-2 px-3 py-2 text-sm ${i.produto_slug === slug ? 'border-magenta bg-magenta/5 font-bold' : 'border-black/10 hover:border-black/30'}`}>
+                className={`rounded-lg border-2 px-3 py-2 text-sm ${i.produto_slug === slug ? 'border-magenta bg-white font-bold' : 'border-black/10 bg-white hover:border-black/30'}`}>
                 {i.impressao}<span className="block text-xs font-normal text-black/55">a partir de {brl(Number(i.a_partir_de))}</span>
               </Link>
             ))}
@@ -146,19 +146,19 @@ export function Configurador({
 
       <section>
         <h2 className="mb-2 text-sm font-black uppercase tracking-wide">1. Escolha a quantidade</h2>
-        <nav aria-label="Quantidades deste produto" className="overflow-hidden rounded-lg border border-black/10 bg-white">
+        <nav aria-label="Quantidades deste produto" className="overflow-hidden rounded-lg border border-black/15 bg-white">
           {opcoes.map((o) => {
             const un = o.quantidade ?? 1
             const atual = o.ref === ref
             const ehMelhor = melhor?.ref === o.ref
             return (
               <Link key={o.ref} href={`/produto/${o.sku_slug ?? ''}`} scroll={false} aria-current={atual ? 'page' : undefined}
-                className={`flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-black/5 px-3 py-2 text-left text-sm last:border-b-0 ${atual ? 'bg-magenta/5 font-bold ring-2 ring-inset ring-magenta' : 'hover:bg-papel'}`}>
+                className={`flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-black/10 px-3 py-2.5 text-left text-sm last:border-b-0 ${atual ? 'bg-papel font-bold ring-2 ring-inset ring-magenta' : 'hover:bg-papel/60'}`}>
                 <span className="flex flex-wrap items-center gap-1.5">
                   <span>{o.quantidade ? `${o.quantidade.toLocaleString('pt-BR')} un.` : '1 un.'}</span>
-                  {o.variante ? <em className="rounded bg-amarelo/60 px-1.5 py-0.5 text-[10px] font-semibold not-italic">{o.variante}</em> : null}
+                  {o.variante ? <em className="rounded border border-black/10 bg-papel px-1.5 py-0.5 text-[10px] font-semibold not-italic text-black/75">{o.variante}</em> : null}
                   {ehMelhor ? (
-                    <span className="rounded-full bg-amarelo px-2 py-0.5 text-[10px] font-black text-tinta">
+                    <span className="rounded bg-tinta px-1.5 py-0.5 text-[10px] font-bold text-white">
                       Melhor custo-benefício (-{melhor.economiaPct}%/un.)
                     </span>
                   ) : null}
@@ -176,10 +176,10 @@ export function Configurador({
       </section>
 
       <section>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-black uppercase tracking-wide">2. Sua arte</h2>
           {campanha?.ativa && (
-            <span className="rounded-full bg-[#0E8A3E]/10 px-2.5 py-0.5 text-[11px] font-black text-[#0E8A3E]">
+            <span className="text-xs font-bold text-[#0E8A3E]">
               Campanha ativa: criação de arte grátis
             </span>
           )}
@@ -188,12 +188,12 @@ export function Configurador({
           {ARTES_BASE.map((a) => {
             const precoArte = valorArteLabel(a.id)
             return (
-              <label key={a.id} className={`flex cursor-pointer gap-3 rounded-lg border-2 bg-white p-3 text-sm transition ${arte === a.id ? 'border-magenta bg-magenta/5' : 'border-black/10 hover:border-black/30'}`}>
+              <label key={a.id} className={`flex cursor-pointer gap-3 rounded-lg border-2 bg-white p-3 text-sm transition ${arte === a.id ? 'border-magenta' : 'border-black/10 hover:border-black/30'}`}>
                 <input type="radio" name="arte" value={a.id} checked={arte === a.id} onChange={() => setArte(a.id)} className="mt-1 accent-magenta" />
                 <span className="flex-1">
                   <b className="flex flex-wrap items-center justify-between gap-2">
                     <span>{a.titulo}</span>
-                    <span className={`whitespace-nowrap ${precoArte.destaque ? 'rounded-full bg-[#0E8A3E]/10 px-2 py-0.5 text-xs font-black text-[#0E8A3E]' : ''}`}>
+                    <span className={`whitespace-nowrap text-xs font-bold ${precoArte.destaque ? 'text-[#0E8A3E]' : 'text-tinta'}`}>
                       {precoArte.texto}
                     </span>
                   </b>
@@ -207,21 +207,24 @@ export function Configurador({
 
       <section>
         <h2 className="mb-2 text-sm font-black uppercase tracking-wide">3. Entrega e retirada</h2>
-        <div className="mb-2.5 grid gap-2 sm:grid-cols-2">
-          <p className="flex items-start gap-2 rounded-lg border border-[#0E8A3E]/25 bg-[#0E8A3E]/5 px-3 py-2 text-xs text-tinta">
-            <Store className="mt-0.5 h-4 w-4 shrink-0 text-[#0E8A3E]" aria-hidden />
-            <span><b>Retirada grátis na Praça Sete</b> (Centro de BH, agendada quando ficar pronto).</span>
+        <div className="mb-2.5 grid gap-px overflow-hidden rounded-lg border border-black/10 bg-black/10 sm:grid-cols-2">
+          <p className="bg-white px-3.5 py-2.5 text-xs leading-snug text-black/65">
+            <b className="block text-tinta">Retirada grátis na Praça Sete</b>
+            Centro de BH, agendada quando ficar pronto.
           </p>
-          <p className="flex items-start gap-2 rounded-lg border border-black/10 bg-white px-3 py-2 text-xs text-tinta">
-            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-magenta" aria-hidden />
-            <span><b>Frete grátis nos 7 bairros centrais de BH</b> e envio para todo o Brasil.</span>
+          <p className="bg-white px-3.5 py-2.5 text-xs leading-snug text-black/65">
+            <b className="block text-tinta">Frete grátis nos 7 bairros centrais de BH</b>
+            E envio para todo o Brasil pelos Correios.
           </p>
         </div>
-        <label className="flex items-center gap-2 rounded-lg border border-black/15 bg-white px-3">
-          <MapPin className="h-4 w-4 text-black/40" aria-hidden />
-          <input inputMode="numeric" value={cep} onChange={(e) => setCep(e.target.value.replace(/\D/g, '').slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2'))}
-            placeholder="Simular frete pelo CEP (opcional)" aria-label="CEP" className="h-11 flex-1 bg-transparent outline-none" />
-        </label>
+        <input
+          inputMode="numeric"
+          value={cep}
+          onChange={(e) => setCep(e.target.value.replace(/\D/g, '').slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2'))}
+          placeholder="Simular frete pelo CEP (opcional)"
+          aria-label="CEP"
+          className="h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-base outline-none focus:border-magenta"
+        />
         {cot?.frete?.opcoes && (
           <ul className="mt-2 space-y-1 text-sm">
             {cot.frete.opcoes.map((o) => (
@@ -234,7 +237,7 @@ export function Configurador({
         )}
       </section>
 
-      <div ref={ctaRef} className="rounded-xl2 bg-tinta p-5 text-white">
+      <div ref={ctaRef} className="rounded-lg bg-tinta p-5 text-white">
         <div className="flex items-end justify-between gap-3">
           <div>
             <span className="text-xs text-white/65">Total no Pix</span>
@@ -244,14 +247,15 @@ export function Configurador({
           {carregando && <Loader2 className="h-5 w-5 animate-spin text-white/60" aria-label="Calculando" />}
         </div>
         {cot?.prazo?.ok && (
-          <p className="mt-3 flex items-start gap-2 text-sm text-white/85"><CalendarCheck className="mt-0.5 h-4 w-4 shrink-0 text-amarelo" aria-hidden />
-            <span>Fica pronto <b>{cot.prazo.data_pronto_texto}</b> se o pagamento for confirmado até 10h30 de hoje (dia útil).</span></p>
+          <p className="mt-3 border-t border-white/15 pt-3 text-sm text-white/85">
+            Fica pronto <b className="text-white">{cot.prazo.data_pronto_texto}</b> se o pagamento for confirmado até 10h30 de hoje (dia útil).
+          </p>
         )}
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <button type="button" onClick={() => concluir('comprar')} className="flex h-12 items-center justify-center gap-2 rounded-lg bg-amarelo font-black text-tinta hover:bg-amarelo-escuro">
-            <Rocket className="h-4 w-4" aria-hidden />Comprar agora
+          <button type="button" onClick={() => concluir('comprar')} className="flex h-12 items-center justify-center rounded-lg bg-magenta font-black text-white transition hover:bg-magenta-escuro">
+            Comprar agora
           </button>
-          <button type="button" onClick={() => concluir('carrinho')} data-evento="AddToCart" className="flex h-12 items-center justify-center gap-2 rounded-lg border border-white/30 font-semibold hover:border-white">
+          <button type="button" onClick={() => concluir('carrinho')} data-evento="AddToCart" className="flex h-12 items-center justify-center gap-2 rounded-lg border border-white/30 font-semibold transition hover:border-white">
             <ShoppingCart className="h-4 w-4" aria-hidden />{adicionado ? 'Adicionado ao carrinho!' : 'Adicionar ao carrinho'}
           </button>
         </div>
@@ -260,7 +264,7 @@ export function Configurador({
           target="_blank"
           rel="noopener"
           data-evento="Lead"
-          className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#25d366]/15 px-4 py-2 text-sm font-bold text-[#7ef2a9] ring-1 ring-[#25d366]/40 transition hover:bg-[#25d366] hover:text-white"
+          className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/25 px-4 py-2 text-sm font-bold text-white transition hover:border-[#25d366] hover:bg-[#25d366]"
         >
           <IconeWhatsApp className="h-4 w-4 shrink-0" />Orçar este item no WhatsApp
         </a>
@@ -278,9 +282,9 @@ export function Configurador({
             <button
               type="button"
               onClick={() => concluir('comprar')}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amarelo px-4 text-sm font-black text-tinta shadow-sm hover:bg-amarelo-escuro"
+              className="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-magenta px-5 text-sm font-black text-white transition hover:bg-magenta-escuro"
             >
-              <Rocket className="h-4 w-4" aria-hidden />Comprar agora
+              Comprar agora
             </button>
           </div>
         </div>

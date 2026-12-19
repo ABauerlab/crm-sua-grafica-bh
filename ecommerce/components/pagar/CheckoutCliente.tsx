@@ -1,7 +1,7 @@
 'use client'
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Calendar, Check, ChevronDown, CreditCard, Lock, MessageCircle, QrCode, Truck } from 'lucide-react'
+import { Check, ChevronDown, CreditCard, Lock, MessageCircle, QrCode } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { brl, linkWhatsApp, MENSAGENS_WHATSAPP } from '@/lib/site'
 import { artesDoPedido, carregarSeguranca, chamar, dataCurta, unidadesDoItem, type Checkout, type OpcaoArte } from '@/lib/pagar'
@@ -111,11 +111,11 @@ export function CheckoutCliente({ token }: { token: string }) {
             target="_blank"
             rel="noopener"
             aria-label="Ajuda pelo WhatsApp"
-            className="inline-flex items-center gap-1 rounded-full bg-[#25d366]/20 px-2.5 py-1.5 text-xs font-bold text-[#7ef2a9] lg:hidden"
+            className="inline-flex items-center gap-1 rounded-md border border-white/25 px-2.5 py-1.5 text-xs font-bold text-white hover:border-[#25d366] lg:hidden"
           >
-            <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />Ajuda
+            <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[#25d366]" aria-hidden />Ajuda
           </a>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold sm:text-sm"><Lock className="h-4 w-4 text-amarelo" aria-hidden />Pagamento seguro</span>
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold sm:text-sm"><Lock className="h-4 w-4 text-amarelo" aria-hidden />Pagamento seguro</span>
         </div>
       </div>
     </header>
@@ -138,7 +138,7 @@ export function CheckoutCliente({ token }: { token: string }) {
       : `${c.entrega.texto} · Grátis`
   const mostrarStickyMobile = !pagVisivel && !pixGerado && !emAnalise
 
-  const opcao = (ativa: boolean) => `flex min-h-16 w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors ${ativa ? 'border-magenta bg-magenta/5' : 'border-black/10 bg-white hover:border-magenta/40'}`
+  const opcao = (ativa: boolean) => `flex min-h-16 w-full items-center gap-3 rounded-lg border-2 px-4 py-3 text-left transition-colors ${ativa ? 'border-magenta bg-white' : 'border-black/15 bg-white hover:border-black/35'}`
   const radio = (ativa: boolean) => <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${ativa ? 'border-magenta bg-magenta text-white' : 'border-black/30'}`}>{ativa && <Check className="h-3 w-3" />}</span>
 
   return (
@@ -151,10 +151,10 @@ export function CheckoutCliente({ token }: { token: string }) {
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
           <div className="min-w-0 space-y-4">
             {/* 1. Resumo objetivo (celular): produto, quantidade, data prevista, entrega, parcelamento e total */}
-            <section aria-labelledby="resumo-curto" className="rounded-xl2 bg-white p-4 shadow-sm lg:hidden">
+            <section aria-labelledby="resumo-curto" className="rounded-lg border border-black/10 bg-white p-4 lg:hidden">
               <div className="flex items-baseline justify-between gap-2">
                 <h1 id="resumo-curto" className="text-lg font-black leading-tight">Seu pedido</h1>
-                <span className="rounded-full bg-tinta px-2.5 py-0.5 text-xs font-bold text-white">{c.pedido.numero}</span>
+                <span className="rounded bg-tinta px-2 py-0.5 text-xs font-bold text-white">{c.pedido.numero}</span>
               </div>
               <ul className="mt-2 space-y-1 text-sm">
                 {produtos.slice(0, 3).map((i, k) => (
@@ -163,8 +163,8 @@ export function CheckoutCliente({ token }: { token: string }) {
                 {produtos.length > 3 && <li className="text-black/60">+ {produtos.length - 3} {produtos.length - 3 === 1 ? 'item' : 'itens'}</li>}
               </ul>
               <div className="mt-2.5 space-y-1 text-sm text-black/75">
-                {data && <p className="flex items-start gap-1.5"><Calendar className="mt-0.5 h-4 w-4 shrink-0 text-magenta" aria-hidden /><span>Previsão: <b className="text-tinta">{data}</b></span></p>}
-                <p className="flex items-start gap-1.5"><Truck className="mt-0.5 h-4 w-4 shrink-0 text-magenta" aria-hidden /><span className="min-w-0 break-words">{entregaResumo}</span></p>
+                {data && <p>Previsão: <b className="text-tinta">{data}</b></p>}
+                <p className="break-words">Entrega: <span className="font-medium text-tinta">{entregaResumo}</span></p>
               </div>
               {c.desconto_valor > 0 && (
                 <div className="mt-3 space-y-1 border-t border-black/10 pt-3 text-sm" data-testid="resumo-desconto">
@@ -183,7 +183,7 @@ export function CheckoutCliente({ token }: { token: string }) {
               </div>
               <details className="group mt-2">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-bold text-magenta">Ver detalhes do pedido<ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden /></summary>
-                <div className="-mx-4 -mb-4 [&>section]:shadow-none"><Resumo c={c} onRemover={(id) => acao({ acao: 'remover', item: id })} ocupado={ocupado} /></div>
+                <div className="-mx-4 -mb-4 [&>section]:border-0 [&>section]:shadow-none"><Resumo c={c} onRemover={(id) => acao({ acao: 'remover', item: id })} ocupado={ocupado} /></div>
               </details>
             </section>
             <h1 className="hidden text-2xl font-black lg:block">Finalize o seu pedido</h1>
@@ -193,11 +193,11 @@ export function CheckoutCliente({ token }: { token: string }) {
             {/* 2. Prévia da arte (quando houver) com indicador sutil Passo 1 de 2 e aviso único de marca d'água em múltiplas artes */}
             {artes.length > 0 && (
               <div className="space-y-3">
-                <p className="inline-flex items-center gap-2 rounded-full bg-magenta/10 px-3 py-1 text-xs font-black text-magenta">
+                <p className="text-xs font-black uppercase tracking-wider text-magenta">
                   Passo 1 de 2 · {pendentes > 0 ? 'Confira e aprove sua arte' : 'Arte aprovada'}
                 </p>
                 {artes.length > 1 && (
-                  <p className="rounded-xl border border-amarelo/60 bg-amarelo/30 px-3.5 py-2.5 text-sm font-semibold text-tinta">
+                  <p className="rounded-lg border border-amarelo/60 bg-amarelo/30 px-3.5 py-2.5 text-sm font-semibold text-tinta">
                     A marca d&apos;água nas prévias abaixo é só uma proteção e <strong>não será impressa</strong>. Suas artes saem limpas, sem nenhuma marca.
                   </p>
                 )}
@@ -218,9 +218,9 @@ export function CheckoutCliente({ token }: { token: string }) {
             )}
 
             {/* 3. Pagamento: Pix pré-selecionado e liberado sem e-mail/CPF; cartão logo abaixo. Confiança antes e depois do botão. */}
-            <section id="pagamento" ref={pagRef} aria-labelledby="pag-t" className="scroll-mt-4 rounded-xl2 bg-white p-4 shadow-sm sm:p-5">
+            <section id="pagamento" ref={pagRef} aria-labelledby="pag-t" className="scroll-mt-4 rounded-lg border border-black/10 bg-white p-4 sm:p-5">
               {artes.length > 0 && (
-                <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-papel px-2.5 py-0.5 text-[11px] font-black text-black/65">
+                <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-black/55">
                   Passo 2 de 2 · Pagamento
                 </p>
               )}
@@ -235,7 +235,7 @@ export function CheckoutCliente({ token }: { token: string }) {
                       {radio(aba === 'pix')}
                       <QrCode className="h-6 w-6 shrink-0 text-[#0E8A3E]" aria-hidden />
                       <span className="min-w-0 flex-1"><b className="block">Pix</b><span className="block text-xs text-black/60">Aprovação na hora</span></span>
-                      <span className="shrink-0 text-right"><b className="block">{brl(c.pagamento.pix)}</b><span className="inline-block rounded-full bg-[#0E8A3E] px-2 py-0.5 text-[10px] font-black text-white">RECOMENDADO</span></span>
+                      <span className="shrink-0 text-right"><b className="block">{brl(c.pagamento.pix)}</b><span className="inline-block rounded bg-[#0E8A3E] px-1.5 py-0.5 text-[10px] font-bold text-white">RECOMENDADO</span></span>
                     </button>
                     <button role="radio" aria-checked={aba === 'cartao'} type="button" onClick={() => setAba('cartao')} className={opcao(aba === 'cartao')}>
                       {radio(aba === 'cartao')}
@@ -296,7 +296,7 @@ export function CheckoutCliente({ token }: { token: string }) {
               )}
             </div>
 
-            <a href={ajuda} target="_blank" rel="noopener" className="flex items-center justify-center gap-2 rounded-xl2 bg-white p-4 text-sm font-bold shadow-sm hover:text-magenta lg:hidden">
+            <a href={ajuda} target="_blank" rel="noopener" className="flex items-center justify-center gap-2 rounded-lg border border-black/10 bg-white p-4 text-sm font-bold hover:border-black/30 hover:text-magenta lg:hidden">
               <MessageCircle className="h-5 w-5 shrink-0 text-[#25d366]" aria-hidden />Precisa de ajuda? Fale com a gente no WhatsApp
             </a>
           </div>
@@ -304,7 +304,7 @@ export function CheckoutCliente({ token }: { token: string }) {
           <aside className="hidden lg:block">
             <div className="sticky top-4 space-y-4">
               <Resumo c={c} onRemover={(id) => acao({ acao: 'remover', item: id })} ocupado={ocupado} />
-              <a href={ajuda} target="_blank" rel="noopener" className="flex items-center justify-center gap-2 rounded-xl2 bg-white p-4 text-sm font-bold shadow-sm hover:text-magenta"><MessageCircle className="h-5 w-5 text-[#25d366]" aria-hidden />Precisa de ajuda? Fale com a gente</a>
+              <a href={ajuda} target="_blank" rel="noopener" className="flex items-center justify-center gap-2 rounded-lg border border-black/10 bg-white p-4 text-sm font-bold hover:border-black/30 hover:text-magenta"><MessageCircle className="h-5 w-5 text-[#25d366]" aria-hidden />Precisa de ajuda? Fale com a gente</a>
             </div>
           </aside>
         </div>

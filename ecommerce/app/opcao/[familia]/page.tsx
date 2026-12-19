@@ -31,19 +31,19 @@ export default async function PaginaOpcao({ params }: { params: Promise<{ famili
         <span className="text-tinta">{limparTitulo(f.titulo)}</span>
       </nav>
       <div className="grid gap-6 md:grid-cols-[16rem_1fr]">
-        <div className="aspect-square overflow-hidden rounded-xl2 bg-papel">
+        <div className="aspect-square overflow-hidden rounded-lg border border-black/10 bg-papel">
           {foto
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={foto} alt={limparTitulo(f.titulo)} width={512} height={512} className="h-full w-full object-cover" />
             : <div className="flex h-full items-center justify-center text-black/25"><ImageOff className="h-10 w-10" aria-hidden /></div>}
         </div>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-magenta">{f.categoria}{f.subcategoria ? ` · ${f.subcategoria}` : ''}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-black/55">{f.categoria}{f.subcategoria ? ` · ${f.subcategoria}` : ''}</p>
           <h1 className="mt-1 text-3xl font-black leading-tight">{limparTitulo(f.titulo)}</h1>
-          {f.tags && f.tags.length > 0 && <ul className="mt-3 flex flex-wrap gap-1.5">{f.tags.map((t) => <li key={t} className="rounded-full bg-papel px-2.5 py-1 text-xs font-medium">{t}</li>)}</ul>}
+          {f.tags && f.tags.length > 0 && <ul className="mt-3 flex flex-wrap gap-1.5">{f.tags.map((t) => <li key={t} className="rounded border border-black/10 bg-white px-2.5 py-1 text-xs font-medium text-black/75">{t}</li>)}</ul>}
           <h2 className="mt-6 text-lg font-black">Escolha o tamanho</h2>
           <p className="text-sm text-black/60">{f.tamanhos.length} {f.tamanhos.length === 1 ? 'tamanho disponível' : 'tamanhos disponíveis'}. Na próxima tela você escolhe a quantidade e anexa o PDF.</p>
-          <ul className="mt-3 divide-y divide-black/5 overflow-hidden rounded-xl2 bg-white shadow-sm">
+          <ul className="mt-3 divide-y divide-black/10 overflow-hidden rounded-lg border border-black/10 bg-white">
             {f.tamanhos.map((t) => (
               <li key={t.produto_slug}>
                 <Link href={`/produto/${t.produto_slug}`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-papel focus-visible:outline focus-visible:outline-2 focus-visible:outline-magenta">

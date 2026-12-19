@@ -23,10 +23,10 @@ export default function Ajuda() {
       <h1 className="text-3xl font-black">Central de ajuda</h1>
       <p className="mt-2 text-black/65">Tudo sobre arquivos, prazos, entrega, pagamento e garantia. Não achou? Fala com a gente no WhatsApp.</p>
       <div className="mt-6"><AjudaCentral /></div>
-      <section id="orcamento" className="mt-12 scroll-mt-40 rounded-xl2 bg-tinta p-6 text-white">
+      <section id="orcamento" className="mt-12 scroll-mt-40 rounded-lg bg-tinta p-6 text-white">
         <h2 className="text-xl font-black">Orçamento personalizado</h2>
         <p className="mt-2 text-white/80">Precisa de algo fora do catálogo, uma quantidade diferente ou tem um orçamento menor de outra gráfica? Manda pra gente que respondemos rapidinho.</p>
-        <a href={linkWhatsApp(MENSAGENS_WHATSAPP.home)} target="_blank" rel="noopener" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-amarelo px-4 py-2.5 text-sm font-bold text-tinta"><MessageCircle className="h-4 w-4" aria-hidden />WhatsApp {SITE.telefone}</a>
+        <a href={linkWhatsApp(MENSAGENS_WHATSAPP.home)} target="_blank" rel="noopener" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#25d366] px-4 py-2.5 text-sm font-bold text-white"><MessageCircle className="h-4 w-4" aria-hidden />WhatsApp {SITE.telefone}</a>
       </section>
       <section className="mt-12 grid gap-6 md:grid-cols-2">
         <div>
@@ -35,7 +35,7 @@ export default function Ajuda() {
           <p className="mt-2 text-xs text-black/60">{e.aviso}</p>
           <ul className="mt-3 text-sm">{SITE.horarios.map((h) => <li key={h.dias}>{h.dias}: {h.horas}</li>)}</ul>
         </div>
-        <iframe title="Mapa da Sua Gráfica BH" src={SITE.mapaEmbed} className="h-56 w-full rounded-xl2 border-0" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+        <iframe title="Mapa da Sua Gráfica BH" src={SITE.mapaEmbed} className="h-56 w-full rounded-lg border border-black/10" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
       </section>
     </div>
   )

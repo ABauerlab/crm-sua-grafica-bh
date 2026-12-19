@@ -35,13 +35,13 @@ function Fila({ it, ocupado, onTrocar }: { it: Quantidade; ocupado: boolean; onT
           const economia = atual && o.quantidade > atual.quantidade && o.unitario < atual.unitario ? Math.round((1 - o.unitario / atual.unitario) * 100) : 0
           return (
             <button key={o.ref} type="button" role="radio" aria-checked={o.atual} disabled={ocupado} onClick={() => !o.atual && onTrocar(it.item_id, o.ref)}
-              className={`relative flex min-h-[8.5rem] w-[8.25rem] shrink-0 snap-center flex-col items-start rounded-xl border-2 p-3 text-left transition-colors disabled:opacity-60 sm:w-40 ${o.atual ? 'border-magenta bg-magenta/5' : 'border-black/10 hover:border-magenta/50'}`}>
+              className={`relative flex min-h-[8.5rem] w-[8.25rem] shrink-0 snap-center flex-col items-start rounded-lg border-2 p-3 text-left transition-colors disabled:opacity-60 sm:w-40 ${o.atual ? 'border-magenta bg-white' : 'border-black/15 hover:border-black/40'}`}>
               {o.atual && <Check className="absolute right-2 top-2 h-4 w-4 text-magenta" aria-hidden />}
               <span className="text-lg font-black leading-none">{o.quantidade.toLocaleString('pt-BR')} un.</span>
               <span className="mt-1 text-sm font-semibold">{brl(o.preco)}</span>
               <span className="text-xs text-black/55">{brl(o.unitario)} cada</span>
               <span className="mt-auto flex w-full flex-col gap-1 pt-1.5">
-                {economia > 0 && <span className="w-fit rounded-full bg-amarelo px-2 py-0.5 text-[10px] font-black leading-tight text-tinta">{economia}% mais barato por un.</span>}
+                {economia > 0 && <span className="w-fit rounded bg-tinta px-1.5 py-0.5 text-[10px] font-bold leading-tight text-white">-{economia}% por un.</span>}
                 {!o.atual && <span className={`text-xs font-bold ${diff < 0 ? 'text-black/60' : 'text-magenta'}`}>{diff >= 0 ? '+' : '-'} {brl(Math.abs(diff))}</span>}
                 {o.atual && <span className="text-xs font-bold text-magenta">No seu pedido</span>}
               </span>
@@ -56,7 +56,7 @@ function Fila({ it, ocupado, onTrocar }: { it: Quantidade; ocupado: boolean; onT
 export function Quantidades({ itens, ocupado, onTrocar }: { itens: Quantidade[]; ocupado: boolean; onTrocar: (item: string, ref: string) => void }) {
   if (!itens.length) return null
   return (
-    <section aria-labelledby="qtd-t" className="overflow-hidden rounded-xl2 bg-white p-5 shadow-sm">
+    <section aria-labelledby="qtd-t" className="overflow-hidden rounded-lg border border-black/10 bg-white p-5">
       <h2 id="qtd-t" className="text-lg font-black">Leve mais e pague menos por unidade</h2>
       <p className="mb-3 text-sm text-black/65">Deslize para ver todas as quantidades. O seu pedido se atualiza na hora.</p>
       <div className="space-y-5">

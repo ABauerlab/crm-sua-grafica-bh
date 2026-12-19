@@ -1,21 +1,5 @@
 import Link from 'next/link'
-import {
-  ArrowRight,
-  BadgeCheck,
-  BadgePercent,
-  Clock,
-  CreditCard,
-  FileSpreadsheet,
-  FolderOpen,
-  IdCard,
-  Layers,
-  MapPin,
-  Megaphone,
-  ShoppingBag,
-  Star,
-  Sticker,
-  Truck,
-} from 'lucide-react'
+import { ArrowRight, ImageOff } from 'lucide-react'
 import { HeroSlider, type Slide } from '@/components/HeroSlider'
 import { BarraLateral } from '@/components/BarraLateral'
 import { ModeloCard } from '@/components/ModeloCard'
@@ -24,52 +8,28 @@ import { ProdutoCard } from '@/components/ProdutoCard'
 import { SelosSeguranca } from '@/components/SelosSeguranca'
 import { IconeWhatsApp } from '@/components/IconeWhatsApp'
 import { SITE, linkWhatsApp, MENSAGENS_WHATSAPP } from '@/lib/site'
-import { arvore, ehColorido, ehPretoEBranco, modelosFiltrados, type Modelo } from '@/lib/vitrine'
+import { arvore, ehColorido, ehPretoEBranco, fotoUrl, modelosFiltrados, type Modelo } from '@/lib/vitrine'
 
 export const revalidate = 3600
 
 const VANTAGENS = [
-  { icone: Clock, titulo: 'Produção no mesmo dia', texto: 'Pagou até 10h30 (dia útil), entra na produção hoje.' },
-  { icone: CreditCard, titulo: 'Pix ou 2x sem juros', texto: 'Pix com aprovação na hora ou cartão pelo Mercado Pago.' },
-  { icone: Truck, titulo: 'Frete grátis em BH', texto: 'Grátis nos 7 bairros centrais e envio para todo o Brasil.' },
-  { icone: MapPin, titulo: 'Retirada na Praça Sete', texto: 'Retire sem custo no Centro de BH, com hora marcada.' },
-]
-
-/** Atalhos visuais dos 8 produtos campeões da gráfica (sem filtro técnico na Home). */
-const ATALHOS_CAMPEOES = [
-  { slug: 'cartoes-de-visita', nome: 'Cartões de Visita', detalhe: 'Couchê 300g, fosco e verniz', icone: CreditCard },
-  { slug: 'panfletos-flyers-e-folhetos', nome: 'Panfletos e Flyers', detalhe: 'Divulgação rápida e acessível', icone: Megaphone },
-  { slug: 'adesivos', nome: 'Adesivos e Rótulos', detalhe: 'Vinil, papel e corte especial', icone: Sticker },
-  { slug: 'banners-faixas-lonas-e-tecidos', nome: 'Banners e Faixas', detalhe: 'Lona 440g com acabamento', icone: Layers },
-  { slug: 'cracha', nome: 'Crachás e Cordões', detalhe: 'PVC, eventos e empresas', icone: IdCard },
-  { slug: 'sacolas-e-sacos', nome: 'Sacolas e Embalagens', detalhe: 'Kraft e personalizadas', icone: ShoppingBag },
-  { slug: 'pastas', nome: 'Pastas Corporativas', detalhe: 'Com bolsa ou orelha', icone: FolderOpen },
-  { slug: 'blocos-comandas-receituarios-e-taloes', nome: 'Blocos e Papelaria', detalhe: 'Comandas, talões e timbrado', icone: FileSpreadsheet },
+  { destaque: 'Até 10h30', titulo: 'Produção no mesmo dia', texto: 'Pedido pago em dia útil entra na produção hoje.' },
+  { destaque: 'Pix ou 2x', titulo: 'Sem juros no cartão', texto: 'Aprovação na hora via Mercado Pago.' },
+  { destaque: '7 bairros', titulo: 'Frete grátis em BH', texto: 'Região central grátis e envio para todo o Brasil.' },
+  { destaque: 'Praça Sete', titulo: 'Retirada sem custo', texto: 'Retire no Centro de BH, com hora marcada.' },
 ] as const
 
-/** Categorias campeãs para "Mais vendidos" (1 card principal por família, sempre colorido quando houver opção). */
-const GRUPOS_MAIS_VENDIDOS: string[][] = [
-  ['cartoes-de-visita'],
-  ['panfletos-flyers-e-folhetos'],
-  ['adesivos'],
-  ['banners-faixas-lonas-e-tecidos'],
-  ['cracha', 'cordoes'],
-  ['sacolas-e-sacos'],
-  ['pastas'],
-  ['blocos-comandas-receituarios-e-taloes', 'papel-timbrado', 'cardapios'],
-]
-
-/** Categorias reais da gráfica para a grade "Destaques" (nunca abridores/chaveiros no topo). */
-const GRUPOS_DESTAQUE: string[][] = [
-  ['cartoes-de-visita'],
-  ['panfletos-flyers-e-folhetos'],
-  ['adesivos', 'rotulos'],
-  ['banners-faixas-lonas-e-tecidos'],
-  ['cracha', 'cordoes'],
-  ['sacolas-e-sacos'],
-  ['pastas'],
-  ['papel-timbrado', 'blocos-comandas-receituarios-e-taloes', 'cardapios'],
-]
+/** Atalhos visuais dos 8 produtos campeões da gráfica com foto real do catálogo (sem ícones decorativos). */
+const ATALHOS_CAMPEOES = [
+  { slug: 'cartoes-de-visita', grupos: ['cartoes-de-visita'], nome: 'Cartões de Visita', detalhe: 'Couchê 300g, fosco e verniz' },
+  { slug: 'panfletos-flyers-e-folhetos', grupos: ['panfletos-flyers-e-folhetos'], nome: 'Panfletos e Flyers', detalhe: 'Divulgação rápida e acessível' },
+  { slug: 'adesivos', grupos: ['adesivos', 'rotulos'], nome: 'Adesivos e Rótulos', detalhe: 'Vinil, papel e corte especial' },
+  { slug: 'banners-faixas-lonas-e-tecidos', grupos: ['banners-faixas-lonas-e-tecidos'], nome: 'Banners e Faixas', detalhe: 'Lona 440g com acabamento' },
+  { slug: 'cracha', grupos: ['cracha', 'cordoes'], nome: 'Crachás e Cordões', detalhe: 'PVC, eventos e empresas' },
+  { slug: 'sacolas-e-sacos', grupos: ['sacolas-e-sacos'], nome: 'Sacolas e Embalagens', detalhe: 'Kraft e personalizadas' },
+  { slug: 'pastas', grupos: ['pastas'], nome: 'Pastas Corporativas', detalhe: 'Com bolsa ou orelha' },
+  { slug: 'blocos-comandas-receituarios-e-taloes', grupos: ['blocos-comandas-receituarios-e-taloes', 'papel-timbrado', 'cardapios'], nome: 'Blocos e Papelaria', detalhe: 'Comandas, talões e timbrado' },
+] as const
 
 /** Pontuação comercial para destacar o melhor card de cada família (prioriza foto real + colorido 4x4/4x0; evita 1x0 P&B). */
 function pontuarModelo(m: Modelo): number {
@@ -89,8 +49,12 @@ function ordenarCampeoes(itens: Modelo[]): Modelo[] {
   return [...base].sort((a, b) => pontuarModelo(b) - pontuarModelo(a) || a.a_partir_de - b.a_partir_de)
 }
 
-async function carregarVitrines(): Promise<{ vendidos: Modelo[]; destaque: Modelo[] }> {
-  const lotes = await Promise.all(GRUPOS_DESTAQUE.map((cats) => modelosFiltrados(cats, { limite: 18 })))
+async function carregarVitrines(): Promise<{
+  vendidos: Modelo[]
+  destaque: Modelo[]
+  fotosCategorias: Record<string, string | null>
+}> {
+  const lotes = await Promise.all(ATALHOS_CAMPEOES.map((a) => modelosFiltrados([...a.grupos], { limite: 18 })))
   const filas = lotes.map((lote) => {
     const vistos = new Set<string>()
     return ordenarCampeoes(lote.modelos).filter((m) => {
@@ -101,15 +65,26 @@ async function carregarVitrines(): Promise<{ vendidos: Modelo[]; destaque: Model
     })
   })
 
-  // 1) Mais vendidos: 1 produto campeão por família (link direto para sku_slug, nunca 1x0 P&B como card principal)
+  // 1) Mais vendidos + foto real de capa para cada uma das 8 categorias campeãs (sempre colorido com foto quando houver)
   const vendidos: Modelo[] = []
   const refsVendidos = new Set<string>()
-  for (let i = 0; i < GRUPOS_MAIS_VENDIDOS.length; i++) {
-    const candidato = filas[i]?.[0]
-    if (candidato) {
-      vendidos.push(candidato)
-      refsVendidos.add(candidato.ref)
+  const fotosCategorias: Record<string, string | null> = {}
+
+  for (let i = 0; i < ATALHOS_CAMPEOES.length; i++) {
+    const atalho = ATALHOS_CAMPEOES[i]
+    const fila = filas[i] ?? []
+    const principal = fila[0]
+    if (principal) {
+      vendidos.push(principal)
+      refsVendidos.add(principal.ref)
     }
+    const ptsBase = principal ? pontuarModelo(principal) : 0
+    const alternativaMesmaCat = fila.find(
+      (m) => m.foto && m.foto !== principal?.foto && m.categoria_slug === atalho.slug && pontuarModelo(m) >= ptsBase - 15,
+    )
+    const mesmaCat = fila.find((m) => m.foto && m.categoria_slug === atalho.slug)
+    const qualquerFoto = fila.find((m) => m.foto)
+    fotosCategorias[atalho.slug] = alternativaMesmaCat?.foto ?? mesmaCat?.foto ?? qualquerFoto?.foto ?? null
   }
 
   // 2) Destaques da gráfica: grade intercalada (round-robin) entre as 8 famílias campeãs, sem repetir os cards de Mais vendidos
@@ -126,11 +101,21 @@ async function carregarVitrines(): Promise<{ vendidos: Modelo[]; destaque: Model
     }
   }
 
-  return { vendidos, destaque }
+  return { vendidos, destaque, fotosCategorias }
 }
 
 export default async function Home() {
-  const [{ vendidos, destaque }, verticais] = await Promise.all([carregarVitrines(), arvore()])
+  const [{ vendidos, destaque, fotosCategorias }, verticais] = await Promise.all([carregarVitrines(), arvore()])
+
+  // Fallback seguro usando a foto da própria árvore de categorias se algum lote vier vazio
+  const fotosArvore = new Map<string, string | null>()
+  for (const v of verticais) {
+    for (const c of v.categorias) {
+      const f = c.foto ?? c.subcategorias.find((s) => s.foto)?.foto ?? null
+      if (f) fotosArvore.set(c.slug, f)
+    }
+  }
+
   const slides: Slide[] = [
     { alt: 'Pagou até as 10h30? Produzimos hoje mesmo. Em dia útil, pedido pago até as 10h30 entra na produção no mesmo dia.', href: '/categoria/cartoes-de-visita', desktop: '/banners/mesmo-dia-desktop.jpg', celular: '/banners/mesmo-dia-celular.jpg' },
     { alt: 'Kit completo para a sua empresa: cartões, adesivos e embalagens com a sua marca. 2x sem juros no cartão.', href: '/categoria/sacolas-e-sacos', desktop: '/banners/kit-loja-desktop.jpg', celular: '/banners/kit-loja-celular.jpg' },
@@ -144,44 +129,59 @@ export default async function Home() {
         <div className="min-w-0 flex-1">
           <HeroSlider slides={slides} compacto />
 
-          {/* Atalhos visuais dos produtos campeões: compra rápida sem filtro técnico */}
-          <section aria-labelledby="atalhos-titulo" className="mt-5">
-            <div className="mb-3 flex items-end justify-between gap-3">
+          {/* Atalhos das 8 categorias campeãs com foto real de produto */}
+          <section aria-labelledby="atalhos-titulo" className="mt-6">
+            <div className="mb-3.5 flex items-end justify-between gap-3">
               <div>
-                <h1 id="atalhos-titulo" className="text-lg font-black leading-tight md:text-xl">O que você precisa imprimir hoje?</h1>
-                <p className="text-xs text-black/60 sm:text-sm">Escolha uma categoria campeã e veja preços na hora, sem cadastro.</p>
+                <h1 id="atalhos-titulo" className="text-xl font-black tracking-tight text-tinta md:text-2xl">O que você precisa imprimir hoje?</h1>
+                <p className="mt-0.5 text-xs text-black/60 sm:text-sm">Escolha uma categoria e veja preços na hora, sem cadastro.</p>
               </div>
               <Link href="/categorias" className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-magenta hover:underline sm:text-sm">
                 Todas as categorias<ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
-            <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
-              {ATALHOS_CAMPEOES.map(({ slug, nome, detalhe, icone: Icone }) => (
-                <Link
-                  key={slug}
-                  href={`/categoria/${slug}`}
-                  className="group flex w-40 shrink-0 flex-col gap-1.5 rounded-xl2 border border-black/5 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-magenta/40 hover:shadow-md sm:w-auto"
-                >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-magenta/10 text-magenta transition group-hover:bg-magenta group-hover:text-white">
-                    <Icone className="h-5 w-5" aria-hidden />
-                  </span>
-                  <span className="text-sm font-black leading-tight text-tinta">{nome}</span>
-                  <span className="line-clamp-1 text-[11px] text-black/60">{detalhe}</span>
-                </Link>
-              ))}
+            <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
+              {ATALHOS_CAMPEOES.map(({ slug, nome, detalhe }) => {
+                const foto = fotoUrl(fotosCategorias[slug] ?? fotosArvore.get(slug))
+                return (
+                  <Link
+                    key={slug}
+                    href={`/categoria/${slug}`}
+                    className="group flex w-44 shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-black/10 bg-white transition hover:border-black/30 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-magenta sm:w-auto"
+                  >
+                    <div className="aspect-[16/10] w-full overflow-hidden bg-papel">
+                      {foto ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={foto}
+                          alt={nome}
+                          loading="eager"
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-black/20">
+                          <ImageOff className="h-7 w-7" aria-hidden />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-1 flex-col justify-center px-3 py-2.5">
+                      <span className="text-sm font-black leading-snug text-tinta transition-colors group-hover:text-magenta">{nome}</span>
+                      <span className="mt-0.5 line-clamp-1 text-xs text-black/55">{detalhe}</span>
+                    </div>
+                  </Link>
+                )
+              })}
             </div>
           </section>
 
-          {/* Barra de vantagens e confiança real em BH */}
-          <section aria-label="Vantagens e confiança" className="mt-4">
-            <ul className="grid grid-cols-2 gap-2 rounded-xl2 bg-white p-3 shadow-sm xl:grid-cols-4">
-              {VANTAGENS.map(({ icone: I, titulo, texto }) => (
-                <li key={titulo} className="flex gap-2 p-1.5">
-                  <I className="mt-0.5 h-5 w-5 shrink-0 text-magenta" aria-hidden />
-                  <span>
-                    <b className="block text-[13px] leading-snug">{titulo}</b>
-                    <span className="mt-0.5 block text-[11px] leading-snug text-black/60 sm:text-xs">{texto}</span>
-                  </span>
+          {/* Barra editorial limpa de vantagens e entrega em BH */}
+          <section aria-label="Vantagens e confiança" className="mt-5">
+            <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-black/10 bg-black/10 xl:grid-cols-4">
+              {VANTAGENS.map(({ destaque: selo, titulo, texto }) => (
+                <li key={titulo} className="bg-white px-4 py-3.5">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-black/45">{selo}</span>
+                  <b className="mt-0.5 block text-[13px] font-black leading-snug text-tinta">{titulo}</b>
+                  <span className="mt-0.5 block text-xs leading-snug text-black/60">{texto}</span>
                 </li>
               ))}
             </ul>
@@ -189,13 +189,13 @@ export default async function Home() {
 
           {/* Mais vendidos (campeões reais com foto, coloridos e link direto para sku_slug) */}
           {vendidos.length > 0 && (
-            <section className="pt-8">
+            <section className="pt-9">
               <div className="mb-4 flex items-end justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-black md:text-2xl">Mais vendidos em BH</h2>
+                  <h2 className="text-xl font-black tracking-tight md:text-2xl">Mais vendidos em BH</h2>
                   <p className="text-sm text-black/60">Os impressos mais pedidos por empresas, comércios e eventos.</p>
                 </div>
-                <Link href="/categorias" className="shrink-0 text-sm font-semibold text-magenta hover:underline">Ver catálogo</Link>
+                <Link href="/categorias" className="shrink-0 text-sm font-bold text-magenta hover:underline">Ver catálogo</Link>
               </div>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
                 {vendidos.map((p) => <ProdutoCard key={p.ref} p={p} />)}
@@ -208,10 +208,10 @@ export default async function Home() {
             <section className="pt-10">
               <div className="mb-4 flex items-end justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-black md:text-2xl">Destaques da gráfica</h2>
+                  <h2 className="text-xl font-black tracking-tight md:text-2xl">Destaques da gráfica</h2>
                   <p className="text-sm text-black/60">Seleção pronta para pedir online ou tirar dúvida pelo WhatsApp.</p>
                 </div>
-                <Link href="/categorias" className="shrink-0 text-sm font-semibold text-magenta hover:underline">Ver todos os produtos</Link>
+                <Link href="/categorias" className="shrink-0 text-sm font-bold text-magenta hover:underline">Ver todos os produtos</Link>
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
                 {destaque.map((m) => <ModeloCard key={m.ref} m={m} />)}
@@ -223,44 +223,39 @@ export default async function Home() {
             <CobrimosBanner />
           </section>
 
-          <section aria-label="Segurança e avaliações" className="mt-6 rounded-xl2 bg-white p-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-tinta">
-                <BadgeCheck className="h-5 w-5 shrink-0 text-[#0E8A3E]" aria-hidden />
-                <span>Gráfica online em Belo Horizonte com ponto de retirada na Praça Sete</span>
-              </div>
+          <section aria-label="Segurança e avaliações" className="mt-6 rounded-lg border border-black/10 bg-white px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-3">
+              <p className="text-sm font-bold text-tinta">Gráfica online em Belo Horizonte com ponto de retirada na Praça Sete</p>
               <a
                 href={SITE.avaliacaoGoogle}
                 target="_blank"
                 rel="noopener"
-                className="inline-flex items-center gap-1.5 rounded-full bg-amarelo/25 px-3 py-1 text-xs font-bold text-tinta hover:bg-amarelo/45"
+                className="inline-flex items-center gap-1 text-xs font-bold text-magenta hover:underline"
               >
-                <Star className="h-3.5 w-3.5 fill-amarelo text-amarelo" aria-hidden />Ver avaliações no Google
+                Ver avaliações no Google<ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </a>
             </div>
-            <div className="mt-3">
+            <div className="pt-3">
               <SelosSeguranca escuro={false} />
             </div>
           </section>
         </div>
       </div>
 
-      <section className="mx-auto max-w-[1440px] px-4 pt-12">
-        <div className="grid overflow-hidden rounded-xl2 bg-white shadow-sm md:grid-cols-2">
+      <section className="mx-auto max-w-[1440px] px-4 pt-10">
+        <div className="grid overflow-hidden rounded-lg border border-black/10 bg-white md:grid-cols-2">
           <div className="p-6 md:p-10">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0E8A3E]/10 px-3 py-1 text-xs font-bold text-[#0E8A3E]">
-              <BadgePercent className="h-3.5 w-3.5" aria-hidden />Retirada grátis · Centro de BH
-            </span>
-            <h2 className="mt-3 flex items-center gap-2 text-2xl font-black"><MapPin className="h-6 w-6 shrink-0 text-magenta" aria-hidden />Ponto de retirada na Praça Sete</h2>
-            <p className="mt-3 text-sm text-black/70">{SITE.endereco.aviso}</p>
-            <address className="mt-4 text-sm not-italic">{SITE.endereco.rua}, {SITE.endereco.predio}<br />{SITE.endereco.bairro}, {SITE.endereco.cidade} - {SITE.endereco.uf}</address>
-            <ul className="mt-4 space-y-1 text-sm">{SITE.horarios.map((h) => <li key={h.dias}><b>{h.dias}:</b> {h.horas}</li>)}</ul>
+            <p className="text-xs font-bold uppercase tracking-wider text-black/50">Retirada grátis · Centro de BH</p>
+            <h2 className="mt-2 text-2xl font-black tracking-tight text-tinta">Ponto de retirada na Praça Sete</h2>
+            <p className="mt-3 text-sm leading-relaxed text-black/70">{SITE.endereco.aviso}</p>
+            <address className="mt-4 text-sm not-italic leading-relaxed text-tinta">{SITE.endereco.rua}, {SITE.endereco.predio}<br />{SITE.endereco.bairro}, {SITE.endereco.cidade} - {SITE.endereco.uf}</address>
+            <ul className="mt-4 space-y-1 text-sm text-black/75">{SITE.horarios.map((h) => <li key={h.dias}><b className="text-tinta">{h.dias}:</b> {h.horas}</li>)}</ul>
             <a
               href={linkWhatsApp(MENSAGENS_WHATSAPP.home)}
               target="_blank"
               rel="noopener"
               data-evento="Lead"
-              className="mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-[#25d366] px-5 text-sm font-bold text-white shadow-sm hover:brightness-105"
+              className="mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-[#25d366] px-5 text-sm font-bold text-white transition hover:brightness-105"
             >
               <IconeWhatsApp className="h-5 w-5" />Tirar dúvida no WhatsApp
             </a>

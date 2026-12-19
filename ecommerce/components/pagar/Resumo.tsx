@@ -1,4 +1,3 @@
-import { Calendar, Truck } from 'lucide-react'
 import { brl } from '@/lib/site'
 import { dataCurta, dataHora, unidadesDoItem, type Checkout } from '@/lib/pagar'
 
@@ -6,10 +5,10 @@ import { dataCurta, dataHora, unidadesDoItem, type Checkout } from '@/lib/pagar'
 export function Resumo({ c, onRemover, ocupado }: { c: Checkout; onRemover: (id: string) => void; ocupado: boolean }) {
   const data = dataCurta(c.prazo.data_prevista)
   return (
-    <section aria-labelledby="resumo" className="rounded-xl2 bg-white p-5 shadow-sm">
+    <section aria-labelledby="resumo" className="rounded-lg border border-black/10 bg-white p-5">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h2 id="resumo" className="text-lg font-black">Resumo do pedido</h2>
-        <span className="rounded-full bg-tinta px-3 py-1 text-xs font-bold text-white">{c.pedido.numero}</span>
+        <span className="rounded bg-tinta px-2.5 py-0.5 text-xs font-bold text-white">{c.pedido.numero}</span>
       </div>
       <ul className="divide-y divide-black/10">
         {c.itens.filter((i) => i.tipo !== 'frete').map((i, k) => {
@@ -56,16 +55,14 @@ export function Resumo({ c, onRemover, ocupado }: { c: Checkout; onRemover: (id:
           <li className="text-xs text-black/55">Em 3x até {c.pagamento.max_parcelas}x o Mercado Pago aplica juros, informados antes de pagar.</li>
         </ul>
       </div>
-      <ul className="mt-3 space-y-2 text-sm text-black/75">
-        <li className="flex gap-2">
-          <Truck className="mt-0.5 h-4 w-4 shrink-0 text-magenta" aria-hidden />
-          <span>
-            {c.frete?.aplicativo
-              ? 'Entrega por aplicativo (valor combinado e pago na entrega).'
-              : `${c.entrega.texto}${c.frete && c.frete.valor > 0 ? '.' : '. Sem custo de frete.'}`}
-          </span>
+      <ul className="mt-3 space-y-2 border-t border-black/10 pt-3 text-sm text-black/75">
+        <li>
+          <b className="text-tinta">Entrega:</b>{' '}
+          {c.frete?.aplicativo
+            ? 'Entrega por aplicativo (valor combinado e pago na entrega).'
+            : `${c.entrega.texto}${c.frete && c.frete.valor > 0 ? '.' : '. Sem custo de frete.'}`}
         </li>
-        <li className="flex gap-2"><Calendar className="mt-0.5 h-4 w-4 shrink-0 text-magenta" aria-hidden /><span>{data ? <>Previsão de entrega: <b>{data}</b>. </> : null}{c.prazo.texto}</span></li>
+        <li><b className="text-tinta">Prazo:</b> {data ? <>Previsão: <b>{data}</b>. </> : null}{c.prazo.texto}</li>
       </ul>
       {c.validade_ate && <p className="mt-3 text-xs text-black/55">Este link vale até {dataHora(c.validade_ate)}.</p>}
     </section>

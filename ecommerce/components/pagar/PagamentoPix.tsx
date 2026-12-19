@@ -63,9 +63,9 @@ export function PagamentoPix({
 
   return (
     <div className="entra">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-base font-black text-tinta">Pague {brl(total)} no Pix</p>
-        <span className="rounded-full bg-[#0E8A3E]/10 px-2.5 py-0.5 text-xs font-bold text-[#0E8A3E]">Baixa automática</span>
+        <span className="text-xs font-bold text-[#0E8A3E]">Baixa automática</span>
       </div>
 
       <div className={pix.qr_base64 ? 'grid gap-4 md:grid-cols-[minmax(0,1fr)_210px] md:items-start' : 'space-y-3'}>

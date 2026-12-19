@@ -1,23 +1,30 @@
-import { BadgeCheck, Building2, Lock, ShieldCheck, Star } from 'lucide-react'
+import { Lock, ShieldCheck } from 'lucide-react'
 import { SITE } from '@/lib/site'
 
 /** Selos do rodapé, carrinho e checkout. Só afirma o que é verdade (HTTPS, Mercado Pago, CNPJ, avaliações públicas). */
 export function SelosSeguranca({ escuro = true }: { escuro?: boolean }) {
-  const cor = escuro ? 'border-white/15 text-white/85' : 'border-black/10 text-tinta/80'
-  const selos = [
-    { icone: Lock, texto: 'Site seguro (HTTPS)' },
-    { icone: ShieldCheck, texto: 'Pagamento pelo Mercado Pago' },
-    { icone: BadgeCheck, texto: 'Compra protegida' },
-    { icone: Building2, texto: `CNPJ ${SITE.cnpj}` },
-  ]
+  const texto = escuro ? 'text-white/75' : 'text-black/65'
+  const divisor = escuro ? 'text-white/25' : 'text-black/25'
+  const link = escuro ? 'font-semibold text-white underline hover:text-amarelo' : 'font-semibold text-tinta underline hover:text-magenta'
   return (
-    <ul className="flex flex-wrap gap-2 text-xs" aria-label="Segurança da compra">
-      {selos.map(({ icone: I, texto }) => (
-        <li key={texto} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 ${cor}`}><I className="h-3.5 w-3.5" aria-hidden />{texto}</li>
-      ))}
+    <ul className={`flex flex-wrap items-center gap-x-4 gap-y-2 text-xs ${texto}`} aria-label="Segurança da compra">
+      <li className="inline-flex items-center gap-1.5">
+        <Lock className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden />
+        <span>Site seguro (HTTPS)</span>
+      </li>
+      <li aria-hidden className={`hidden sm:inline ${divisor}`}>·</li>
+      <li className="inline-flex items-center gap-1.5">
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden />
+        <span>Pagamento pelo Mercado Pago</span>
+      </li>
+      <li aria-hidden className={`hidden sm:inline ${divisor}`}>·</li>
+      <li>Compra protegida</li>
+      <li aria-hidden className={`hidden sm:inline ${divisor}`}>·</li>
+      <li>CNPJ {SITE.cnpj}</li>
+      <li aria-hidden className={`hidden sm:inline ${divisor}`}>·</li>
       <li>
-        <a href={SITE.avaliacaoGoogle} target="_blank" rel="noopener" className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 hover:border-amarelo ${cor}`}>
-          <Star className="h-3.5 w-3.5 fill-amarelo text-amarelo" aria-hidden />Avaliações no Google
+        <a href={SITE.avaliacaoGoogle} target="_blank" rel="noopener" className={link}>
+          Avaliações no Google
         </a>
       </li>
     </ul>

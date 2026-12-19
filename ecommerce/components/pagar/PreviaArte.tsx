@@ -59,7 +59,7 @@ export function PreviaArte({
       : `Aprovar arte ${nomeArte}`
 
   return (
-    <section id={idAncora} aria-labelledby={idT} className="scroll-mt-4 rounded-xl2 bg-white p-4 shadow-sm sm:p-5" onContextMenu={bloquear}>
+    <section id={idAncora} aria-labelledby={idT} className="scroll-mt-4 rounded-lg border border-black/10 bg-white p-4 sm:p-5" onContextMenu={bloquear}>
       {indice && <p className="text-xs font-black uppercase tracking-wide text-magenta">Arte {indice.atual} de {indice.total}{previa.rotulo ? ` · ${previa.rotulo}` : ''}</p>}
       <h2 id={idT} className="text-lg font-black leading-snug">{indice || previa.rotulo ? `Confira a arte ${previa.rotulo ?? ''}`.trim() : 'Confira a prévia da sua arte'} (Versão {previa.versao})</h2>
       <p className="mt-1 text-sm text-black/65">Confira textos, telefones, ortografia e cores antes de aprovar.</p>

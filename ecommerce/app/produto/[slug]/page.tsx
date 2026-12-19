@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { ChevronRight, ImageOff, ShieldCheck, Truck, Clock, Palette } from 'lucide-react'
+import { ChevronRight, ImageOff } from 'lucide-react'
 import { Abas } from '@/components/Abas'
 import { CobrimosBanner } from '@/components/CobrimosBanner'
 import { Configurador } from '@/components/Configurador'
@@ -39,6 +39,13 @@ const PARES: [RegExp, string][] = [
   [/bloco|timbrado|envelope/, 'cartoes-de-visita'],
   [/convite|festa/, 'adesivos'],
 ]
+
+const GARANTIAS_PRODUTO = [
+  { rotulo: 'Produção hoje', texto: 'Pedido pago até 10h30 (dia útil) entra na produção no mesmo dia.' },
+  { rotulo: 'Retirada e envio', texto: 'Retirada grátis na Praça Sete ou envio para todo o Brasil.' },
+  { rotulo: 'Prova da arte', texto: 'Você confere e aprova a arte antes de ir para a impressão.' },
+  { rotulo: 'Pagamento seguro', texto: 'Pix na hora ou 2x sem juros via Mercado Pago.' },
+] as const
 
 export const revalidate = 900
 
@@ -129,27 +136,28 @@ export default async function PaginaProduto({ params }: { params: Promise<{ slug
         <Link href={`/categoria/${p.categoria_slug}`} className="hover:text-magenta">{p.categoria}</Link><ChevronRight className="h-3 w-3" aria-hidden />
         <span className="text-tinta">{nome}</span>
       </nav>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,440px)_1fr]">
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-xl2 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
             {foto
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={foto} alt={nome} className="aspect-[4/3] w-full object-cover lg:aspect-square" />
               : <div className="flex aspect-square items-center justify-center text-black/25"><ImageOff className="h-16 w-16" aria-hidden /></div>}
           </div>
-          <ul className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 lg:grid-cols-2">
-            {[[Clock, 'Pago até 10h30, produz no mesmo dia'], [Truck, 'Retirada grátis na Praça Sete e envio ao Brasil'], [Palette, 'Arte aprovada por você antes de imprimir'], [ShieldCheck, 'Pagamento seguro via Mercado Pago']].map(([I, t]) => {
-              const Icone = I as typeof Clock
-              return <li key={t as string} className="flex items-center gap-2 rounded-lg bg-white p-3 shadow-sm"><Icone className="h-5 w-5 shrink-0 text-magenta" aria-hidden />{t as string}</li>
-            })}
+          <ul className="hidden divide-y divide-black/10 rounded-lg border border-black/10 bg-white text-xs lg:block">
+            {GARANTIAS_PRODUTO.map(({ rotulo, texto }) => (
+              <li key={rotulo} className="px-3.5 py-2.5 leading-snug text-black/70">
+                <b className="text-tinta">{rotulo}:</b> {texto}
+              </li>
+            ))}
           </ul>
         </div>
         <div className="space-y-5">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wide text-magenta">{p.categoria}</span>
-            <h1 className="mt-1 text-xl font-black leading-tight md:text-2xl">{nome}</h1>
+            <span className="text-xs font-semibold uppercase tracking-wide text-black/55">{p.categoria}</span>
+            <h1 className="mt-1 text-xl font-black leading-tight tracking-tight md:text-2xl">{nome}</h1>
             <p className="mt-1.5 text-sm text-black/65">{[impressaoCurta(p.impressao), p.formato, p.prazo_dias_uteis ? `Produção: ${p.prazo_dias_uteis} ${p.prazo_dias_uteis === 1 ? 'dia útil' : 'dias úteis'}` : null].filter(Boolean).join(' · ')}</p>
-            {p.sku && <p className="mt-1 text-sm font-semibold">Ref. / SKU: <span className="rounded bg-amarelo/60 px-1.5 py-0.5 font-mono">{p.sku}</span></p>}
+            {p.sku && <p className="mt-1.5 text-xs text-black/60">Ref. / SKU: <span className="rounded border border-black/10 bg-white px-1.5 py-0.5 font-mono font-semibold text-tinta">{p.sku}</span></p>}
           </div>
           <Configurador
             slug={p.produto_slug}
@@ -163,12 +171,19 @@ export default async function PaginaProduto({ params }: { params: Promise<{ slug
             formato={p.formato}
             campanha={campanha}
           />
+          <ul className="divide-y divide-black/10 rounded-lg border border-black/10 bg-white text-xs lg:hidden">
+            {GARANTIAS_PRODUTO.map(({ rotulo, texto }) => (
+              <li key={rotulo} className="px-3.5 py-2.5 leading-snug text-black/70">
+                <b className="text-tinta">{rotulo}:</b> {texto}
+              </li>
+            ))}
+          </ul>
           <CobrimosBanner produto={nome} />
           <SelosSeguranca escuro={false} />
         </div>
       </div>
 
-      <div className="mt-10 rounded-xl2 bg-white px-5 shadow-sm">
+      <div className="mt-10 rounded-lg border border-black/10 bg-white px-5">
         <Abas abas={[
           { id: 'descricao', titulo: 'Descrição', conteudo: (
             <div className="space-y-2">
@@ -204,17 +219,17 @@ export default async function PaginaProduto({ params }: { params: Promise<{ slug
 
       {p.variacoes.length > 0 && (
         <section className="mt-10">
-          <h2 className="mb-4 text-xl font-black">Outras opções de {p.categoria}</h2>
+          <h2 className="mb-4 text-xl font-black tracking-tight">Outras opções de {p.categoria}</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {p.variacoes.map((v) => {
               const fv = fotoUrl(v.foto)
               return (
-                <Link key={v.produto_slug} href={`/produto/${v.sku_slug}`} className="overflow-hidden rounded-xl2 bg-white text-sm shadow-sm hover:shadow-md">
+                <Link key={v.produto_slug} href={`/produto/${v.sku_slug}`} className="group overflow-hidden rounded-lg border border-black/10 bg-white text-sm transition hover:border-black/25 hover:shadow-md">
                   {fv
                     // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={fv} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                    ? <img src={fv} alt="" loading="lazy" className="aspect-square w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
                     : <div className="aspect-square bg-papel" />}
-                  <div className="p-2"><b className="line-clamp-2 leading-snug">{v.titulo}</b>
+                  <div className="p-2.5"><b className="line-clamp-2 leading-snug text-tinta group-hover:text-magenta">{v.titulo}</b>
                     <span className="block text-xs text-black/55">{v.impressao}</span>
                     <span className="text-xs">a partir de <b>{brl(Number(v.a_partir_de))}</b></span></div>
                 </Link>)

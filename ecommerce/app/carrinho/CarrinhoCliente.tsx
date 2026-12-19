@@ -65,7 +65,7 @@ export function CarrinhoCliente({ campanha }: { campanha?: CampanhaLoja }) {
     <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-8 lg:grid-cols-[1fr_400px]">
       <div className="space-y-6">
         <h1 className="text-2xl font-black">Carrinho</h1>
-        <ul className="divide-y divide-black/5 rounded-xl2 bg-white shadow-sm">
+        <ul className="divide-y divide-black/10 rounded-lg border border-black/10 bg-white">
           {itens.map((i) => {
             const f = fotoUrl(i.foto)
             return (
@@ -91,11 +91,11 @@ export function CarrinhoCliente({ campanha }: { campanha?: CampanhaLoja }) {
           })}
         </ul>
 
-        <div role="group" className="space-y-2 rounded-xl2 bg-white p-4 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="group" className="space-y-2 rounded-lg border border-black/10 bg-white p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-sm font-black uppercase tracking-wide">Arte do pedido</h2>
             {campanha?.ativa && (
-              <span className="rounded-full bg-[#0E8A3E]/10 px-2.5 py-0.5 text-[11px] font-black text-[#0E8A3E]">
+              <span className="text-xs font-bold text-[#0E8A3E]">
                 Criação de arte grátis na campanha
               </span>
             )}
@@ -103,12 +103,12 @@ export function CarrinhoCliente({ campanha }: { campanha?: CampanhaLoja }) {
           {ARTES_TITULO.map(([id, t]) => {
             const s = sufixoArte(id)
             return (
-              <label key={id} className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-black/5 px-3 py-2 text-sm hover:bg-papel">
+              <label key={id} className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-black/10 px-3 py-2 text-sm hover:bg-papel">
                 <span className="flex items-center gap-2">
                   <input type="radio" name="arte" checked={arte === id} onChange={() => { setArte(id); carrinho.salvarArte(id) }} className="accent-magenta" />
                   <span>{t}</span>
                 </span>
-                <span className={`whitespace-nowrap text-xs font-bold ${s.gratis ? 'rounded-full bg-[#0E8A3E]/10 px-2 py-0.5 text-[#0E8A3E]' : 'text-black/65'}`}>
+                <span className={`whitespace-nowrap text-xs font-bold ${s.gratis ? 'text-[#0E8A3E]' : 'text-black/65'}`}>
                   {s.texto}
                 </span>
               </label>
@@ -120,14 +120,14 @@ export function CarrinhoCliente({ campanha }: { campanha?: CampanhaLoja }) {
       </div>
 
       <aside className="space-y-4">
-        <div className="space-y-2 rounded-xl2 bg-tinta p-5 text-white">
+        <div className="space-y-2 rounded-lg bg-tinta p-5 text-white">
           <div className="flex justify-between text-sm"><span>Produtos</span><span>{calc ? brl(Number(calc.subtotal)) : '...'}</span></div>
           <div className="flex justify-between text-sm"><span>Arte</span><span>{calc ? (Number(calc.arte.valor) ? brl(Number(calc.arte.valor)) : 'grátis') : '...'}</span></div>
           <div className="flex justify-between text-sm"><span>Entrega</span><span className="text-white/70">no próximo passo</span></div>
           <div className="flex items-end justify-between border-t border-white/15 pt-3"><span className="text-sm">Total no Pix</span><span className="text-3xl font-black">{calc ? brl(Number(calc.total)) : '...'}</span></div>
           {calc && <p className="text-right text-xs text-white/70">ou 2x de {brl(Number(calc.pagamento.parcela_sem_juros))} sem juros no cartão</p>}
           {calc?.prazo && <p className="text-xs text-white/80">Fica pronto <b>{calc.prazo.data_pronto_texto}</b> se o pagamento for confirmado até 10h30 de hoje (dia útil).</p>}
-          <Link href="/checkout" aria-disabled={!calc} className={`flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-amarelo font-bold text-tinta hover:bg-amarelo-escuro ${calc ? '' : 'pointer-events-none opacity-60'}`}>
+          <Link href="/checkout" aria-disabled={!calc} className={`flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-magenta font-black text-white hover:bg-magenta-escuro ${calc ? '' : 'pointer-events-none opacity-60'}`}>
             <Lock className="h-4 w-4" aria-hidden />Continuar para a finalização
           </Link>
           <p className="text-center text-[11px] text-white/60">Em 3 passos: seus dados, entrega e pagamento. Pix na hora ou cartão em até 2x sem juros.</p>

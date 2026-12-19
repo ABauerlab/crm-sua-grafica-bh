@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { Check, FileText } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { apenasDigitos, chamar, documentoValido, emailValido, mascaraDocumento, type Checkout } from '@/lib/pagar'
 
 /**
@@ -31,7 +31,7 @@ export function DadosNota({ token, c, onSalvo, posPagamento = false }: { token: 
 
   if (salvo) {
     return (
-      <p className="flex items-center gap-2 rounded-lg bg-[#0E8A3E]/10 p-3 text-sm font-bold text-[#0E8A3E]">
+      <p className="flex items-center gap-2 rounded-lg border border-[#0E8A3E]/30 bg-white p-3 text-sm font-bold text-[#0E8A3E]">
         <Check className="h-5 w-5 shrink-0" aria-hidden />Dados da nota fiscal salvos. Obrigado!
       </p>
     )
@@ -44,12 +44,9 @@ export function DadosNota({ token, c, onSalvo, posPagamento = false }: { token: 
   return (
     <form onSubmit={salvar} className="text-left" aria-label="Dados para a nota fiscal" noValidate>
       {posPagamento && (
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-2 font-black text-tinta">
-            <FileText className="h-5 w-5 shrink-0 text-magenta" aria-hidden />
-            Dados para a nota fiscal
-          </p>
-          <span className="rounded-full bg-papel px-2.5 py-0.5 text-[11px] font-bold text-black/60">Opcional · 20s</span>
+        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+          <p className="font-black text-tinta">Dados para a nota fiscal</p>
+          <span className="text-xs font-medium text-black/55">Opcional · 20s</span>
         </div>
       )}
       <p className="mb-3 text-sm text-black/65">

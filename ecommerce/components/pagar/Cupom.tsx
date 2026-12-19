@@ -9,14 +9,14 @@ export function Cupom({ c, ocupado, onAplicar, onRemover }: { c: Checkout; ocupa
   const [codigo, setCodigo] = useState('')
   if (c.cupom) {
     return (
-      <div className="flex items-center justify-between gap-2 rounded-xl2 border-2 border-[#0E8A3E]/30 bg-[#0E8A3E]/5 p-3 text-sm">
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-[#0E8A3E]/35 bg-white p-3 text-sm">
         <span className="flex min-w-0 items-center gap-2"><Check className="h-4 w-4 shrink-0 text-[#0E8A3E]" aria-hidden /><span className="truncate"><b>Cupom {c.cupom.codigo}</b> aplicado ({String(c.cupom.percentual).replace('.', ',')}% de desconto)</span></span>
         <button type="button" disabled={ocupado} onClick={onRemover} aria-label="Remover cupom" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-black/5"><X className="h-4 w-4" aria-hidden /></button>
       </div>
     )
   }
   return (
-    <div className="rounded-xl2 bg-white p-4 shadow-sm">
+    <div className="rounded-lg border border-black/10 bg-white p-4">
       {!aberto ? (
         <button type="button" onClick={() => setAberto(true)} className="flex min-h-11 w-full items-center gap-2 text-left text-sm font-bold text-magenta"><Tag className="h-4 w-4" aria-hidden />Tem cupom de desconto?</button>
       ) : (

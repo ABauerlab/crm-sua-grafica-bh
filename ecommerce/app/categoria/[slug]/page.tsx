@@ -75,14 +75,14 @@ export default async function PaginaCategoria({ params, searchParams }: { params
                 const foto = fotoUrl(s.foto)
                 return (
                   <li key={s.slug}>
-                    <Link href={`${base}?sub=${s.slug}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-black/5 bg-white shadow-sm transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-magenta">
+                    <Link href={`${base}?sub=${s.slug}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-black/10 bg-white transition hover:border-black/30 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-magenta">
                       <div className="aspect-[3/2] bg-papel">
                         {foto
                           // eslint-disable-next-line @next/next/no-img-element
-                          ? <img src={foto} alt="" width={400} height={300} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
+                          ? <img src={foto} alt="" width={400} height={300} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
                           : <div className="flex h-full items-center justify-center text-black/25"><ImageOff className="h-8 w-8" aria-hidden /></div>}
                       </div>
-                      <div className="p-2.5"><b className="block text-[13px] leading-snug">{s.nome}</b><span className="text-xs text-black/55">{s.modelos} {s.modelos === 1 ? 'opção' : 'opções'}</span></div>
+                      <div className="p-2.5"><b className="block text-[13px] leading-snug text-tinta group-hover:text-magenta">{s.nome}</b><span className="text-xs text-black/55">{s.modelos} {s.modelos === 1 ? 'opção' : 'opções'}</span></div>
                     </Link>
                   </li>
                 )
@@ -94,7 +94,7 @@ export default async function PaginaCategoria({ params, searchParams }: { params
           <>
             <FiltrosBarra base={base} facetas={f!.facetas} filtros={filtros} q={q || undefined} ordem={ordem} total={r!.total} />
             {r!.total === 0
-              ? <p className="mt-8 rounded-xl2 bg-white p-6 text-sm">Nenhuma opção com essa combinação. Remova algum filtro acima ou fale com a gente: fazemos sob medida.</p>
+              ? <p className="mt-8 rounded-lg border border-black/10 bg-white p-6 text-sm">Nenhuma opção com essa combinação. Remova algum filtro acima ou fale com a gente: fazemos sob medida.</p>
               : <ListaModelos modelos={r!.modelos} />}
           </>
         )}

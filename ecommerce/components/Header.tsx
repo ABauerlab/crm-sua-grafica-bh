@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { FileText } from 'lucide-react'
 import { IconeWhatsApp } from './IconeWhatsApp'
 import { Logo } from './Logo'
 import { CarrinhoIcone } from './CarrinhoIcone'
@@ -32,8 +31,8 @@ export async function Header() {
         </a>
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
           <CarrinhoIcone />
-          <Link href="/ajuda#orcamento" className="inline-flex items-center gap-1.5 rounded-lg bg-amarelo px-2.5 py-2 text-xs font-bold text-tinta hover:bg-amarelo-escuro sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm">
-            <FileText className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">Solicitar orçamento</span><span className="sm:hidden">Orçamento</span>
+          <Link href="/ajuda#orcamento" className="inline-flex items-center justify-center rounded-lg bg-amarelo px-3 py-2 text-xs font-bold text-tinta hover:bg-amarelo-escuro sm:px-4 sm:py-2.5 sm:text-sm">
+            <span className="hidden sm:inline">Solicitar orçamento</span><span className="sm:hidden">Orçamento</span>
           </Link>
         </div>
       </div>
@@ -44,7 +43,7 @@ export async function Header() {
           {verticais.map((v) => (
             <li key={v.id} className="group whitespace-nowrap">
               <Link href={`/categorias?vertical=${v.id}`} className="flex min-h-9 items-center px-2 hover:text-amarelo md:min-h-10">{CURTO[v.id] ?? v.nome}</Link>
-              <div className="invisible absolute left-4 top-full z-50 w-[min(44rem,90vw)] rounded-b-xl2 bg-white p-4 text-tinta opacity-0 shadow-xl transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 max-lg:hidden">
+              <div className="invisible absolute left-4 top-full z-50 w-[min(44rem,90vw)] rounded-b-lg border border-t-0 border-black/10 bg-white p-4 text-tinta opacity-0 shadow-xl transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 max-lg:hidden">
                 <p className="text-sm font-black">{v.nome}</p><p className="mb-3 text-xs text-black/55">{v.descricao}</p>
                 <ul className="grid grid-cols-2 gap-x-4 gap-y-0.5 whitespace-normal">
                   {v.categorias.slice(0, 16).map((c) => <li key={c.slug}><Link href={`/categoria/${c.slug}`} className="flex min-h-9 items-center justify-between rounded px-2 text-sm hover:bg-papel hover:text-magenta">{c.nome}<span className="text-xs text-black/40">{c.modelos}</span></Link></li>)}

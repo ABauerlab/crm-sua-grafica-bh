@@ -29,7 +29,7 @@ export function BuscaProdutos({ ocupado, onAdicionar }: { ocupado: boolean; onAd
   }, [q])
 
   return (
-    <section aria-labelledby="busca-t" className="rounded-xl2 bg-white p-5 shadow-sm">
+    <section aria-labelledby="busca-t" className="rounded-lg border border-black/10 bg-white p-5">
       <h2 id="busca-t" className="text-lg font-black">Procurando outro produto?</h2>
       <p className="mb-3 text-sm text-black/65">Pesquise, escolha a quantidade e adicione ao mesmo pedido, na mesma entrega.</p>
       <div className="relative">
@@ -46,7 +46,7 @@ export function BuscaProdutos({ ocupado, onAdicionar }: { ocupado: boolean; onAd
             const ref = escolha[p.produto_slug] ?? p.opcoes[0]?.ref
             const op = p.opcoes.find((o) => o.ref === ref) ?? p.opcoes[0]
             return (
-              <li key={p.produto_slug} className="flex gap-3 rounded-xl border border-black/10 p-3">
+              <li key={p.produto_slug} className="flex gap-3 rounded-lg border border-black/10 p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {f ? <img src={f} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-lg bg-papel object-cover sm:h-20 sm:w-20" /> : <div className="h-16 w-16 shrink-0 rounded-lg bg-papel sm:h-20 sm:w-20" />}
                 <div className="min-w-0 flex-1">

@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { Check, CheckCircle2, Clock, MessageCircle } from 'lucide-react'
+import { Check, CheckCircle2, MessageCircle } from 'lucide-react'
 import { brl, linkWhatsApp } from '@/lib/site'
 import { artesDoPedido, dataCurta, type Checkout } from '@/lib/pagar'
 import { DadosNota } from './DadosNota'
@@ -50,7 +50,7 @@ export function Confirmado({ c, token, onSalvo }: { c: Checkout; token: string; 
   ]
 
   return (
-    <div className="entra mx-auto max-w-xl space-y-5 rounded-xl2 bg-white p-5 text-center shadow-sm sm:p-8">
+    <div className="entra mx-auto max-w-xl space-y-5 rounded-lg border border-black/10 bg-white p-5 text-center sm:p-8">
       <div>
         <svg viewBox="0 0 64 64" className="pop mx-auto h-20 w-20 sm:h-24 sm:w-24" aria-hidden>
           <circle cx="32" cy="32" r="30" fill="#0E8A3E" />
@@ -63,7 +63,7 @@ export function Confirmado({ c, token, onSalvo }: { c: Checkout; token: string; 
       </div>
 
       {/* Linha do tempo simples de 4 passos */}
-      <ol aria-label="Andamento do pedido" className="grid grid-cols-4 gap-1.5 rounded-xl bg-papel p-3 text-center">
+      <ol aria-label="Andamento do pedido" className="grid grid-cols-4 gap-1.5 rounded-lg bg-papel p-3 text-center">
         {etapas.map((etapa, idx) => (
           <li key={etapa.titulo} className="flex flex-col items-center gap-1">
             <span
@@ -71,7 +71,7 @@ export function Confirmado({ c, token, onSalvo }: { c: Checkout; token: string; 
                 etapa.estado === 'ok'
                   ? 'bg-[#0E8A3E] text-white'
                   : etapa.estado === 'atual'
-                    ? 'bg-magenta text-white ring-4 ring-magenta/20'
+                    ? 'bg-tinta text-white'
                     : 'bg-black/10 text-black/45'
               }`}
             >
@@ -85,7 +85,7 @@ export function Confirmado({ c, token, onSalvo }: { c: Checkout; token: string; 
       </ol>
 
       {/* Recibo objetivo com entrega/retirada */}
-      <dl className="space-y-2 rounded-xl bg-papel p-4 text-left text-sm">
+      <dl className="space-y-2 rounded-lg bg-papel p-4 text-left text-sm">
         <div className="flex justify-between gap-3"><dt className="text-black/60">Pedido</dt><dd className="font-bold text-tinta">{c.pedido.numero}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-black/60">Valor pago</dt><dd className="font-bold text-tinta">{brl(c.total)}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-black/60">Forma</dt><dd className="text-right font-bold text-tinta">{metodo}</dd></div>
@@ -95,7 +95,7 @@ export function Confirmado({ c, token, onSalvo }: { c: Checkout; token: string; 
 
       {/* Próximo passo coerente com o estado real da arte */}
       {arteJaAprovada ? (
-        <div className="rounded-xl border-2 border-[#0E8A3E]/35 bg-[#0E8A3E]/5 p-4 text-left">
+        <div className="rounded-lg border border-[#0E8A3E]/30 border-l-4 border-l-[#0E8A3E] bg-white p-4 text-left">
           <p className="flex items-center gap-2 font-black text-[#0E8A3E]">
             <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden />
             Arte aprovada! Seu pedido já vai para a produção
@@ -106,7 +106,7 @@ export function Confirmado({ c, token, onSalvo }: { c: Checkout; token: string; 
         </div>
       ) : temPreviaPendente ? (
         <div className="space-y-3 text-left">
-          <div className="rounded-xl border-2 border-magenta/35 bg-magenta/5 p-4">
+          <div className="rounded-lg border border-black/15 border-l-4 border-l-magenta bg-papel/60 p-4">
             <p className="font-black text-tinta">Falta só aprovar a sua prévia abaixo</p>
             <p className="mt-1 text-sm text-black/75">
               O seu pagamento já está confirmado. Confira a prévia logo abaixo e clique em aprovar para liberarmos a produção imediatamente.
@@ -127,7 +127,7 @@ export function Confirmado({ c, token, onSalvo }: { c: Checkout; token: string; 
           ))}
         </div>
       ) : (
-        <div className="rounded-xl border-2 border-magenta/30 bg-magenta/5 p-4 text-left">
+        <div className="rounded-lg border border-black/15 border-l-4 border-l-magenta bg-papel/60 p-4 text-left">
           <p className="font-black text-tinta">Próximo passo: a sua arte</p>
           <p className="mt-1 text-sm text-black/75">{passoSemPrevia}</p>
           <p className="mt-1.5 text-xs text-black/55">O prazo de produção conta a partir da aprovação da arte.</p>
@@ -136,24 +136,21 @@ export function Confirmado({ c, token, onSalvo }: { c: Checkout; token: string; 
 
       {/* Nota fiscal organizada em passo claro e calmo */}
       {faltaNota && (
-        <div className="rounded-xl border border-black/15 bg-white p-4">
+        <div className="rounded-lg border border-black/15 bg-white p-4">
           <DadosNota token={token} c={c} onSalvo={onSalvo} posPagamento />
         </div>
       )}
 
       {/* Horário de atendimento para eliminar ansiedade fora do expediente */}
-      <p className="flex items-start gap-2 rounded-lg bg-papel px-3.5 py-2.5 text-left text-xs leading-relaxed text-black/70">
-        <Clock className="mt-0.5 h-4 w-4 shrink-0 text-magenta" aria-hidden />
-        <span>
-          <b>Horário de atendimento e produção:</b> segunda a quinta das 08h às 17h e sexta das 08h às 18h30. Se você pagou fora do expediente, nossa equipe dá sequência logo no início do próximo dia útil.
-        </span>
+      <p className="rounded-lg bg-papel px-3.5 py-2.5 text-left text-xs leading-relaxed text-black/70">
+        <b className="text-tinta">Horário de atendimento e produção:</b> segunda a quinta das 08h às 17h e sexta das 08h às 18h30. Se você pagou fora do expediente, nossa equipe dá sequência logo no início do próximo dia útil.
       </p>
 
       <a
         href={linkWhatsApp(msg)}
         target="_blank"
         rel="noopener"
-        className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#25d366] px-5 py-3 text-base font-black leading-snug text-white shadow-md transition hover:brightness-105"
+        className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-[#25d366] px-5 py-3 text-base font-black leading-snug text-white shadow-sm transition hover:brightness-105"
       >
         <MessageCircle className="h-5 w-5 shrink-0" aria-hidden />
         <span>{arteJaAprovada ? 'Acompanhar pelo WhatsApp' : 'Falar com a gente no WhatsApp'}</span>

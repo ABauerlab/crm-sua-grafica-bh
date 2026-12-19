@@ -28,7 +28,7 @@ export function CompreJunto({ sugestoes }: { sugestoes: Modelo[] }) {
           const href = `/produto/${m.sku_slug ?? m.produto_slug}`
           const titulo = limparTitulo(m.titulo)
           return (
-            <div key={m.ref} className="flex gap-3 rounded-xl2 bg-white p-3 shadow-sm">
+            <div key={m.ref} className="flex gap-3 rounded-lg border border-black/10 bg-white p-3">
               {f
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={f} alt={titulo} loading="lazy" className="h-24 w-24 shrink-0 rounded-lg object-cover" />
